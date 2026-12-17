@@ -101,6 +101,42 @@ describe('foco', () => {
   });
 });
 
+describe('foco sem hora para acabar', () => {
+  it('lê o dia todo, e só fome, sede e sono o tiram do livro', () => {
+    const p = make(90), seen = new Set<string>();
+    p.startFocus(0);
+    const { book } = p.focus!;
+    for (let i = 0; i < 8 * 36_000; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); for (const v of Object.values(p.needs)) if (v > 100 || v < 0) throw new Error('necessidade'); }
+    for (const a of ['read', 'drink', 'meat', 'sleep']) expect(seen).toContain(a);
+    for (const a of ['ball', 'coins', 'hunt', 'breathe', 'butterfly', 'pause', 'cheer', 'glide', 'host']) expect(seen).not.toContain(a);
+    expect(p.needs.food > 30 && p.needs.water > 30 && p.needs.energy > 20).toBe(true);
+    expect([p.focus?.book, p.focusPart, p.coins]).toEqual([book, 0, 0]);
+    p.stopFocus();
+    expect(p.events).toContain('focusOff');
+    until(p, () => p.act !== 'read', 5);
+    expect([p.focus, p.coins]).toEqual([null, 0]);
+  });
+  it('sobrevive a recarregar, mas não a uma noite fora', () => {
+    const p = make(90);
+    p.startFocus(0);
+    run(p, 5);
+    const q = new Pet(210, rng(3), T0);
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    expect(q.focus).toEqual(p.focus);
+    q.sync(T0 + 2 * HOUR, 12);
+    expect(q.focus).not.toBeNull();
+    q.sync(T0 + 24 * HOUR, 10);
+    expect([q.focus, q.act]).toEqual([null, 'greet']);
+  });
+  it('quem estava no antigo modo quieto continua em foco', () => {
+    const p = make(90);
+    p.load({ ...JSON.parse(JSON.stringify(p.save())), quiet: true, act: 'quiet', step: 1, pose: 'lie' });
+    expect(p.focus?.end).toBe(0);
+    until(p, () => p.act === 'read' && p.step === 1, 30);
+    expect(p.act).toBe('read');
+  });
+});
+
 describe('colo e chamado', () => {
   it('solta em qualquer altura e lugar, e ele pousa sem saltar', () => {
     for (let i = 0; i < 40; i++) {
@@ -193,7 +229,7 @@ describe('visitas', () => {
       expect(sum).toBeLessThan(hi);
     }
   }, 120_000);
-  it('chega, fica um pouco e vai embora; o foco e o modo quieto a dispensam', () => {
+  it('chega, fica um pouco e vai embora; o foco a dispensa', () => {
     const p = make(80);
     p.life.bornAt = T0 - 5.1 * DAY;
     p.life.stage = 'teen';

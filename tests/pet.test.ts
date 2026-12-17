@@ -107,7 +107,7 @@ describe('pedidos', () => {
   it('qualquer pedido, em qualquer momento, sem saltos', () => {
     for (let s = 1; s < 25; s++) {
       const p = make(45 + s, s, [130, 210, 420][s % 3]), r = rng(s * 77);
-      for (let i = 0; i < 60; i++) { p.ask(REQS[Math.floor(r() * 5)]); if (r() < 0.1) p.toggleQuiet(); run(p, r() * 6); }
+      for (let i = 0; i < 60; i++) { p.ask(REQS[Math.floor(r() * 5)]); if (r() < 0.1) { if (p.focus) p.stopFocus(); else p.startFocus(r() < 0.5 ? 0 : 15); } run(p, r() * 6); }
     }
   });
   it('atende mesmo dormindo, deitado ou planando, com transição', () => {
@@ -126,11 +126,6 @@ describe('pedidos', () => {
     expect(q.act).toBe('stretch');
     until(q, () => q.act === 'drink', 5);
     expect(q.act).toBe('drink');
-    const z = make(50);
-    z.toggleQuiet();
-    run(z, 20);
-    z.ask('play');
-    expect([z.act, z.quiet]).toEqual(['stretch', false]);
   });
 });
 
@@ -174,14 +169,6 @@ describe('autonomia', () => {
       run(b, 4);
       expect(b.weather?.kind).toBe(dragon.variants[el].weather);
     }
-  });
-  it('modo quieto para tudo', () => {
-    const p = make(60);
-    p.toggleQuiet();
-    run(p, 20);
-    const { x } = p;
-    run(p, 300);
-    expect([p.x, p.pose, p.needs.food]).toEqual([x, 'lie', 60]);
   });
   it('um dia inteiro sozinho: se mantém, varia e demonstra', () => {
     const p = make(60, 7), acts = new Set<string>(), poses = new Set<string>();

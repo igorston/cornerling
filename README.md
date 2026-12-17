@@ -20,8 +20,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 - Sem som, sem notificações e sem nada piscando.
 - Ele se vira sozinho: come, bebe, dorme e brinca por conta própria. Nunca morre.
-- **Foco:** em períodos de 15, 25 ou 50 minutos, ele lê um livro ao seu lado. Uma vela mostra quanto falta.
-- **Modo quieto** para reuniões e momentos de concentração: ele deita e para.
+- **Foco** para se concentrar ou entrar em reunião: ele lê um livro ao seu lado, quietinho. Escolha 15, 25 ou 50 minutos, e uma vela mostra quanto falta, ou deixe sem hora para acabar.
 - Opção de menos movimento, que já vem ligada se o seu sistema pedir.
 
 <img src="docs/img/foco.png" width="630" alt="O dragão sentado lendo um livro mágico que flutua, ao lado de uma vela acesa.">
@@ -55,8 +54,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 | Tecla | Ação |
 |---|---|
 | 1 a 5 | Alimentar, dar água, brincar, fazer carinho, dormir ou acordar |
-| 6 | Modo quieto |
-| F | Começar ou parar o foco |
+| 6 ou F | Começar ou encerrar o foco |
 | Setas | Chamar para a esquerda ou a direita |
 | M | Menu |
 | Esc | Fechar |

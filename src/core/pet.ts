@@ -23,7 +23,8 @@ export interface Body { x: number; y: number; vx: number; vy: number; }
 /** Fatos que a interface narra para leitores de tela. */
 export type Event =
   | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | 'fire' | 'weather' | 'pause' | 'coin'
-  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone';
+  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'focusOff';
+/** Ele lê ao seu lado. `end` é 0 quando não há hora para acabar. */
 export interface Focus { start: number; end: number; book: number; }
 export interface Bug { x: number; y: number; t: number; }
 
@@ -33,7 +34,7 @@ const NEED_OF: Record<Exclude<Req, 'pet'>, Need> = { feed: 'food', water: 'water
 const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', sleep: 'sleep', pet: 'pet' };
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
 const CASUAL = new Set<Act>([
-  'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'quiet', 'read', 'come', 'host', 'cheer',
+  'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'read', 'come', 'host', 'cheer',
   'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'butterfly', 'rainbow',
 ]);
 export const BED_X = 28;
@@ -48,7 +49,6 @@ export class Pet {
   love: number = BAL.startLove;
   coins = 0;
   bowl: number = BAL.bowlMax;
-  quiet = false;
 
   now: number;
   hour = 12;
@@ -163,13 +163,14 @@ export class Pet {
   get night(): boolean { return this.hour >= 19 || this.hour < 5; }
   get hoard(): number { return hoardSize(this.coins); }
   /** 0 a 1: quanto do período de foco já passou. */
-  get focusPart(): number { return this.focus ? clamp((this.now - this.focus.start) / (this.focus.end - this.focus.start), 0, 1) : 0; }
+  get focusPart(): number { return this.focus?.end ? clamp((this.now - this.focus.start) / (this.focus.end - this.focus.start), 0, 1) : 0; }
   /** 0 a 1: quanto ele já se afastou rumo ao horizonte. */
   get farness(): number { return this.act === 'farewell' && this.step === 2 ? clamp(this.t / 7, 0, 1) : 0; }
   get slow(): boolean { return ['needy', 'sleepy', 'sulky', 'bored'].includes(this.mood); }
   get top(): number { return this.build.tall * 0.75; }
   get casual(): boolean { return CASUAL.has(this.act); }
-  get lying(): boolean { return this.asleep || (this.act === 'quiet' && this.step === 1); }
+  /** O período de foco chegou ao fim? */
+  get focusOver(): boolean { return !!this.focus?.end && this.now >= this.focus.end; }
 
   // ---------- o que você faz ----------
 
@@ -188,24 +189,16 @@ export class Pet {
     const need = NEED_OF[req], full = this.needs[need] >= BAL.full;
     if (full && (p.extra[need] ?? 0) >= 1) {
       this.bother(BAL.stress.refuse);
-      if (this.casual && !this.asleep && !this.quiet && this.y === 0) this.begin('refuse');
+      if (this.casual && !this.asleep && this.y === 0) this.begin('refuse');
       return 'refused';
     }
     if (full) p.extra[need] = 1;
     this.queue = req;
     return this.interrupt() && !this.queue ? 'ok' : 'queued';
   }
-  toggleQuiet(): void {
-    this.cared();
-    const { lying } = this;
-    this.quiet = !this.quiet;
-    if (this.quiet) { this.queue = null; this.focus = null; }
-    if (lying) this.begin('stretch');
-    else if (this.casual) this.leave();
-  }
   /** Chama até um ponto do chão. */
   call(x: number): boolean {
-    if (!this.casual || this.asleep || this.quiet || this.focus) return false;
+    if (!this.casual || this.asleep || this.focus) return false;
     this.sinceCare = 0;
     this.target = clamp(x, 18, this.width - 18);
     // Se já estiver vindo, só muda o destino.
@@ -216,7 +209,7 @@ export class Pet {
   }
   /** O mouse chegou perto: abana o rabo, de vez em quando. */
   notice(): void {
-    if (this.noticed > 0 || this.lying || this.react || this.focus || this.patience.stress > BAL.stress.huff) return;
+    if (this.noticed > 0 || this.asleep || this.react || this.focus || this.patience.stress > BAL.stress.huff) return;
     this.noticed = 40;
     this.react = { kind: 'wag', t: 2.2 };
   }
@@ -226,7 +219,6 @@ export class Pet {
     if (!this.casual && this.act !== 'land' && this.act !== 'stretch' && this.act !== 'ball') return false;
     if (this.mouse) this.mouse.fled = true;
     this.cared();
-    this.quiet = false;
     this.begin('held');
     this.hand = { x, y, dir: 0, shakes: 0 };
     return true;
@@ -256,7 +248,6 @@ export class Pet {
     this.cared();
     if (this.eggReady) {
       this.must.unshift('farewell');
-      this.quiet = false;
       this.focus = null;
       if (this.casual) this.leave();
       return 'hatching';
@@ -278,7 +269,7 @@ export class Pet {
     // Vê o tesouro diminuir, desconfia, e depois se orgulha da novidade.
     this.react = { kind: 'glare', t: 2.5 };
     this.prideT = 60;
-    if (this.casual && !this.lying && !this.focus && this.hoard > 0) this.must.push('count');
+    if (this.casual && !this.asleep && !this.focus && this.hoard > 0) this.must.push('count');
     return true;
   }
   /** Veste, coloca na casa ou tira. */
@@ -293,7 +284,7 @@ export class Pet {
   giveTreat(id: string): 'ok' | 'short' | 'busy' | 'wait' {
     const it = itemById(id);
     if (!it || !isTreat(it) || this.coins < it.price) return 'short';
-    if (!this.casual || this.asleep || this.quiet) return 'busy';
+    if (!this.casual || this.asleep) return 'busy';
     if (this.treatWait > 0) { this.cared(); this.bother(BAL.stress.refuse); if (this.casual && this.y === 0 && !this.focus) this.begin('refuse'); return 'wait'; }
     this.cared();
     this.coins -= it.price;
@@ -304,16 +295,15 @@ export class Pet {
     return 'ok';
   }
 
-  /** Começa um período de foco. Conta pelo relógio. */
+  /** Começa a ler ao seu lado. Conta pelo relógio; 0 minutos é sem hora para acabar. */
   startFocus(min: number): void {
     this.cared();
-    this.quiet = false;
-    this.focus = { start: this.now, end: this.now + min * 60_000, book: Math.floor(this.rnd() * 5) };
+    this.focus = { start: this.now, end: min ? this.now + min * 60_000 : 0, book: Math.floor(this.rnd() * 5) };
     this.visitors.forEach((v) => { v.left = 0; });
     this.events.push('focusOn');
     if (this.casual) { if (this.asleep) this.begin('stretch'); else this.leave(); }
   }
-  stopFocus(): void { this.focus = null; if (this.act === 'read') this.finish(); }
+  stopFocus(): void { if (!this.focus) return; this.focus = null; this.events.push('focusOff'); if (this.act === 'read') this.finish(); }
 
 
   // ---------- passagem do tempo ----------
@@ -346,7 +336,7 @@ export class Pet {
     const hurt = this.patience.isBroken;
     this.patience.update(dt);
     if (hurt && !this.patience.isBroken) this.events.push('healed');
-    if (!this.quiet) this.decay(dt);
+    this.decay(dt);
     if (this.bowl < BAL.bowlMax && (this.bowlT += dt) > BAL.bowlRefill) { this.bowl++; this.bowlT = 0; }
     this.x = clamp(this.x, 16, this.width - 16);
     this.advance(true);
@@ -400,7 +390,11 @@ export class Pet {
     this.visitors = [];
     if (this.fire > 0 && (this.fire = Math.max(0, this.fire - s)) === 0) this.ashes = true;
     // Com o livro na mão, ele continua lendo: a tela bloqueada não encerra o foco.
-    if (this.focus) { if (h > 8) this.endFocus(); this.advance(false); return; }
+    if (this.focus) {
+      if (h <= 8) { this.advance(false); return; }
+      // De um dia para o outro, o foco acabou.
+      if (this.focus.end) this.endFocus(); else this.focus = null;
+    }
     if (s >= BAL.awayMin && this.act !== 'farewell') this.resettle(h);
     this.advance(false);
   }
@@ -423,8 +417,7 @@ export class Pet {
     this.sincePause = 0;
     this.sceneWait = Math.min(this.sceneWait, BAL.firstScene);
     this.x = 30 + this.rnd() * (this.width - 60);
-    if (this.quiet) this.begin('quiet');
-    else if (this.hour >= 22 || this.hour < 6) {
+    if (this.hour >= 22 || this.hour < 6) {
       this.x = this.bedX;
       this.needs.energy = Math.min(this.needs.energy, 70);
       this.begin('sleep');
@@ -435,7 +428,6 @@ export class Pet {
   /** A próxima coisa que ele faria por conta própria. */
   decide(): Act {
     const n = this.needs, low = BAL.low;
-    if (this.quiet) return 'quiet';
     if (this.focus) return this.duringFocus();
     if (n.energy < low.energy) return 'sleep';
     if (n.water < low.water && this.bowl > 0) return 'drink';
@@ -466,9 +458,10 @@ export class Pet {
     let r = this.rnd() * list.reduce((a, [, v]) => a + v, 0);
     return list.find(([, v]) => (r -= v) < 0)?.[0] ?? 'walk';
   }
-  /** No foco, só fome e sede tiram ele do livro. */
+  /** No foco, só fome e sede tiram ele do livro. Sem hora para acabar, o sono também, ou ele nunca dormiria. */
   duringFocus(): Act {
-    if (this.focus && this.now >= this.focus.end) return 'cheer';
+    if (this.focusOver) return 'cheer';
+    if (!this.focus?.end && this.needs.energy < BAL.low.energy) return 'sleep';
     if (this.needs.water < BAL.low.water && this.bowl > 0) return 'drink';
     return this.needs.food < BAL.low.food ? 'snack' : 'read';
   }
@@ -478,10 +471,8 @@ export class Pet {
 
   /** Larga o que estiver fazendo, se der. Devolve falso quando ele precisa terminar antes. */
   private interrupt(): boolean {
-    const { lying } = this;
-    this.quiet = false;
     if (!this.casual) return false;
-    if (lying) this.begin('stretch'); else this.leave();
+    this.leave();
     return true;
   }
   /** Larga a ação atual com calma: pousa, se levanta, e só então vai para a próxima. */
@@ -498,7 +489,6 @@ export class Pet {
     if (this.meat) { const own = this.byUser; this.begin('meat'); this.byUser = own; return; }
     const must = this.must.find((a) => !this.focus || !['grow', 'lay'].includes(a));
     if (must) { this.must.splice(this.must.indexOf(must), 1); return this.begin(must); }
-    if (this.quiet) return this.begin('quiet');
     if (this.drops.length) return this.begin('coins');
     if (this.queue) { const r = this.queue; this.queue = null; return this.serve(r); }
     this.begin(this.focus ? this.duringFocus() : then);
@@ -578,11 +568,11 @@ export class Pet {
     const p = this.patience;
     p.pets++;
     if (p.pets > BAL.pets + 0.5) { this.bother(BAL.stress.overPet); return 'tooMuch'; }
-    const { lying } = this, top = lying ? 20 : this.top;
+    const top = this.asleep ? 20 : this.top;
     for (let i = 0; i < 3; i++) this.emit('heart', this.x + this.facing * 8 + (i - 1) * 9, top + (i % 2) * 5);
     this.sulkT = Math.max(0, this.sulkT - 15);
     if (p.pets <= 1.2) this.please();
-    if (lying) { this.addLove(BAL.careLove.petAsleep); return 'ok'; }
+    if (this.asleep) { this.addLove(BAL.careLove.petAsleep); return 'ok'; }
     this.addLove(BAL.careLove.pet / p.pets);
     this.add('fun', 6 / p.pets);
     p.stress = Math.max(0, p.stress - 6);
@@ -710,7 +700,9 @@ export class Pet {
     const mine = (o: any, key: 'slot' | 'spot') => Object.fromEntries(Object.entries(o ?? {}).filter(([s, id]) => this.owns(id as string) && itemById(id as string)?.[key] === s));
     this.worn = mine(d.worn, 'slot');
     this.decor = mine(d.decor, 'spot');
-    this.focus = d.focus && Number.isFinite(d.focus.start) && d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY ? like({ start: 0, end: 0, book: 0 }, d.focus) : null;
+    this.focus = d.focus && Number.isFinite(d.focus.start) && (d.focus.end === 0 || (d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY)) ? like({ start: 0, end: 0, book: 0 }, d.focus) : null;
+    // O antigo modo quieto virou um foco sem hora para acabar.
+    if (d.quiet === true && !this.focus) this.focus = { start: this.now, end: 0, book: 0 };
     this.weather = ['snow', 'rain', 'bloom'].includes(d.weather?.kind) && d.weather.t > 0 ? { kind: d.weather.kind, t: Math.min(d.weather.t, BAL.weatherFor) } : null;
     this.puffy = d.puffy ? like({ to: 1, t: 0 }, d.puffy) : null;
     this.queue = REQS.includes(d.queue) ? d.queue : null;
@@ -728,14 +720,14 @@ export class Pet {
     // Ninguém continua no colo depois de fechar a janela.
     if (d.act === 'held') this.begin(this.y > 0 ? 'land' : 'rest');
     else if (d.act in RUN) { this.act = d.act; if (typeof d.pose === 'string') this.pose = d.pose as Pose; }
-    else this.begin(this.quiet ? 'quiet' : 'rest');
+    else this.begin('rest');
     this.wasReady = this.eggReady;
   }
 }
 
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
-  'needs', 'love', 'coins', 'bowl', 'quiet', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
+  'needs', 'love', 'coins', 'bowl', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
   'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'flushT', 'rainbowT',
   'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops',
 ];

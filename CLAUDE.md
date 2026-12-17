@@ -9,7 +9,7 @@
 - **Ele não fala.** Nada de balões ou frases dele na tela; tudo é expressão e animação. Os textos `did`, `events` e `mood` são a interface narrando para leitores de tela.
 - **Todo dragão é imortal.** Adulto é o último estágio; ele parte, não morre. Ele bota o ovo sozinho ("o pai", nunca "os pais").
 - **Só normal e fogo cospem fogo**, assam e acendem a fogueira (`cooks`).
-- **No foco, só fome e sede o tiram do livro**, e ele volta para o mesmo. Sono e diversão esperam.
+- **No foco, só fome e sede o tiram do livro**, e ele volta para o mesmo. Sono e diversão esperam; no foco sem hora para acabar (`end: 0`), o sono também vale. É o único modo de silêncio: não crie outro.
 - **Nada fora de `src/species/` conhece o dragão.** Há um teste para isso.
 - **Mexeu em `balance.ts`?** Rode `npm run balance`. Com 2 cuidados por dia, ele deve passar 60% do tempo bem e menos de 10% carente.
 - **Nada importante acontece escondido:** o ovo só abre, e o adulto só parte, com um clique do usuário.

@@ -7,7 +7,7 @@ export interface Prefs {
   pinned: boolean; big: boolean; calm: boolean; keys: boolean; pause: number;
   /** Cidade do tempo real; vazio = imaginário, sem rede. */
   city: string;
-  /** Último período de foco escolhido, usado pelo atalho. */
+  /** Última duração de foco escolhida, repetida pelo botão da barra. */
   focus: number;
   /** Dicas já vistas. */
   seen: string[];
@@ -22,7 +22,6 @@ export const ui = $state({
   mood: 'calm' as Mood,
   coins: 0,
   asleep: false,
-  quiet: false,
   queue: null as Req | null,
   serving: null as Req | null,
   /** 0 = inteiro, 1 = acabou de levar o sopro. */
@@ -30,7 +29,7 @@ export const ui = $state({
   breath: 'flame' as Breath,
   egg: null as 'warm' | 'cold' | 'ready' | null,
   named: true,
-  /** Minutos que faltam do foco, ou nulo. */
+  /** Minutos que faltam do foco; -1 sem hora para acabar; nulo fora dele. */
   focusLeft: null as number | null,
   /** Barra à vista. */
   open: false,
@@ -52,10 +51,9 @@ export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, key
 export interface Actions {
   pet: Pet;
   ask(req: Req): void;
-  quiet(): void;
   egg(): void;
-  /** Começa um período de foco; 0 encerra. */
-  focus(min: number): void;
+  /** Começa o foco, em minutos (0 = sem hora para acabar); nulo encerra. */
+  focus(min: number | null): void;
   treat(id: string): ReturnType<Pet['giveTreat']>;
   /** Põe outra espécie na janelinha. */
   swap(species: string): void;

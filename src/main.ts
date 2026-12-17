@@ -74,10 +74,10 @@ async function start(): Promise<void> {
   const sync = () => {
     Object.assign(ui.needs, pet.needs);
     for (const r of REQS) ui.hurt[r] = Math.min(1, pet.patience.broken[r] / BAL.broken[0]);
-    Object.assign(ui, { mood: pet.mood, quiet: pet.quiet, asleep: pet.asleep, queue: pet.queue, serving: pet.serving, breath: pet.breath, named: !!pet.life.name || pet.act === 'farewell' });
+    Object.assign(ui, { mood: pet.mood, asleep: pet.asleep, queue: pet.queue, serving: pet.serving, breath: pet.breath, named: !!pet.life.name || pet.act === 'farewell' });
     if (ui.coins !== pet.coins) { ui.coins = pet.coins; ui.rev++; }
     ui.egg = !pet.egg || pet.act === 'farewell' ? null : pet.eggReady ? 'ready' : pet.now - pet.egg.warmedAt > BAL.warmAgainMin * 60_000 ? 'cold' : 'warm';
-    ui.focusLeft = pet.focus ? Math.max(0, Math.ceil((pet.focus.end - pet.now) / 60_000)) : null;
+    ui.focusLeft = !pet.focus ? null : pet.focus.end ? Math.max(0, Math.ceil((pet.focus.end - pet.now) / 60_000)) : -1;
     ui.open = !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
     // Uma dica por vez, só com a barra aberta, e cada uma uma única vez.
     const tip = played > 240 ? 'focus' : 'drag';
@@ -91,9 +91,8 @@ async function start(): Promise<void> {
   const act: Actions = {
     pet,
     ask(req: Req) { say(TXT.did[pet.ask(req)]); sync(); persist(); },
-    quiet() { pet.toggleQuiet(); sync(); persist(); },
     egg() { const r = pet.touchEgg(); if (r) say(TXT.egg[r]); sync(); persist(); },
-    focus(min) { if (min) pet.startFocus(min); else pet.stopFocus(); sync(); persist(); },
+    focus(min) { if (min === null) pet.stopFocus(); else pet.startFocus(min); sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
     tipSeen() { if (ui.tip) prefs.seen.push(ui.tip); sync(); persist(); },
@@ -207,8 +206,7 @@ async function start(): Promise<void> {
     if (side) { if (pet.call(pet.act === 'come' ? pet.target + side * 12 : pet.x + side * 40)) say(TXT.called); }
     else if (e.repeat) return;
     else if (n >= 1 && n <= REQS.length) act.ask(REQS[n - 1]);
-    else if (n === 6) act.quiet();
-    else if (key === 'f') act.focus(pet.focus ? 0 : prefs.focus);
+    else if (n === 6 || key === 'f') act.focus(pet.focus ? null : prefs.focus);
     else if (key === 'm') ui.menu = true;
     else return;
     e.preventDefault();

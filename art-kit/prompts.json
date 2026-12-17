@@ -3668,9 +3668,9 @@
   }
  },
  {
-  "name": "icon/quiet",
+  "name": "icon/focus",
   "kind": "icon",
-  "note": "Modo quieto",
+  "note": "Foco",
   "width": 16,
   "height": 16,
   "render": [
@@ -3683,17 +3683,17 @@
   ],
   "box": [
    0,
-   2,
-   16,
-   12
+   3,
+   14,
+   11
   ],
   "background": "transparent",
   "outline": true,
   "seed": 16300,
-  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, grey loudspeaker muted with a red cross, single isolated object, centered, plain flat magenta background",
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, open book with white pages, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
-   "image": "base/icon/quiet.png",
+   "image": "base/icon/focus.png",
    "strength": 0.7,
    "until": 0.7
   }

@@ -239,10 +239,12 @@ export class Scene {
     const book = this.show('book', 'thing/book', p.focus ? { x, y } : null, 1, `cover:${p.focus?.book ?? 0}`, this.front);
     this.show('candle', 'thing/candle', p.focus ? { x: cx, y: -1 } : null);
     if (!p.focus || !book) return;
+    // Sem hora para acabar, a vela não diminui, e a chama é azul, mágica.
+    const free = !p.focus.end, [low, tip] = free ? [0x3b5dc9, 0x73eff7] : [0xef7d57, 0xffcd75];
     const left = 1 - p.focusPart, wax = 2 + Math.round(17 * left), f = Math.floor(this.t * (this.calm ? 2 : 6)) % 2;
-    for (const [r, a] of [[26, 0.04], [18, 0.06], [10, 0.1]]) g.circle(cx, -7 - wax, r).fill({ color: 0xffcd75, alpha: a * (0.5 + night * 0.5) });
+    for (const [r, a] of [[26, 0.04], [18, 0.06], [10, 0.1]]) g.circle(cx, -7 - wax, r).fill({ color: tip, alpha: a * (0.5 + night * 0.5) });
     g.rect(cx - 2, -4 - wax, 4, wax).fill(0xf4f4f4).rect(cx + 1, -4 - wax, 1, wax).fill(0x94b0c2);
-    g.rect(cx, -6 - wax, 1, 2).fill(0x1a1c2c).rect(cx - 1, -9 - wax, 2, 3).fill(0xef7d57).rect(cx - (f ? 1 : 0), -11 - wax, 1, 3).fill(0xffcd75);
+    g.rect(cx, -6 - wax, 1, 2).fill(0x1a1c2c).rect(cx - 1, -9 - wax, 2, 3).fill(low).rect(cx - (f ? 1 : 0), -11 - wax, 1, 3).fill(tip);
     // Uma página vira sozinha de tempos em tempos.
     const turn = (this.t % 9.6) / 0.8;
     if (!here || turn >= 1) return;

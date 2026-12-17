@@ -22,8 +22,6 @@ export const TXT = {
   low: 'baixo',
   req: { feed: 'Alimentar', water: 'Dar água', play: 'Brincar', pet: 'Fazer carinho', sleep: 'Dormir' } as Record<Req, string>,
   wake: 'Acordar',
-  quiet: 'Modo quieto',
-  unquiet: 'Sair do modo quieto',
   menu: 'Menu',
   coins: 'Moedas',
   queued: 'na fila',
@@ -44,7 +42,7 @@ export const TXT = {
     scorch: 'Ele perdeu a paciência e soprou na barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: 'Ele cresceu!',
     egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: 'O adulto voou para o horizonte. Dê um nome ao filhote em Ajustes.',
     fire: 'Ele acendeu uma fogueira.', weather: 'O sopro dele mudou o tempo.', pause: 'Ele se espreguiça e vai beber água.', coin: 'Ele juntou todas as moedas.',
-    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: 'Ele abriu um livro e começou a ler.', focusDone: 'O período de foco terminou.',
+    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: 'Ele abriu um livro e começou a ler.', focusDone: 'O período de foco terminou.', focusOff: 'Ele fechou o livro.',
   } as Record<Event, string>,
   mood: {
     happy: 'feliz', calm: 'tranquilo', playful: 'brincalhão', needy: 'carente', bored: 'entediado', hungry: 'com fome', thirsty: 'com sede',
@@ -74,12 +72,13 @@ export const TXT = {
   loadDone: 'Cópia restaurada.',
 
   focus: {
-    about: 'Ele lê um livro ao seu lado até o tempo acabar. A vela mostra quanto falta.',
-    start: (n: number) => `${n} min`, stop: 'Parar', left: (n: number) => (n <= 1 ? 'Falta menos de 1 min.' : `Faltam ${n} min.`), key: 'Foco',
+    button: 'Foco', stop: 'Encerrar o foco', about: 'Ele lê um livro ao seu lado, quietinho, sem visitas nem cenas especiais. A vela mostra quanto falta. O botão do livro repete a sua última escolha.',
+    start: (n: number) => (n ? `${n} min` : 'Sem hora'), long: (n: number) => (n ? `Foco de ${n} min` : 'Foco sem hora para acabar'),
+    left: (n: number) => (n < 0 ? 'Foco sem hora para acabar.' : n <= 1 ? 'Falta menos de 1 min.' : `Faltam ${n} min.`),
   },
   tips: {
     drag: 'Arraste para pegar no colo. Clique no chão para chamar.',
-    focus: 'Hora de se concentrar? Veja Foco, no Menu.',
+    focus: 'Hora de se concentrar? Clique no botão do livro.',
   } as Record<string, string>,
   gotIt: 'Ok',
 

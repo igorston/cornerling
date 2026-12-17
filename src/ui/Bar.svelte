@@ -28,8 +28,11 @@
       {#if ui.hurt[r] > 0}<span class="mark" style:background-image={`url(${artUrl(`hurt/${ui.breath}`)})`}></span>{/if}
     </button>
   {/each}
-  <button type="button" class:on={ui.quiet} aria-pressed={ui.quiet} aria-label={TXT.quiet} {...show((ui.quiet ? TXT.unquiet : TXT.quiet) + key('6'))} onclick={() => act.quiet()}>
-    <img src={artUrl('icon/quiet')} alt="" />
+  <button
+    type="button" class:on={ui.focusLeft !== null} aria-pressed={ui.focusLeft !== null} aria-label={TXT.focus.button}
+    {...show((ui.focusLeft === null ? TXT.focus.long(prefs.focus) : `${TXT.focus.left(ui.focusLeft)} ${TXT.focus.stop}`) + key('6'))} onclick={() => act.focus(ui.focusLeft === null ? prefs.focus : null)}
+  >
+    <img src={artUrl('icon/focus')} alt="" />
   </button>
 
   <div class="needs">

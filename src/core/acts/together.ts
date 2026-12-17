@@ -19,7 +19,7 @@ export function come(p: Pet, dt: number): void {
 
 /** Lê um livro que flutua à frente dele. O tempo é o do relógio, e a vela mostra quanto falta. */
 export function read(p: Pet, dt: number): void {
-  if (!p.focus || p.now >= p.focus.end || p.duringFocus() !== 'read' || p.patience.fury || p.drops.length) return p.finish();
+  if (!p.focus || p.duringFocus() !== 'read' || p.patience.fury || p.drops.length) return p.finish();
   if (p.step === 0) return p.settle(p.readX, 1, dt);
   p.pose = 'read';
   p.every(1.4, dt, () => p.emit('rune', p.x + p.reach + 9 + (p.rnd() - 0.5) * 8, p.build.mouth * 0.85, (p.rnd() - 0.5) * 4, 7));

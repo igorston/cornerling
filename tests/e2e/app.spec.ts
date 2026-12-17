@@ -72,7 +72,7 @@ test('insistir até ele soprar na barra, que se recupera à vista', async ({ pag
   await pip.screenshot({ path: shot('04-barra-queimada') });
   await expect(feed).toHaveAttribute('aria-disabled', 'true');
   await expect(feed).toHaveAccessibleName(/se recuperando/);
-  await expect(pip.getByRole('button', { name: 'Modo quieto' })).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(pip.getByRole('button', { name: 'Foco' })).not.toHaveAttribute('aria-disabled', 'true');
   await pip.waitForTimeout(11000);
   await pip.screenshot({ path: shot('05-barra-melhorando') });
   await page.waitForFunction(() => !(window as any).__pet.patience.isBroken);
@@ -303,7 +303,8 @@ test('colo, chamado e foco na janelinha', async ({ page }) => {
   await pip.getByRole('button', { name: 'Menu' }).click();
   await pip.getByRole('menuitem', { name: 'Foco' }).click();
   await pip.screenshot({ path: shot('22-foco') });
-  await pip.getByRole('button', { name: '25 min' }).click();
+  await expect(pip.getByRole('button', { name: 'Foco sem hora para acabar' })).toBeVisible();
+  await pip.getByRole('button', { name: 'Foco de 25 min' }).click();
   await page.waitForFunction(() => (window as any).__pet.act === 'read' && (window as any).__pet.step === 1);
   await pip.mouse.move(5, 5);
   await pip.waitForTimeout(800);
@@ -316,6 +317,21 @@ test('colo, chamado e foco na janelinha', async ({ page }) => {
   await pip.keyboard.press('f');
   expect(await pet(page, (p) => Math.round((p.focus.end - p.focus.start) / 6e4))).toBe(25);
   await pip.keyboard.press('f');
+  // Sem hora para acabar, e depois o botão da barra repete a escolha.
+  await pip.getByRole('button', { name: 'Menu' }).click();
+  await pip.getByRole('menuitem', { name: 'Foco' }).click();
+  await pip.getByRole('button', { name: 'Foco sem hora para acabar' }).click();
+  await page.waitForFunction(() => (window as any).__pet.act === 'read' && (window as any).__pet.step === 1);
+  const bar = pip.getByRole('button', { name: 'Foco', exact: true });
+  await bar.hover();
+  await expect(bar).toHaveAttribute('aria-pressed', 'true');
+  await pip.waitForTimeout(700);
+  await pip.screenshot({ path: shot('26-sem-hora') });
+  await bar.click();
+  expect(await pet(page, (p) => p.focus)).toBeNull();
+  await bar.click();
+  expect(await pet(page, (p) => p.focus.end)).toBe(0);
+  await bar.click();
   expect(errors).toEqual([]);
 });
 

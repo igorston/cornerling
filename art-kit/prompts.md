@@ -168,7 +168,7 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/icon/play.png` | Brincar | 16x16 | 0.5, 0.5 | transparente | simple game icon, red ball with a yellow stripe |
 | `assets/icon/pet.png` | Carinho | 16x16 | 0.5, 0.5 | transparente | simple game icon, red heart |
 | `assets/icon/sleep.png` | Dormir | 16x16 | 0.5, 0.5 | transparente | simple game icon, yellow crescent moon |
-| `assets/icon/quiet.png` | Modo quieto | 16x16 | 0.5, 0.5 | transparente | simple game icon, grey loudspeaker muted with a red cross |
+| `assets/icon/focus.png` | Foco | 16x16 | 0.5, 0.5 | transparente | simple game icon, open book with white pages |
 
 ## Cenário
 

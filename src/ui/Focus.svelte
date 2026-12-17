@@ -8,11 +8,11 @@
 </script>
 
 {#if ui.focusLeft !== null}
-  <p class="row">{TXT.focus.left(ui.focusLeft)} <button type="button" onclick={() => act.focus(0)}>{TXT.focus.stop}</button></p>
+  <p class="row">{TXT.focus.left(ui.focusLeft)} <button type="button" onclick={() => act.focus(null)}>{TXT.focus.stop}</button></p>
 {:else}
   <p>{TXT.focus.about}</p>
   <div class="row">
-    {#each BAL.focus as min (min)}<button type="button" onclick={() => start(min)}>{TXT.focus.start(min)}</button>{/each}
+    {#each BAL.focus as min (min)}<button type="button" aria-label={TXT.focus.long(min)} onclick={() => start(min)}>{TXT.focus.start(min)}</button>{/each}
   </div>
 {/if}
 

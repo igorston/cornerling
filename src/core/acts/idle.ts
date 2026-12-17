@@ -96,8 +96,3 @@ export function perch(p: Pet, dt: number): void {
   p.pose = p.t < 5 ? 'proud' : 'sit';
   if (p.t > 16) p.leave();
 }
-export function quiet(p: Pet, dt: number): void {
-  if (!p.quiet) return p.leave();
-  if (p.step === 0) return p.settle(p.bedX, 1, dt);
-  p.pose = 'lie';
-}

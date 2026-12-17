@@ -82,8 +82,8 @@ export const ART: ArtDef[] = [
   icon('play', 'red ball with a yellow stripe', 'Brincar'),
   icon('pet', 'red heart', 'Carinho'),
   icon('sleep', 'yellow crescent moon', 'Dormir'),
-  icon('quiet', 'grey loudspeaker muted with a red cross', 'Modo quieto'),
-  code('icon/menu', 16, 16, 'Menu'), code('icon/book', 16, 16, 'Foco'), code('icon/alert', 16, 16, 'Aviso'),
+  icon('focus', 'open book with white pages', 'Foco'),
+  code('icon/menu', 16, 16, 'Menu'), code('icon/alert', 16, 16, 'Aviso'),
 
   bg('sky-day', 256, 112, 'clear blue sky with two small fluffy clouds, empty, no ground, seamless horizontally', 'céu de dia'),
   bg('sky-dusk', 256, 112, 'sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally', 'céu do amanhecer e do entardecer'),

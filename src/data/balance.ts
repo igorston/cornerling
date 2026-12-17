@@ -64,8 +64,8 @@ export const BAL = {
   rest: [5, 14],
   gravity: 190,
 
-  /** Foco, em minutos, e o prêmio por terminar. */
-  focus: [15, 25, 50],
+  /** Foco, em minutos (0 = sem hora para acabar), e o prêmio por terminar. */
+  focus: [15, 25, 50, 0],
   focusCoins: 2,
   treatAgain: 1800,
   mushroomFor: 240,

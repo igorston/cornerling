@@ -35,7 +35,7 @@ export function startVisit(p: Pet): boolean {
 }
 
 export function updateVisits(p: Pet, dt: number): void {
-  const free = !p.focus && !p.quiet && !p.asleep && !p.eggReady && p.act !== 'farewell' && p.hour >= 7 && p.hour < 21;
+  const free = !p.focus && !p.asleep && !p.eggReady && p.act !== 'farewell' && p.hour >= 7 && p.hour < 21;
   if (!p.visitors.length && free) {
     if (p.album.length ? p.rnd() < (visitRate(p.album.length) * dt) / (9 * 3600) : !p.traveler && ageDays(p.life, p.now) >= BAL.visits.travelerDay) startVisit(p);
     return;
