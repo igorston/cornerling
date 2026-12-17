@@ -25,6 +25,8 @@ export class Scene {
   private soil = new Graphics();
   private world = new Container();
   private backs = new Container();
+  /** Brilho translúcido por cima dele, no ritual. */
+  private veil = new Graphics();
   private glow = new Graphics();
   private water = new Graphics();
   private things = new Container();
@@ -60,7 +62,7 @@ export class Scene {
     this.jet = new Jet(this.front);
     this.calm = calm;
     app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.world, this.sky.air);
-    this.world.addChild(this.backs, this.glow, this.water, this.things, this.shade, ...this.guests.map((g) => g.root), this.chick.root, this.rig.root, this.front, this.reading);
+    this.world.addChild(this.backs, this.glow, this.water, this.things, this.shade, ...this.guests.map((g) => g.root), this.chick.root, this.rig.root, this.veil, this.front, this.reading);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
   }
   set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, ...this.guests]) r.calm = v; }
@@ -148,15 +150,23 @@ export class Scene {
     if (m.kind === 'dust') { g.ellipse(m.x, 1, w, 2).fill({ color: 0x5d275d, alpha: a * 0.8 }); for (let i = -2; i < 3; i++) g.rect(m.x + i * w * 0.35, (i % 2) - 1, 2, 2).fill({ color: 0x94b0c2, alpha: a }); }
     if (m.kind === 'zap') for (let i = -1; i < 2; i++) { const x = m.x + i * w * 0.6, y = this.calm ? 0 : Math.floor(this.t * 2 + i * 3) % 2; g.moveTo(x - 3, 1 + y).lineTo(x, -1 - y).lineTo(x + 3, 1).stroke({ width: 1, color: 0xffcd75, alpha: a * 0.8 }); }
   }
-  /** Brilho do ritual: sobe dos pés e se abre com as asas, na cor do poder. */
+  /** Brilho do ritual: um véu translúcido por cima dele, que sobe dos pés e se abre com as asas, na cor do poder. */
   private aura(): void {
-    const p = this.pet;
+    const p = this.pet, g = this.veil.clear();
     if (p.act !== 'ritual' || p.t > 5) return;
-    const color = { sun: 0xffcd75, heat: 0xef7d57, snow: 0x73eff7, bloom: 0xa7f070, rain: 0x41a6f6 }[p.variant.power], g = this.glow, tall = p.build.tall * p.life.size;
-    const up = Math.min(1, p.t / 1.7), open = Math.max(0, Math.min(1, (p.t - 1.7) / 0.8)), fade = Math.max(0, Math.min(1, (5 - p.t) / 1.6));
-    for (const [r, a] of [[0.9, 0.06], [0.65, 0.09], [0.42, 0.13]]) g.circle(p.x, -tall * 0.45, tall * r * (0.6 + up * 0.25 + open * 0.45)).fill({ color, alpha: a * up * fade });
-    for (let i = 0; i < 4; i++) { const h = (this.t * 0.5 + i / 4) % 1; g.ellipse(p.x, -h * tall * up, (16 + open * 16) * (tall / 48), 2.5).stroke({ width: 1, color, alpha: (1 - h) * up * fade * 0.8 }); }
-    if (open > 0 && !this.calm) for (let i = 0; i < 10; i++) { const h = (this.t * 0.8 + i * 0.1) % 1, q = i * 2.4; g.rect(Math.round(p.x + Math.cos(q) * (10 + h * 26)), Math.round(-tall * 0.4 - h * tall * 1.1), 2, 2).fill({ color, alpha: (1 - h) * fade }); }
+    const color = { sun: 0xffcd75, heat: 0xef7d57, snow: 0x73eff7, bloom: 0xa7f070, rain: 0x41a6f6 }[p.variant.power], tall = p.build.tall * p.life.size, wide = tall * 0.36;
+    const ease = (v: number) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+    const up = ease(p.t / 1.7), open = ease((p.t - 1.7) / 0.8), fade = ease((5 - p.t) / 1.6), spread = 1 + open * 0.55;
+    // O véu: camadas que se somam, mais densas no centro, sem esconder o dragão.
+    const h = tall * (0.2 + up * 0.8 + open * 0.2);
+    for (const [r, a] of [[1.35, 0.07], [1.05, 0.09], [0.75, 0.1], [0.45, 0.1]]) g.ellipse(p.x, -h * 0.5, wide * r * spread, h * 0.55 * (0.75 + r * 0.25)).fill({ color, alpha: a * up * fade });
+    // Anéis que sobem em volta dele.
+    for (let i = 0; i < 4; i++) { const q = (this.t * 0.45 + i / 4) % 1, w = wide * (0.95 + open * 0.6) * (1 - q * 0.25); g.ellipse(p.x, -2 - q * tall * up, w, w * 0.17).stroke({ width: 1, color, alpha: Math.sin(q * Math.PI) * up * fade * 0.75 }); }
+    // Centelhas: sobem junto ao corpo e, quando as asas se abrem, se espalham.
+    if (!this.calm) for (let i = 0; i < 16; i++) {
+      const q = (this.t * 0.6 + i * 0.0625 * 7) % 1, a = i * 2.4, x = p.x + Math.cos(a) * wide * (0.5 + 0.35 * (i % 3) / 2 + open * q * 0.9), y = -q * tall * (0.95 + open * 0.35);
+      g.rect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, i % 3 ? 1 : 2).fill({ color: i % 4 ? color : 0xf4f4f4, alpha: Math.sin(q * Math.PI) * up * fade * 0.9 });
+    }
   }
   /** Neve acumulada em cima de um objeto já mostrado. */
   private snowOn(key: string, id: string, layer = this.things): void {
@@ -263,7 +273,7 @@ export class Scene {
     const p = this.pet, f = p.farness, root = this.rig.root;
     // Ao partir, encolhe rumo às montanhas, por trás delas.
     const parent = f > 0.35 ? this.horizon : this.world;
-    if (root.parent !== parent) parent.addChildAt(root, parent === this.world ? this.world.getChildIndex(this.front) : 0);
+    if (root.parent !== parent) parent.addChildAt(root, parent === this.world ? this.world.getChildIndex(this.veil) : 0);
     this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite() }, dt);
     const ease = f * f * (3 - 2 * f), x = p.x + (this.w * 0.82 - p.x) * ease, y = p.y + ease * 52;
     root.position.set(Math.round(x), Math.round(-y + (parent === this.horizon ? this.world.y : 0)));
