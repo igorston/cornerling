@@ -1,5 +1,6 @@
 /** Guarda o estado em duas cópias alternadas com verificação, e garante que só uma aba comande. */
 export interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void; }
+// O nome antigo do projeto fica nas chaves, para ninguém perder o pet.
 const KEY = 'work-companion', SLOTS = [`${KEY}:a`, `${KEY}:b`], LOCK = `${KEY}:lock`;
 
 function sum(s: string): string {
@@ -7,13 +8,20 @@ function sum(s: string): string {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
 }
-export interface Saved { v: 2; n: number; pet: unknown; prefs: unknown; }
+/** Um estado por espécie; `active` é quem está na janelinha. */
+export interface Saved { v: 3; n: number; active: string; pets: Record<string, unknown>; prefs: unknown; }
 export const pack = (s: Saved): string => { const j = JSON.stringify(s); return `${sum(j)}|${j}`; };
+/** Lê também a versão 2, que só conhecia o dragão. */
 export function unpack(raw: string | null): Saved | null {
   if (!raw) return null;
   const i = raw.indexOf('|'), j = raw.slice(i + 1);
   if (i < 1 || sum(j) !== raw.slice(0, i)) return null;
-  try { const s = JSON.parse(j); return s?.v === 2 && Number.isFinite(s.n) && s.pet ? s : null; } catch { return null; }
+  try {
+    const s = JSON.parse(j);
+    if (!Number.isFinite(s?.n)) return null;
+    if (s.v === 2 && s.pet) return { v: 3, n: s.n, active: 'dragon', pets: { dragon: s.pet }, prefs: s.prefs };
+    return s.v === 3 && typeof s.active === 'string' && s.pets && typeof s.pets === 'object' ? s : null;
+  } catch { return null; }
 }
 
 export class Save {
@@ -21,15 +29,15 @@ export class Save {
   readonly id = Math.random().toString(36).slice(2);
   constructor(private store: Store | null) {}
 
-  read(): { pet: unknown; prefs: unknown } | null {
+  read(): Saved | null {
     const got = SLOTS.map((k) => unpack(this.get(k))).filter((s): s is Saved => !!s).sort((a, b) => b.n - a.n)[0];
     if (got) { this.n = got.n; return got; }
     // Primeira versão: só o estado do dragão, sem verificação.
-    try { const old = JSON.parse(this.get(KEY) ?? 'null'); return old?.v === 1 ? { pet: old, prefs: null } : null; } catch { return null; }
+    try { const old = JSON.parse(this.get(KEY) ?? 'null'); return old?.v === 1 ? { v: 3, n: 0, active: 'dragon', pets: { dragon: old }, prefs: null } : null; } catch { return null; }
   }
-  write(pet: unknown, prefs: unknown): boolean {
+  write(active: string, pets: Record<string, unknown>, prefs: unknown): boolean {
     this.n++;
-    return this.set(SLOTS[this.n % 2], pack({ v: 2, n: this.n, pet, prefs }));
+    return this.set(SLOTS[this.n % 2], pack({ v: 3, n: this.n, active, pets, prefs }));
   }
 
   /** Assume o comando se nenhuma outra aba estiver ativa (ou à força). */

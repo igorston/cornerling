@@ -1,5 +1,4 @@
-import type { Stage } from '../data/traits';
-import { GROW } from './dragon';
+import { ARTS } from '../species/arts';
 
 /** Lista de todas as artes: tamanho final em pixels, ponto de apoio e descrição para a IA. Não importa Pixi. */
 export interface ArtDef {
@@ -15,59 +14,17 @@ export interface ArtDef {
   note: string;
 }
 
-/** Pasta de cada idade. A do filhote manteve o nome original. */
-export const FOLDER: Record<Stage, string> = { baby: 'dragon', teen: 'teen', adult: 'adult' };
-const LOOK: Record<Stage, [prompt: string, note: string]> = {
-  baby: ['cute chubby baby dragon, green scales, cream yellow belly, orange fins, small yellow horns', 'filhote'],
-  teen: ['cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns', 'jovem'],
-  adult: ['friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns', 'adulto'],
-};
-const HEADS: Record<Stage, { w: number; h: number; area: readonly [number, number, number, number] }> = {
-  baby: { w: 32, h: 30, area: [10, 8, 20, 21] },
-  teen: { w: 38, h: 35, area: [13, 12, 23, 22] },
-  adult: { w: 46, h: 41, area: [17, 17, 28, 23] },
-};
-const EXPRESSIONS: [id: string, prompt: string, note: string][] = [
-  ['happy', 'happy closed eye, big smile', 'feliz'],
-  ['sad', 'sad teary eye, drooping eyebrow, frown', 'carente'],
-  ['closed', 'sleeping, closed eye, peaceful', 'olhos fechados: dormir e piscar'],
-  ['open', 'open eye, mouth wide open', 'boca aberta: comer e caçar'],
-  ['blow', 'open eye, puckered lips blowing', 'soprando'],
-  ['angry', 'angry eye, slanted eyebrow, gritted teeth', 'bravo'],
-  ['sleepy', 'half closed sleepy eye, small mouth', 'sonolento'],
-  ['yawn', 'closed eye, wide open yawning mouth', 'bocejando'],
-  ['tongue', 'open eye, red tongue hanging out', 'língua de fora: sede e lamber'],
-  ['side', 'eye glancing back over the shoulder', 'olhar de lado'],
-];
-
-function dragon(stage: Stage): ArtDef[] {
-  const f = FOLDER[stage], [look, who] = LOOK[stage], { w, h, area } = HEADS[stage], k = GROW[stage];
-  const head = `only the head of a ${look}, round head, short snout, one big eye`;
-  const part = (id: string, pw: number, ph: number, ox: number, oy: number, prompt: string, note: string, s = k): ArtDef =>
-    ({ id: `${f}/${id}`, w: Math.round(pw * s), h: Math.round(ph * s), ox, oy, prompt, note: `${note} (${who})` });
-  return [
-    { id: `${f}/head`, w, h, ox: 0.4, oy: 0.85, prompt: `${head}, calm closed mouth`, note: `cabeça normal; as outras saem dela (${who})` },
-    ...EXPRESSIONS.map(([id, prompt, note]): ArtDef => ({ id: `${f}/head-${id}`, w, h, ox: 0.4, oy: 0.85, from: { id: `${f}/head`, area }, prompt: `${head}, ${prompt}`, note: `cabeça: ${note} (${who})` })),
-    { id: `${f}/head-back`, w, h, ox: 0.5, oy: 0.85, prompt: `only the head of a ${look}, seen from behind, no face visible, orange crest down the middle`, note: `cabeça de costas (${who})` },
-    part('body', 26, 24, 0.5, 0.9, `only the torso of a ${look}, pear shaped, small orange spikes on the back at the left, belly at the right, no head, no arms, no legs, no tail, no wings`, 'tronco'),
-    part('body-back', 26, 24, 0.5, 0.9, `only the torso of a ${look}, seen from behind, orange spikes down the middle, no belly, no head, no arms, no legs, no wings`, 'tronco de costas'),
-    part('tail', 26, 18, 0.8, 0.72, `only the tail of a ${look}, thick base at the right, thin at the left, orange leaf shaped tip`, 'cauda; a base fica à direita'),
-    part('tail-back', 19, 14, 0.5, 0.15, `only the tail of a ${look}, seen from behind, starting at the top center, hanging down and curling to the right, orange leaf shaped tip`, 'cauda de costas; a base fica no alto, no meio'),
-    part('wing', 26, 24, 0.85, 0.85, 'only one dragon wing, orange membrane with red shading, green bones, shoulder joint at the bottom right', 'asa; a junta fica embaixo, à direita', stage === 'adult' ? 1.6 : k),
-    part('arm', 11, 11, 0.3, 0.3, `only one short arm of a ${look}, shoulder at the top left, small white claws at the bottom right`, 'braço; usado duas vezes'),
-    part('leg', 15, 13, 0.4, 0.3, `only one short chubby leg of a ${look}, round thigh at the top, foot pointing right, small white claws`, 'perna; usada duas vezes'),
-    part('leg-back', 13, 12, 0.45, 0.3, `only one short chubby leg of a ${look}, seen from behind, foot pointing slightly right, no claws`, 'perna de costas; usada duas vezes, uma espelhada'),
-  ];
-}
 const thing = (id: string, w: number, h: number, prompt: string, note: string, oy = 1): ArtDef => ({ id: `thing/${id}`, w, h, ox: 0.5, oy, prompt, note });
 const item = (id: string, w: number, h: number, ox: number, oy: number, prompt: string, note: string): ArtDef => ({ id: `item/${id}`, w, h, ox, oy, prompt, note });
+const home = (id: string, w: number, h: number, prompt: string, note: string): ArtDef => ({ id: `home/${id}`, w, h, ox: 0.5, oy: 1, prompt, note });
+const treat = (id: string, prompt: string, note: string): ArtDef => ({ id: `treat/${id}`, w: 14, h: 14, ox: 0.5, oy: 1, prompt, note });
 const icon = (id: string, prompt: string, note: string): ArtDef => ({ id: `icon/${id}`, w: 16, h: 16, ox: 0.5, oy: 0.5, prompt: `simple game icon, ${prompt}`, note });
 const bg = (id: string, w: number, h: number, prompt: string, note: string, opaque = true): ArtDef =>
   ({ id: `bg/${id}`, w, h, ox: 0, oy: 0, ...(opaque ? { opaque: true as const } : {}), prompt, note });
 const code = (id: string, w: number, h: number, note: string): ArtDef => ({ id, w, h, ox: 0.5, oy: 0.5, code: true, prompt: '', note });
 
 export const ART: ArtDef[] = [
-  ...dragon('baby'), ...dragon('teen'), ...dragon('adult'),
+  ...Object.values(ARTS).flatMap((s) => s.art),
 
   thing('mouse-1', 20, 12, 'cute small grey mouse running to the right, side view, long pink tail', 'ratinho, quadro 1'),
   { ...thing('mouse-2', 20, 12, 'cute small grey mouse running to the right, side view, legs apart, long pink tail', 'ratinho, quadro 2'), from: { id: 'thing/mouse-1', area: [0, 3, 20, 9] } },
@@ -87,6 +44,23 @@ export const ART: ArtDef[] = [
   thing('fire-3', 18, 22, 'one campfire flame leaning left, red orange and yellow, no logs', 'fogueira, quadro 3'),
   thing('flower', 9, 12, 'one small orange flower with a green stem', 'flor'),
 
+  ...[1, 2, 3, 4, 5].map((n) => thing(`hoard-${n}`, 40, 22, `${['a few scattered', 'a small pile of', 'a pile of', 'a big pile of', 'a huge treasure pile of'][n - 1]} gold coins${n > 3 ? ' with a red gem' : ''}, side view`, `tesouro, tamanho ${n} de 5`)),
+  thing('bug-1', 9, 8, 'one tiny orange butterfly, wings open', 'borboleta, quadro 1', 0.5),
+  thing('bug-2', 9, 8, 'one tiny orange butterfly, wings closed', 'borboleta, quadro 2', 0.5),
+  thing('book', 26, 18, 'one open magic book seen from the front, cream pages, red cover', 'livro aberto; a capa muda de cor', 0.5),
+  thing('candle', 10, 7, 'one small brass candle holder, no candle', 'castiçal; a vela é desenhada pelo jogo'),
+
+  home('tree', 56, 64, 'one round leafy green tree with a short brown trunk', 'árvore'),
+  home('windmill', 18, 52, 'one tall wooden pole for a pinwheel, no blades', 'mastro do catavento'),
+  home('blades', 25, 25, 'four colorful pinwheel blades, front view', 'pás do catavento; giram'),
+  home('rock', 34, 15, 'one grey boulder with green moss on top, flat top', 'pedra com musgo'),
+  home('lantern', 14, 32, 'one garden lantern on a short pole, warm light', 'lanterna'),
+  home('rug', 80, 8, 'one red woven rug with yellow fringe, seen from the side, very flat', 'tapete'),
+  treat('chili', 'one red chili pepper', 'pimenta'),
+  treat('icecream', 'one pink ice cream cone', 'sorvete'),
+  treat('mushroom', 'one red mushroom with white dots', 'cogumelo'),
+  treat('cheesebread', 'one round golden cheese bread', 'pão de queijo'),
+
   item('hat', 22, 13, 0.5, 0.9, 'one dark grey top hat with a red band, side view', 'chapéu'),
   item('scarf', 22, 13, 0.5, 0.3, 'one red winter scarf with yellow stripes, wrapped, one end hanging at the left', 'cachecol'),
   item('glasses', 17, 8, 0.5, 0.5, 'one pair of round glasses with light blue lenses, side view', 'óculos'),
@@ -100,7 +74,7 @@ export const ART: ArtDef[] = [
   { id: 'fx/heart', w: 7, h: 6, ox: 0.5, oy: 0.5, prompt: 'one simple red heart', note: 'coração' },
   { id: 'fx/smoke', w: 5, h: 5, ox: 0.5, oy: 0.5, prompt: 'one small round puff of white smoke', note: 'fumacinha' },
   { id: 'fx/zzz', w: 5, h: 5, ox: 0.5, oy: 0.5, prompt: 'one white letter Z', note: 'letra do sono; prefira manter o desenho do jogo' },
-  code('fx/flame-1', 7, 7, 'sopro de fogo'), code('fx/flame-2', 7, 7, 'sopro de fogo'), code('fx/frost', 5, 5, 'sopro de gelo'), code('fx/dust', 4, 4, 'sopro de terra'), code('fx/zap', 3, 5, 'sopro de trovão'),
+  code('fx/flame-1', 7, 7, 'sopro de fogo'), code('fx/flame-2', 7, 7, 'sopro de fogo'), code('fx/frost', 5, 5, 'sopro de gelo'), code('fx/dust', 4, 4, 'sopro de terra'), code('fx/zap', 3, 5, 'sopro de trovão'), code('fx/rune-1', 5, 5, 'runa'), code('fx/rune-2', 5, 5, 'runa'), code('fx/rune-3', 5, 5, 'runa'), code('fx/leaf', 4, 3, 'folha ao vento'),
   code('hurt/flame', 16, 16, 'botão queimado'), code('hurt/frost', 16, 16, 'botão congelado'), code('hurt/dust', 16, 16, 'botão coberto de terra'), code('hurt/zap', 16, 16, 'botão em curto'),
 
   icon('feed', 'roasted meat on a bone', 'Alimentar'),
@@ -109,7 +83,7 @@ export const ART: ArtDef[] = [
   icon('pet', 'red heart', 'Carinho'),
   icon('sleep', 'yellow crescent moon', 'Dormir'),
   icon('quiet', 'grey loudspeaker muted with a red cross', 'Modo quieto'),
-  code('icon/menu', 16, 16, 'Menu'), code('icon/alert', 16, 16, 'Aviso'),
+  code('icon/menu', 16, 16, 'Menu'), code('icon/book', 16, 16, 'Foco'), code('icon/alert', 16, 16, 'Aviso'),
 
   bg('sky-day', 256, 112, 'clear blue sky with two small fluffy clouds, empty, no ground, seamless horizontally', 'céu de dia'),
   bg('sky-dusk', 256, 112, 'sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally', 'céu do amanhecer e do entardecer'),
@@ -123,3 +97,5 @@ export const artDef = (id: string): ArtDef => {
   if (!a) throw new Error(`Arte fora do manifesto: ${id}`);
   return a;
 };
+/** Pasta da arte de cada item da lojinha. */
+export const itemArt = (i: { id: string; slot?: string; spot?: string }): string => `${i.slot ? 'item' : i.spot ? 'home' : 'treat'}/${i.id}`;

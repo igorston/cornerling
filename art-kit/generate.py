@@ -3,9 +3,9 @@
 Uso (com o ComfyUI aberto):
     python generate.py
     python generate.py --only dragon --skip-existing
-    python generate.py --name dragon/wing --seed-offset 1
+    python generate.py --name dragon/baby/wing --seed-offset 1
 
-Sem ComfyUI, só o acabamento de imagens feitas em outra IA (pasta com dragon/head.png, thing/coin.png...):
+Sem ComfyUI, só o acabamento de imagens feitas em outra IA (pasta com dragon/baby/head.png, thing/coin.png...):
     python generate.py --finish minhas-imagens
 
 Só usa a biblioteca padrão do Python e o Pillow (que já vem com o ComfyUI).
@@ -211,7 +211,7 @@ def main() -> None:
     ap.add_argument("--server", default="http://127.0.0.1:8188")
     ap.add_argument("--checkpoint", default="sd_xl_base_1.0.safetensors")
     ap.add_argument("--controlnet", default="controlnet_scribble_sdxl_xinsir.safetensors")
-    ap.add_argument("--only", choices=["dragon", "teen", "adult", "item", "thing", "fx", "icon", "bg"])
+    ap.add_argument("--only", choices=["dragon", "item", "home", "treat", "thing", "fx", "icon", "bg"])
     ap.add_argument("--name", help="só as artes cujo nome contém este texto")
     ap.add_argument("--skip-existing", action="store_true")
     ap.add_argument("--seed-offset", type=int, default=0)

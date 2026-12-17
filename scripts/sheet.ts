@@ -4,7 +4,7 @@ import { draw } from '../src/art/draw';
 import { ART } from '../src/art/manifest';
 import { png } from './png';
 
-const Z = 4, W = 1500, H = 1700, out = new Uint8Array(W * H * 4);
+const Z = 4, W = 1500, H = 2100, out = new Uint8Array(W * H * 4);
 for (let i = 0; i < W * H; i++) out.set([120, 130, 150, 255], i * 4);
 let x = 10, y = 10, row = 0;
 for (const a of ART) {

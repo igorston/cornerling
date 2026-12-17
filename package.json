@@ -1,7 +1,7 @@
 {
   "name": "cornerling",
   "private": true,
-  "version": "2.1.0",
+  "version": "3.0.0",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "art:kit": "tsx scripts/art-kit.ts",
+    "balance": "tsx scripts/balance.ts",
     "assets:check": "node scripts/assets-check.mjs"
   },
   "dependencies": {

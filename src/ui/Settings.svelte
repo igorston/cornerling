@@ -1,11 +1,13 @@
 <script lang="ts">
   import { ageDays } from '../core/life';
+  import { CITIES } from '../data/cities';
   import { TXT } from '../data/strings';
-  import { PAUSES, prefs, ui, type Actions, type Prefs } from './state.svelte';
+  import { SPECIES } from '../species';
+  import { PAUSES, prefs, ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
   const life = $derived((ui.rev, act.pet.life));
-  const toggles: (keyof Omit<Prefs, 'pause'>)[] = ['pinned', 'big', 'calm', 'keys'];
+  const toggles = ['pinned', 'big', 'calm', 'keys'] as const;
   let pending = $state<{ name: string; apply: () => void } | null>(null);
   let message = $state('');
 
@@ -22,8 +24,15 @@
   function replace() { pending?.apply(); pending = null; message = TXT.loadDone; }
 </script>
 
-<p class="who">{TXT.element[life.element]}, {TXT.temper[life.temper]}, {TXT.stage[life.stage]}, {TXT.gen(life.gen)}, {TXT.age(ageDays(life, act.pet.now))}.</p>
+<p class="who">{act.pet.variant.name}, {act.pet.temper.name}, {act.pet.sp.stages[life.stage]}, {TXT.gen(life.gen)}, {TXT.age(ageDays(life, act.pet.now))}.</p>
 <label class="row">{TXT.name} <input type="text" maxlength="16" value={life.name} placeholder={TXT.noName} oninput={rename} autocomplete="off" spellcheck="false" /></label>
+{#if SPECIES.length > 1}
+  <label class="row">{TXT.swap}
+    <select value={act.pet.sp.id} onchange={(e) => act.swap(e.currentTarget.value)}>
+      {#each SPECIES as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+    </select>
+  </label>
+{/if}
 {#each toggles as k (k)}
   <label class="row check"><input type="checkbox" bind:checked={prefs[k]} onchange={() => act.changed()} /> {TXT.prefs[k]}</label>
 {/each}
@@ -32,6 +41,13 @@
     {#each PAUSES as n (n)}<option value={n}>{n ? TXT.prefs.pauseMin(n) : TXT.prefs.pauseOff}</option>{/each}
   </select>
 </label>
+<label class="row">{TXT.sky.label}
+  <select bind:value={prefs.city} onchange={() => act.changed()} aria-describedby="sky-note">
+    <option value="">{TXT.sky.off}</option>
+    {#each CITIES as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+  </select>
+</label>
+<p class="who" id="sky-note">{TXT.sky.note} <a href="https://open-meteo.com" target="_blank" rel="noreferrer">Open-Meteo</a>.</p>
 <div class="row" role="group" aria-label={TXT.backup}>
   {TXT.backup}
   <button type="button" onclick={() => act.backup()}>{TXT.save}</button>
@@ -44,6 +60,7 @@
 
 <style>
   .who { margin: 0 0 6px; color: #94b0c2; }
+  a { color: #73eff7; }
   .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 28px; }
   input[type='text'] { width: 12em; }
   input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: #a7f070; }

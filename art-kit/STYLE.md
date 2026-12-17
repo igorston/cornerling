@@ -26,5 +26,7 @@ A IA muda a aparência de um quadro para o outro. Com uma peça de cada, o jogo 
 - **Cores iguais entre as peças:** o verde da perna e o do tronco se tocam.
 - **De costas:** `head-back` e `body-back` não podem ter rosto nem barriga.
 - **Enfeites:** só o objeto, sem cabeça nem dragão.
+- **Tesouro:** os cinco tamanhos precisam parecer o mesmo monte crescendo.
+- **Catavento:** o mastro sem pás, e as pás sem mastro; o jogo junta os dois.
 - **Cenário:** as laterais precisam emendar. Se aparecer uma linha vertical, gere outra semente.
 - **`fx/zzz` e ícones pequenos:** o desenho do jogo costuma ficar mais nítido do que o da IA.

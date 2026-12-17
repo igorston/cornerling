@@ -1,39 +1,47 @@
 import { BAL, DAY } from '../data/balance';
-import { BUILD, ELEMENTS, TEMPERS, type Breath, type Weather } from '../data/traits';
-import { ageDays, eggReadyAt, inherit, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
-import { MOOD_POSE, moodOf, type Mood } from './mood';
+import { SPECIES } from '../species';
+import type { Breath, Species, Temper, Variant, Weather } from '../species/species';
+import { RUN, type Act } from './acts';
+import { ageDays, eggReadyAt, inherit, pick, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
+import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
-import { itemById, type Worn } from './shop';
+import { hoardSize, isTreat, itemById, type Decor, type Worn } from './shop';
+import { isWet, type Sky } from './sky';
+import { updateVisits, type Visitor } from './visit';
 
+export type { Act } from './acts';
 export type Need = 'food' | 'water' | 'energy' | 'fun';
 export type Needs = Record<Need, number>;
 export type Pose =
   | 'idle' | 'walk' | 'run' | 'sit' | 'look' | 'lie' | 'sleep' | 'eat' | 'drink' | 'glide' | 'smoke' | 'hop'
-  | 'breathe' | 'inhale' | 'spit' | 'stretch' | 'lick' | 'refuse' | 'angry' | 'sulk' | 'belly' | 'pant' | 'yawn' | 'beg' | 'bored' | 'bow' | 'proud';
-const ACTS = [
-  'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'sleep', 'drink', 'hunt', 'coins', 'ball', 'meat', 'pet', 'quiet',
-  'land', 'stretch', 'lick', 'refuse', 'scorch', 'breathe', 'campfire', 'cozy', 'greet', 'pause', 'grow', 'lay', 'brood', 'farewell',
-] as const;
-export type Act = (typeof ACTS)[number];
-export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | Breath;
+  | 'breathe' | 'inhale' | 'spit' | 'stretch' | 'lick' | 'refuse' | 'angry' | 'sulk' | 'belly' | 'pant' | 'yawn' | 'beg' | 'bored' | 'bow' | 'proud'
+  | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver' | 'spin' | 'paw' | 'roll' | 'flip';
+export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | Breath;
 /** `vx`/`vy` em pixels por segundo; sem eles, cada efeito usa o próprio jeito de voar. */
 export interface Fx { kind: FxKind; x: number; y: number; vx?: number; vy?: number; }
 export interface Body { x: number; y: number; vx: number; vy: number; }
 /** Fatos que a interface narra para leitores de tela. */
-export type Event = 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | 'fire' | 'weather' | 'pause' | 'coin';
+export type Event =
+  | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | 'fire' | 'weather' | 'pause' | 'coin'
+  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'learned' | 'tried';
+export interface Focus { start: number; end: number; book: number; }
+export interface Bug { x: number; y: number; t: number; }
 
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 const KEYS: Need[] = ['food', 'water', 'energy', 'fun'];
 const NEED_OF: Record<Exclude<Req, 'pet'>, Need> = { feed: 'food', water: 'water', play: 'fun', sleep: 'energy' };
 const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', sleep: 'sleep', pet: 'pet' };
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
-const CASUAL = new Set<Act>(['rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'quiet']);
+const CASUAL = new Set<Act>([
+  'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'quiet', 'read', 'come', 'host', 'cheer',
+  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'butterfly', 'rainbow',
+]);
 export const BED_X = 28;
-export const EGG_X = 72;
 
 /**
- * O dragão e o que existe em volta dele. Não conhece tela nem navegador.
+ * O pet e o que existe em volta dele. Não conhece tela nem navegador.
  * `y` é a altura acima do chão (0 = no chão). `now` é o relógio dele, em milissegundos, que nunca anda para trás.
+ * As ações ficam em `acts/`, uma função por ação; os campos da segunda metade são de uso delas.
  */
 export class Pet {
   needs: Needs = { ...BAL.start };
@@ -44,6 +52,7 @@ export class Pet {
 
   now: number;
   hour = 12;
+  sky: Sky = 'clear';
   life: Life;
   egg: Egg | null = null;
   album: Relative[] = [];
@@ -51,8 +60,11 @@ export class Pet {
   items: string[] = [];
   house: string[] = [];
   worn: Worn = {};
+  decor: Decor = {};
+  /** Treinos de cada truque; com `BAL.trainings`, ele sabe. */
+  tricks: Record<string, number> = {};
 
-  x = 90;
+  x = 100;
   y = 0;
   facing: 1 | -1 = 1;
   pose: Pose = 'idle';
@@ -65,18 +77,31 @@ export class Pet {
   queue: Req | null = null;
   serving: Req | null = null;
   /** Reação que aparece por cima do que ele estiver fazendo. */
-  react: { kind: 'glare' | 'angry'; t: number } | null = null;
+  react: { kind: 'glare' | 'angry' | 'wag'; t: number } | null = null;
   sulkT = 0;
   prideT = 0;
+  joyT = 0;
+  neglect = 0;
 
   mouse: (Body & { fled: boolean }) | null = null;
   ball: Body | null = null;
   meat: (Body & { cooked: boolean }) | null = null;
   drops: Body[] = [];
+  bug: Bug | null = null;
   /** Segundos de fogueira acesa, e se sobraram cinzas. */
   fire = 0;
   ashes = false;
   weather: { kind: Weather; t: number } | null = null;
+  rainbowT = 0;
+  visitors: Visitor[] = [];
+  focus: Focus | null = null;
+  trick = '';
+  /** A tentativa de agora dá certo? */
+  trickOk = true;
+  /** Cogumelo: tamanho temporário. */
+  puffy: { to: number; t: number } | null = null;
+  /** Pimenta: segundos de rosto vermelho. */
+  flushT = 0;
   fx: Fx[] = [];
   events: Event[] = [];
 
@@ -85,59 +110,81 @@ export class Pet {
   /** Espaço livre acima do chão, para não sair da tela ao planar. */
   headroom = 80;
 
+  // ---------- de uso das ações ----------
   /** Diferença entre o relógio dele e o do computador. */
-  private skew = 0;
+  skew = 0;
   /** Acontecimentos que passam na frente dos pedidos. */
-  private must: Act[] = [];
-  private wait = 4;
-  private target = 0;
-  private byUser = false;
-  private noGain = false;
-  private count = 0;
-  private v = 0;
-  private moved = false;
-  private coinWait = 0;
-  private breathWait = 300;
-  private fireWait = 0;
-  private bowlT = 0;
-  private fxT = 0;
-  private sincePause = 0;
-  private lastIdle: Act = 'rest';
-  private wokeAgo = 99;
-  private cardAt = 0;
-  private wasReady = false;
+  must: Act[] = [];
+  wait = 4;
+  target = 0;
+  byUser = false;
+  noGain = false;
+  count = 0;
+  v = 0;
+  moved = false;
+  coinWait = 0;
+  sceneWait: number = BAL.firstScene;
+  fireWait = 0;
+  afterRain = 0;
+  treatWait = 0;
+  treat = '';
+  /** Sopro caprichado, depois da pimenta. */
+  mega = false;
+  bowlT = 0;
+  fxT = 0;
+  sincePause = 0;
+  lastIdle: Act = 'rest';
+  wokeAgo = 99;
+  cardAt = 0;
+  wasReady = false;
+  streak = 0;
+  traveler = false;
+  noticed = 0;
+  /** Onde a mão está, enquanto o carrega. */
+  hand = { x: 0, y: 0, dir: 0, shakes: 0 };
 
-  constructor(public width = 210, private rnd: () => number = Math.random, now = Date.now()) {
+  constructor(public width = 210, public rnd: () => number = Math.random, now = Date.now(), public readonly sp: Species = SPECIES[0]) {
     this.now = now;
-    this.life = { name: '', element: 'normal', temper: 'calm', size: 1, gen: 1, bornAt: now, stage: 'baby' };
+    this.life = { name: '', ...sp.first, size: 1, gen: 1, bornAt: now, stage: 'baby' };
   }
 
+  get build() { return this.sp.build[this.life.stage]; }
+  get variant(): Variant { return this.sp.variants[this.life.element]; }
+  get temper(): Temper { return this.sp.tempers[this.life.temper]; }
+  get reach(): number { return Math.round(this.build.reach * this.life.size); }
   /** Onde ele deita: os maiores ficam mais para a direita, para caberem na tela. */
-  get bedX(): number { return BED_X + Math.round((this.reach - BUILD.baby.reach) * 1.7); }
+  get bedX(): number { return BED_X + Math.round((this.reach - this.sp.build.baby.reach) * 1.7); }
+  get hoardX(): number { return 68; }
+  get eggX(): number { return Math.round(Math.min(98, this.width * 0.45)); }
+  get readX(): number { return Math.round(this.width * 0.44); }
   get bowlX(): number { return this.width - 18; }
-  get fireX(): number { return Math.round(Math.max(EGG_X + 34, this.width * 0.62)); }
-  get reach(): number { return Math.round(BUILD[this.life.stage].reach * this.life.size); }
+  get fireX(): number { return Math.round(Math.max(this.eggX + 34, this.width * 0.64)); }
   get mood(): Mood {
-    return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, sinceCare: this.sinceCare });
+    return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, joy: this.joyT, neglect: this.neglect });
   }
   get asleep(): boolean { return this.act === 'sleep' && this.step === 1; }
-  get breath(): Breath { return ELEMENTS[this.life.element].breath; }
-  get spitsFire(): boolean { return this.breath === 'flame'; }
+  get breath(): Breath { return this.variant.breath; }
+  get cooks(): boolean { return !!this.variant.cooks; }
   get eggReady(): boolean { return !!this.egg && this.now >= eggReadyAt(this.egg); }
   get night(): boolean { return this.hour >= 19 || this.hour < 5; }
+  get hoard(): number { return hoardSize(this.coins); }
+  /** 0 a 1: quanto do período de foco já passou. */
+  get focusPart(): number { return this.focus ? clamp((this.now - this.focus.start) / (this.focus.end - this.focus.start), 0, 1) : 0; }
   /** 0 a 1: quanto ele já se afastou rumo ao horizonte. */
   get farness(): number { return this.act === 'farewell' && this.step === 2 ? clamp(this.t / 7, 0, 1) : 0; }
-  private get temper() { return TEMPERS[this.life.temper]; }
-  private get slow(): boolean { return ['needy', 'sleepy', 'sulky', 'bored'].includes(this.mood); }
-  private get top(): number { return BUILD[this.life.stage].tall * 0.75; }
+  get slow(): boolean { return ['needy', 'sleepy', 'sulky', 'bored'].includes(this.mood); }
+  get top(): number { return this.build.tall * 0.75; }
+  get casual(): boolean { return CASUAL.has(this.act); }
+  get lying(): boolean { return this.asleep || (this.act === 'quiet' && this.step === 1); }
+  knows(trick: string): boolean { return (this.tricks[trick] ?? 0) >= BAL.trainings; }
 
   // ---------- o que você faz ----------
 
   ask(req: Req, at?: number): Verdict {
     const p = this.patience;
     if (p.broken[req] > 0) return 'broken';
-    if (this.act === 'farewell' || p.bounced(req)) return 'ignored';
-    this.sinceCare = 0;
+    if (this.act === 'farewell' || this.act === 'held' || p.bounced(req)) return 'ignored';
+    this.cared();
     if (req === 'pet') return this.stroke();
     if (req === 'sleep' && this.asleep) { this.wokeAgo = 0; this.leave(); return 'woke'; }
     // Jogar a bolinha de novo durante a brincadeira faz parte dela.
@@ -148,35 +195,77 @@ export class Pet {
     const need = NEED_OF[req], full = this.needs[need] >= BAL.full;
     if (full && (p.extra[need] ?? 0) >= 1) {
       this.bother(BAL.stress.refuse);
-      if (CASUAL.has(this.act) && !this.asleep && !this.quiet && this.y === 0) this.begin('refuse');
+      if (this.casual && !this.asleep && !this.quiet && this.y === 0) this.begin('refuse');
       return 'refused';
     }
     if (full) p.extra[need] = 1;
     this.queue = req;
-    const lying = this.quiet;
-    this.quiet = false;
-    if (!CASUAL.has(this.act)) return 'queued';
-    if (lying) this.begin('stretch'); else this.leave();
-    // Com moeda no chão, por exemplo, ele cata primeiro.
-    return this.queue ? 'queued' : 'ok';
+    return this.interrupt() && !this.queue ? 'ok' : 'queued';
   }
   toggleQuiet(): void {
-    this.sinceCare = 0;
-    const lying = this.act === 'quiet' && this.step === 1;
+    this.cared();
+    const { lying } = this;
     this.quiet = !this.quiet;
-    if (this.quiet) this.queue = null;
+    if (this.quiet) { this.queue = null; this.focus = null; }
     if (lying) this.begin('stretch');
-    else if (CASUAL.has(this.act)) this.leave();
+    else if (this.casual) this.leave();
   }
+  /** Chama até um ponto do chão. */
+  call(x: number): boolean {
+    if (!this.casual || this.asleep || this.quiet || this.focus) return false;
+    this.sinceCare = 0;
+    this.target = clamp(x, 18, this.width - 18);
+    // Se já estiver vindo, só muda o destino.
+    if (this.act === 'come') { this.step = 0; return true; }
+    this.must.unshift('come');
+    this.leave();
+    return true;
+  }
+  /** O mouse chegou perto: abana o rabo, de vez em quando. */
+  notice(): void {
+    if (this.noticed > 0 || this.lying || this.react || this.focus || this.patience.stress > BAL.stress.huff) return;
+    this.noticed = 40;
+    this.react = { kind: 'wag', t: 2.2 };
+  }
+
+  /** Pega no colo. Não dá no meio de uma refeição, de um sopro ou de uma despedida. */
+  grab(x: number, y: number): boolean {
+    if (!this.casual && this.act !== 'land' && this.act !== 'stretch' && this.act !== 'ball') return false;
+    if (this.mouse) this.mouse.fled = true;
+    this.cared();
+    this.quiet = false;
+    this.begin('held');
+    this.hand = { x, y, dir: 0, shakes: 0 };
+    return true;
+  }
+  drag(x: number, y: number): void {
+    const h = this.hand, d = x - h.x;
+    if (Math.abs(d) > 3) {
+      const dir = Math.sign(d);
+      if (h.dir && dir !== h.dir && ++h.shakes % 5 === 0) this.bother(BAL.stress.shake);
+      h.dir = dir;
+      h.x = x;
+    }
+    h.y = y;
+  }
+  /** Solta. Na caminha, dorme; no pote, bebe. */
+  drop(): void {
+    if (this.act !== 'held') return;
+    if (Math.abs(this.x - this.bedX) < 20 && this.needs.energy < BAL.full) this.queue = 'sleep';
+    else if (Math.abs(this.x - this.bowlX) < 26 && this.needs.water < BAL.full) { this.queue = 'water'; }
+    if (this.y > 0) this.begin('land'); else this.finish();
+  }
+
   /** Clique no ovo: aquece ou, se estiver na hora, abre. */
   touchEgg(): 'warmed' | 'hatching' | 'waiting' | null {
     const e = this.egg;
     if (!e || this.act === 'farewell' || this.must.includes('farewell')) return null;
-    this.sinceCare = 0;
+    this.cared();
     if (this.eggReady) {
       this.must.unshift('farewell');
       this.quiet = false;
-      if (CASUAL.has(this.act)) this.leave();
+      this.focus = null;
+      if (this.casual) this.leave();
       return 'hatching';
     }
     if (this.now - e.warmedAt < BAL.warmAgainMin * 60_000) return 'waiting';
@@ -185,21 +274,70 @@ export class Pet {
     for (let i = 0; i < 3; i++) this.emit('heart', e.x + (i - 1) * 7, 20 + (i % 2) * 4);
     return 'warmed';
   }
+
   owns(id: string): boolean { return this.items.includes(id) || this.house.includes(id); }
   buy(id: string): boolean {
     const it = itemById(id);
-    if (!it || this.owns(id) || this.coins < it.price) return false;
+    if (!it || isTreat(it) || this.owns(id) || this.coins < it.price) return false;
     this.coins -= it.price;
-    (it.season ? this.house : this.items).push(id);
-    this.worn[it.slot] = id;
+    (it.season || it.spot ? this.house : this.items).push(id);
+    this.use(id);
+    // Vê o tesouro diminuir, desconfia, e depois se orgulha da novidade.
+    this.react = { kind: 'glare', t: 2.5 };
     this.prideT = 60;
+    if (this.casual && !this.lying && !this.focus && this.hoard > 0) this.must.push('count');
     return true;
   }
-  /** Veste ou tira. */
-  wear(id: string): void {
+  /** Veste, coloca na casa ou tira. */
+  use(id: string): void {
     const it = itemById(id);
     if (!it || !this.owns(id)) return;
-    if (this.worn[it.slot] === id) delete this.worn[it.slot]; else this.worn[it.slot] = id;
+    const [at, key] = it.slot ? [this.worn, it.slot] : [this.decor, it.spot!], map = at as Record<string, string>;
+    if (map[key] === id) delete map[key]; else map[key] = id;
+  }
+  inUse(id: string): boolean { return Object.values(this.worn).includes(id) || Object.values(this.decor).includes(id); }
+  /** Dá um petisco. Um a cada meia hora; insistir irrita. */
+  giveTreat(id: string): 'ok' | 'short' | 'busy' | 'wait' {
+    const it = itemById(id);
+    if (!it || !isTreat(it) || this.coins < it.price) return 'short';
+    if (!this.casual || this.asleep || this.quiet) return 'busy';
+    if (this.treatWait > 0) { this.cared(); this.bother(BAL.stress.refuse); if (this.casual && this.y === 0 && !this.focus) this.begin('refuse'); return 'wait'; }
+    this.cared();
+    this.coins -= it.price;
+    this.treatWait = BAL.treatAgain;
+    this.treat = id;
+    this.must.unshift('treat');
+    this.leave();
+    return 'ok';
+  }
+
+  /** Começa um período de foco. Conta pelo relógio. */
+  startFocus(min: number): void {
+    this.cared();
+    this.quiet = false;
+    this.focus = { start: this.now, end: this.now + min * 60_000, book: Math.floor(this.rnd() * 5) };
+    this.visitors.forEach((v) => { v.left = 0; });
+    this.events.push('focusOn');
+    if (this.casual) { if (this.asleep) this.begin('stretch'); else this.leave(); }
+  }
+  stopFocus(): void { this.focus = null; if (this.act === 'read') this.finish(); }
+
+  /** Treina um truque, ou pede um que ele já sabe. */
+  train(id: string): 'ok' | 'busy' | 'bored' | 'young' {
+    const tr = this.sp.tricks.find((x) => x.id === id);
+    if (!tr || !this.canLearn(id)) return 'young';
+    if (!this.casual || this.lying || this.focus) return 'busy';
+    this.cared();
+    if (++this.streak > BAL.trainStreak) { this.bother(BAL.stress.repeat); return 'bored'; }
+    this.trick = id;
+    this.must.unshift('trick');
+    this.byUser = true;
+    this.leave();
+    return 'ok';
+  }
+  canLearn(id: string): boolean {
+    const order = ['baby', 'teen', 'adult'], tr = this.sp.tricks.find((x) => x.id === id);
+    return !!tr && order.indexOf(this.life.stage) >= order.indexOf(tr.from);
   }
 
   // ---------- passagem do tempo ----------
@@ -217,18 +355,19 @@ export class Pet {
     this.now += dt * 1000;
     this.t += dt;
     this.sinceCare += dt;
+    this.neglect += dt;
     this.wokeAgo += dt;
-    this.sincePause += dt;
-    const down = (v: number) => Math.max(0, v - dt);
-    this.coinWait = down(this.coinWait);
-    this.breathWait = down(this.breathWait);
-    this.fireWait = down(this.fireWait);
-    this.sulkT = down(this.sulkT);
-    this.prideT = down(this.prideT);
-    if (this.fire > 0 && (this.fire = down(this.fire)) === 0) this.ashes = true;
-    if (this.ashes && this.hour >= 11 && !this.night) this.ashes = false;
+    if (!this.focus) this.sincePause += dt;
+    for (const k of ['coinWait', 'fireWait', 'sulkT', 'prideT', 'joyT', 'treatWait', 'flushT', 'rainbowT', 'noticed'] as const) this[k] = Math.max(0, this[k] - dt);
+    if (!this.focus) this.sceneWait = Math.max(0, this.sceneWait - dt);
+    this.streak = Math.max(0, this.streak - dt / BAL.trainForget);
+    this.afterRain = isWet(this.sky) || this.weather?.kind === 'rain' ? BAL.afterRain : Math.max(0, this.afterRain - dt);
+    if (this.fire > 0 && (this.fire = Math.max(0, this.fire - dt)) === 0) this.ashes = true;
+    if (this.ashes && this.hour >= 11 && this.hour < BAL.campfireFrom) this.ashes = false;
     if (this.weather && (this.weather.t -= dt) <= 0) this.weather = null;
     if (this.react && (this.react.t -= dt) <= 0) this.react = null;
+    if (this.puffy && (this.puffy.t -= dt) <= 0) this.puffy = null;
+    if (this.bug) this.bug.t += dt;
     const hurt = this.patience.isBroken;
     this.patience.update(dt);
     if (hurt && !this.patience.isBroken) this.events.push('healed');
@@ -237,8 +376,9 @@ export class Pet {
     this.x = clamp(this.x, 16, this.width - 16);
     this.advance(true);
     this.moveThings(dt);
+    updateVisits(this, dt);
     this.moved = false;
-    this.run(dt);
+    RUN[this.act](this, dt);
     if (!this.moved) this.v = 0;
   }
 
@@ -256,13 +396,14 @@ export class Pet {
     if (this.eggReady && !this.wasReady) { this.wasReady = true; this.events.push('ready'); }
     if (this.album.length && this.cardAt && this.now > this.cardAt) {
       const every = BAL.postcardDays * DAY, n = Math.min(3, 1 + Math.floor((this.now - this.cardAt) / every));
-      for (let i = 0; i < n; i++) this.cards.unshift({ gen: this.album[Math.floor(this.rnd() * this.album.length)].gen, place: Math.floor(this.rnd() * 1000), at: this.now });
+      for (let i = 0; i < n; i++) this.cards.unshift({ gen: pick(this.album, this.rnd).gen, place: Math.floor(this.rnd() * 1000), at: this.now });
       this.cards.length = Math.min(this.cards.length, 12);
       this.cardAt = this.now + every;
     }
   }
-  private layEgg(at: number): void {
-    this.egg = { ...inherit(this.life, this.rnd), x: EGG_X, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0 };
+  layEgg(at: number): void {
+    const known = Object.keys(this.tricks).filter((k) => this.knows(k));
+    this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0, trick: known.length ? pick(known, this.rnd) : '' };
     this.wasReady = false;
     this.events.push('egg');
   }
@@ -275,81 +416,119 @@ export class Pet {
       const n = this.needs[k], d = BAL.decay[k] * h;
       this.needs[k] = n > floor ? Math.max(floor, n - d) : Math.min(floor, n + d);
     }
-    this.love = Math.min(this.love, Math.max(BAL.awayLoveFloor, this.love - h * 3));
+    this.love = Math.min(this.love, Math.max(BAL.awayLoveFloor, this.love - h * BAL.awayLove));
     this.patience.update(s);
-    this.sulkT = 0;
-    this.prideT = 0;
+    for (const k of ['sulkT', 'prideT', 'joyT', 'treatWait', 'coinWait', 'fireWait', 'afterRain'] as const) this[k] = Math.max(0, this[k] - s);
     this.weather = null;
     this.react = null;
+    this.rainbowT = 0;
+    this.puffy = null;
+    this.visitors = [];
     if (this.fire > 0 && (this.fire = Math.max(0, this.fire - s)) === 0) this.ashes = true;
-    if (s >= BAL.awayMin && this.act !== 'farewell') {
-      if (h >= 5) this.needs.energy = 95;
-      // Uma noite fora deixa cinzas da fogueira que ele acendeu.
-      if (h >= 6) { this.fire = 0; this.ashes = this.spitsFire && this.hour >= 5 && this.hour < 11; }
-      this.bowl = 1 + Math.floor(this.rnd() * BAL.bowlMax);
-      this.coins += Math.min(6, Math.floor(h / 6)) + this.drops.length;
-      this.drops = [];
-      this.meat = null;
-      this.mouse = null;
-      if (this.ball) this.ball = { x: 20 + this.rnd() * (this.width - 40), y: 0, vx: 0, vy: 0 };
-      this.queue = null;
-      this.must = [];
-      this.y = 0;
-      this.sinceCare = 0;
-      this.sincePause = 0;
-      this.x = 30 + this.rnd() * (this.width - 60);
-      if (this.quiet) this.begin('quiet');
-      else if (this.hour >= 22 || this.hour < 6) {
-        this.x = this.bedX;
-        this.needs.energy = Math.min(this.needs.energy, 70);
-        this.begin('sleep');
-        this.step = 1;
-      } else { this.begin('greet'); this.count = h > 60 ? 5 : h > 8 ? 4 : 2; }
-    }
+    // Com o livro na mão, ele continua lendo: a tela bloqueada não encerra o foco.
+    if (this.focus) { if (h > 8) this.endFocus(); this.advance(false); return; }
+    if (s >= BAL.awayMin && this.act !== 'farewell') this.resettle(h);
     this.advance(false);
+  }
+  /** Depois de uma ausência maior, a cena mostra que o tempo passou. */
+  private resettle(h: number): void {
+    if (h >= 5) this.needs.energy = 95;
+    // Uma noite fora deixa cinzas da fogueira que ele acendeu.
+    if (h >= 6) { this.fire = 0; this.ashes = this.cooks && this.hour >= 5 && this.hour < 11; }
+    this.bowl = 1 + Math.floor(this.rnd() * BAL.bowlMax);
+    this.coins += Math.min(6, Math.floor(h / 6)) + this.drops.length;
+    this.drops = [];
+    this.meat = null;
+    this.mouse = null;
+    this.bug = null;
+    if (this.ball) this.ball = { x: 20 + this.rnd() * (this.width - 40), y: 0, vx: 0, vy: 0 };
+    this.queue = null;
+    this.must = [];
+    this.y = 0;
+    this.sinceCare = 0;
+    this.sincePause = 0;
+    this.sceneWait = Math.min(this.sceneWait, BAL.firstScene);
+    this.x = 30 + this.rnd() * (this.width - 60);
+    if (this.quiet) this.begin('quiet');
+    else if (this.hour >= 22 || this.hour < 6) {
+      this.x = this.bedX;
+      this.needs.energy = Math.min(this.needs.energy, 70);
+      this.begin('sleep');
+      this.step = 1;
+    } else { this.begin('greet'); this.count = h > 60 ? 5 : h > 8 ? 4 : 2; }
   }
 
   /** A próxima coisa que ele faria por conta própria. */
   decide(): Act {
     const n = this.needs, low = BAL.low;
     if (this.quiet) return 'quiet';
+    if (this.focus) return this.duringFocus();
     if (n.energy < low.energy) return 'sleep';
     if (n.water < low.water && this.bowl > 0) return 'drink';
     if (n.food < low.food) return 'hunt';
     if (n.fun < low.fun) return this.sinceCare >= BAL.ignoredAfter && this.coinWait <= 0 ? 'coins' : 'ball';
     if (this.sulkT > 0) return 'express';
+    if (this.visitors.length) return 'host';
     if (this.pauseEvery > 0 && this.sincePause > this.pauseEvery * 60) return 'pause';
-    if (this.night && this.spitsFire && this.fire <= 0 && this.fireWait <= 0) return 'campfire';
-    const w: Partial<Record<Act, number>> = { walk: 3, sit: 1.6, look: 1.4, smoke: 0.8, glide: 1, express: 3.2 };
+    const wet = isWet(this.sky) || this.weather?.kind === 'rain';
+    if (this.cooks && this.fire <= 0 && this.fireWait <= 0 && !wet && (this.hour >= BAL.campfireFrom || this.hour < 5 || this.afterRain > 0)) return 'campfire';
+    if (this.sceneWait <= 0 && n.energy > 45) {
+      this.sceneWait = BAL.scene[0] + this.rnd() * BAL.scene[1];
+      return this.draw({ breathe: 4, butterfly: wet || this.night ? 0 : 3, rainbow: this.afterRain > 0 && !wet && !this.night ? 8 : 0 });
+    }
+    const w: Partial<Record<Act, number>> = { walk: 3, sit: 1.5, look: 1.2, smoke: 0.5, glide: 0.8, express: 2.4, scratch: 1, sneeze: 0.5, dig: 0.6, tidy: 0.5, mirror: 0.5 };
     if (this.fire > 0) w.cozy = 5;
-    if (this.egg) w.brood = 5;
-    if (this.breathWait <= 0 && n.energy > 55 && ['happy', 'playful', 'proud'].includes(this.mood)) w.breathe = 3;
+    if (this.egg) w.brood = 4;
+    if (this.hoard > 0) { w.count = 0.7; w.hoard = this.hoard * 0.5; }
+    if (this.decor.back === 'tree') w.shade = 1.6;
+    if (this.decor.side === 'rock') w.perch = 1.4;
+    if (this.sp.tricks.some((x) => this.knows(x.id) && this.canLearn(x.id))) w.trick = 0.9;
     for (const [k, m] of Object.entries(this.temper.likes)) if (w[k as Act]) w[k as Act]! *= m;
     // Não repete a última, para o dia variar.
     if (w[this.lastIdle]) w[this.lastIdle] = 0;
+    return this.draw(w);
+  }
+  private draw(w: Partial<Record<Act, number>>): Act {
     const list = Object.entries(w) as [Act, number][];
     let r = this.rnd() * list.reduce((a, [, v]) => a + v, 0);
     return list.find(([, v]) => (r -= v) < 0)?.[0] ?? 'walk';
   }
+  /** No foco, só fome e sede tiram ele do livro. */
+  duringFocus(): Act {
+    if (this.focus && this.now >= this.focus.end) return 'cheer';
+    if (this.needs.water < BAL.low.water && this.bowl > 0) return 'drink';
+    return this.needs.food < BAL.low.food ? 'snack' : 'read';
+  }
+  endFocus(): void { this.focus = null; this.coins += BAL.focusCoins; this.events.push('focusDone'); }
 
   // ---------- troca de ações ----------
 
+  /** Larga o que estiver fazendo, se der. Devolve falso quando ele precisa terminar antes. */
+  private interrupt(): boolean {
+    const { lying } = this;
+    this.quiet = false;
+    if (!this.casual) return false;
+    if (lying) this.begin('stretch'); else this.leave();
+    return true;
+  }
   /** Larga a ação atual com calma: pousa, se levanta, e só então vai para a próxima. */
-  private leave(): void {
+  leave(): void {
     if (this.y > 0) this.begin('land');
     else if (this.asleep) this.begin('stretch');
     else this.finish();
   }
   /** Fim de uma ação. Decide o que vem agora; `then` é a continuação natural dela. */
-  private finish(then: Act = 'rest'): void {
+  finish(then: Act = 'rest'): void {
     if (this.mouse) this.mouse.fled = true;
     if (this.patience.fury) return this.begin('scorch');
-    const must = this.must.shift();
-    if (must) return this.begin(must);
+    // Nunca deixa comida nem moeda para trás.
+    if (this.meat) { const own = this.byUser; this.begin('meat'); this.byUser = own; return; }
+    const must = this.must.find((a) => !this.focus || !['grow', 'lay'].includes(a));
+    if (must) { this.must.splice(this.must.indexOf(must), 1); return this.begin(must); }
     if (this.quiet) return this.begin('quiet');
     if (this.drops.length) return this.begin('coins');
     if (this.queue) { const r = this.queue; this.queue = null; return this.serve(r); }
-    this.begin(then);
+    this.begin(this.focus ? this.duringFocus() : then);
   }
   private serve(r: Req): void {
     const gain = r === 'pet' || this.needs[NEED_OF[r]] < BAL.full;
@@ -365,11 +544,12 @@ export class Pet {
     if (r === 'play') this.throwBall();
   }
   begin(act: Act): void {
+    const asked = this.byUser && act === 'trick';
     this.act = act;
     this.t = 0;
     this.step = 0;
     this.count = 0;
-    this.byUser = false;
+    this.byUser = asked;
     this.noGain = false;
     this.serving = null;
     const [a, b] = BAL.rest;
@@ -379,7 +559,13 @@ export class Pet {
       const left = this.x > this.width / 2;
       this.mouse = { x: left ? -8 : this.width + 8, y: 0, vx: (left ? 1 : -1) * BAL.speed.mouse, vy: 0, fled: false };
     }
+    if (act === 'snack') {
+      // Lanche guardado: sai de trás do livro, já pronto.
+      this.act = 'meat';
+      this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.width - 10), y: 10, vx: 0, vy: 0, cooked: true };
+    }
     if (act === 'ball' && !this.ball) this.throwBall();
+    if (act === 'butterfly') this.bug = { x: this.x < this.width / 2 ? this.width + 6 : -6, y: 44, t: 0 };
     if (act === 'coins' && !this.drops.length) {
       this.coinWait = BAL.coinCooldown;
       const n = 3 + Math.floor(this.rnd() * 3);
@@ -387,312 +573,29 @@ export class Pet {
     }
   }
   /** Um lugar a pelo menos 30 px, para não ficar dando passinhos. */
-  private somewhere(): number {
+  somewhere(): number {
     const to = 24 + this.rnd() * (this.width - 48);
     if (Math.abs(to - this.x) >= 30) return to;
     const dir = this.x < this.width / 2 ? 1 : -1;
     return clamp(this.x + dir * (30 + this.rnd() * 40), 20, this.width - 20);
   }
-
-  // ---------- ações ----------
-
-  private run(dt: number): void {
-    const t = this.t;
-    switch (this.act) {
-      case 'rest':
-        this.pose = 'idle';
-        if (this.patience.fury || this.must.length) return this.finish();
-        if (t > this.wait) { const next = this.decide(); this.lastIdle = next; this.begin(next); }
-        return;
-      case 'walk':
-        this.pose = 'walk';
-        if (this.go(this.target, this.slow ? BAL.speed.slowWalk : BAL.speed.walk, dt)) this.finish();
-        return;
-      case 'sit': return this.hold('sit', 12);
-      case 'look':
-        this.pose = 'look';
-        if (this.step === 0 && t > 2.5) { this.facing = -this.facing as 1 | -1; this.step = 1; }
-        if (t > 5) this.finish();
-        return;
-      case 'express': {
-        // A postura escolhida não muda no meio, mesmo que o humor mude.
-        if (this.step === 0) { this.step = 1; this.pose = MOOD_POSE[this.mood]; }
-        const long = this.pose === 'sulk' || this.pose === 'bored' ? 14 : this.pose === 'hop' ? 1.6 : 6;
-        if (this.pose === 'angry') this.every(0.9, dt, () => this.puff());
-        if (t > long) this.finish(this.pose === 'bow' ? 'glide' : 'rest');
-        return;
-      }
-      case 'smoke':
-        this.pose = t < 0.6 ? 'inhale' : t < 2.4 ? 'smoke' : 'idle';
-        if (t > 0.6 && t < 2.2) this.every(0.18, dt, () => this.puff());
-        if (t > 3) this.finish();
-        return;
-      case 'glide': {
-        this.pose = 'glide';
-        const top = clamp(this.headroom - BUILD[this.life.stage].tall - 4, 3, 14);
-        if (this.step === 0 && this.go(this.target, 24, dt)) this.step = 1;
-        this.y = this.step ? Math.max(0, this.y - 14 * dt) : Math.min(top, this.y + 12 * dt);
-        if (this.step && this.y <= 0) this.finish();
-        return;
-      }
-      case 'land':
-        this.pose = 'glide';
-        this.y = Math.max(0, this.y - 26 * dt);
-        if (this.y <= 0) this.finish();
-        return;
-      case 'stretch': return this.hold('stretch', 1.8);
-      case 'lick': return this.hold('lick', 1.8, 'sit');
-      case 'refuse': return this.hold('refuse', 1.9);
-      case 'pet': return this.hold('hop', 1.6);
-      case 'sleep': return this.sleep(dt);
-      case 'drink': return this.drink(dt);
-      case 'hunt': return this.hunt(dt);
-      case 'coins': return this.collect(dt);
-      case 'ball': return this.playBall(dt);
-      case 'meat': return this.eat(dt);
-      case 'quiet':
-        if (!this.quiet) return this.leave();
-        if (this.step === 0) { this.pose = 'walk'; if (this.go(this.bedX, BAL.speed.walk, dt)) { this.step = 1; this.facing = 1; } }
-        else this.pose = 'lie';
-        return;
-      case 'scorch': return this.scorch(dt);
-      case 'breathe':
-        this.pose = t < 0.9 ? 'inhale' : t < 2.6 ? 'breathe' : 'proud';
-        if (t > 0.9 && t < 2.5) this.blow(dt, 0);
-        if (t > 2.6 && this.step === 0) {
-          this.step = 1;
-          this.prideT = 20;
-          this.breathWait = BAL.breathAgain;
-          this.add('energy', -3);
-          const w = ELEMENTS[this.life.element].weather;
-          if (w) { this.weather = { kind: w, t: BAL.weatherFor }; this.events.push('weather'); }
-        }
-        if (t > 4) this.finish();
-        return;
-      case 'campfire': return this.campfire(dt);
-      case 'cozy':
-        if (this.fire <= 0) return this.finish();
-        if (this.step === 0) return this.settle(this.fireX - this.reach - 16, 1, dt);
-        return this.hold('lie', 30);
-      case 'brood':
-        if (!this.egg) return this.finish();
-        if (this.step === 0) return this.settle(this.egg.x + this.reach + 4, -1, dt);
-        return this.hold('lie', 25);
-      case 'greet':
-        if (this.step === 0) { this.pose = 'run'; if (this.go(this.width / 2, BAL.speed.run * 0.8, dt)) { this.step = 1; this.t = 0; } return; }
-        this.every(0.7, dt, () => this.emit('heart', this.x + (this.rnd() - 0.5) * 24, this.top));
-        return this.hold('hop', this.count, 'sit');
-      case 'pause':
-        // Olha para você, se espreguiça e vai beber água: um convite sem palavras.
-        this.pose = t < 2 ? 'beg' : 'stretch';
-        if (t > 4.5) { this.sincePause = 0; this.events.push('pause'); this.finish('drink'); }
-        return;
-      case 'grow':
-        this.pose = t < 1.5 ? 'inhale' : 'proud';
-        if (t < 2.5) this.every(0.12, dt, () => this.emit('spark', this.x + (this.rnd() - 0.5) * 40, this.rnd() * this.top));
-        if (t > 1.5 && this.step === 0) {
-          this.step = 1;
-          this.life.stage = stageAt(ageDays(this.life, this.now));
-          this.prideT = 120;
-          this.events.push('grew');
-        }
-        if (t > 4) this.finish();
-        return;
-      case 'lay':
-        if (this.step === 0) return this.settle(EGG_X, this.facing, dt);
-        this.pose = 'sit';
-        if (t > 3) { if (!this.egg) this.layEgg(this.now); this.finish('brood'); }
-        return;
-      case 'farewell': return this.farewell(dt);
-    }
-  }
-  private hold(pose: Pose, s: number, then: Act = 'rest'): void { this.pose = pose; if (this.t > s) this.finish(then); }
+  hold(pose: Pose, s: number, then: Act = 'rest'): void { this.pose = pose; if (this.t > s) this.finish(then); }
   /** Vai andando até um lugar e, ao chegar, passa para a etapa 1. */
-  private settle(to: number, facing: 1 | -1, dt: number, speed: number = BAL.speed.walk): void {
+  settle(to: number, facing: 1 | -1, dt: number, speed: number = BAL.speed.walk): void {
     this.pose = 'walk';
     if (this.go(to, speed, dt)) { this.step = 1; this.t = 0; this.facing = facing; }
   }
 
-  private sleep(dt: number): void {
-    if (this.step === 0) {
-      if (this.needs.energy < 60 && this.t < 1.6) this.pose = 'yawn';
-      else this.settle(this.bedX, 1, dt);
-      return;
-    }
-    this.pose = 'sleep';
-    if (!this.noGain) this.add('energy', (BAL.sleepPerHour * dt) / 3600);
-    this.every(3.2, dt, () => this.emit('zzz', this.x + 18, 18));
-    const rested = this.noGain ? this.t > 20 : this.needs.energy >= (this.byUser ? 99 : BAL.wakeAt);
-    if (rested || this.must.length || this.patience.fury) this.leave();
-  }
-  private drink(dt: number): void {
-    if (this.step === 0) return this.settle(this.bowlX - this.reach - 2, 1, dt, BAL.speed.walk * 1.5);
-    this.pose = 'drink';
-    this.every(0.7, dt, () => this.emit('drop', this.bowlX - 2, 7));
-    if (this.t > 4.5) {
-      this.bowl = Math.max(0, this.bowl - 1);
-      this.bowlT = 0;
-      this.reward('water', BAL.careLove.water, 'sit');
-    }
-  }
-  private hunt(dt: number): void {
-    const m = this.mouse;
-    if (this.step === 1) return this.chew(0, dt);
-    if (!m || m.fled) return this.finish();
-    const d = m.x - this.x;
-    if (this.t < 1.2) { this.pose = 'look'; this.facing = d > 0 ? 1 : -1; return; }
-    this.pose = 'run';
-    this.go(m.x, this.t > 7 ? BAL.speed.pounce : BAL.speed.run, dt, 1.5, false);
-    if (Math.abs(m.x - this.x) > 13) return;
-    // Nos primeiros botes o ratinho escapa, dando meia-volta por baixo do dragão.
-    if (this.count < 2 && this.t < 7) { this.count++; m.vx = -Math.sign(m.vx || 1) * BAL.speed.mouse * 2.4; return; }
-    this.mouse = null;
-    this.step = 1;
-    this.t = 0;
-    this.burst('spark', 4);
-  }
-  private eat(dt: number): void {
-    const m = this.meat;
-    if (this.step === 2) return this.chew(BAL.careLove.feed, dt);
-    if (!m) return this.finish();
-    const side = m.x >= this.x ? 1 : -1;
-    // Quem cospe fogo para um pouco antes, para assar.
-    const far = this.reach + (this.spitsFire && !m.cooked ? 9 : 0);
-    if (this.step === 0) {
-      this.pose = 'run';
-      if (!this.go(clamp(m.x - side * far, 16, this.width - 16), BAL.speed.run * 0.8, dt)) return;
-      this.facing = side;
-      this.pose = 'look';
-      if (m.y <= 0 && m.vy === 0) { this.step = this.spitsFire && !m.cooked ? 1 : 2; this.t = 0; }
-      return;
-    }
-    this.pose = this.t < 0.5 ? 'inhale' : 'spit';
-    if (this.t > 0.5) this.blow(dt, 1);
-    if (this.t > 1.8) {
-      m.cooked = true;
-      this.step = 0;
-      this.t = 0;
-      for (let i = 0; i < 3; i++) this.emit('smoke', m.x, 12 + i * 3, 0, 8);
-    }
-  }
-  /** Mastiga por uns segundos e recebe o ganho. */
-  private chew(love: number, dt: number): void {
-    this.pose = 'eat';
-    this.every(0.35, dt, () => this.emit('crumb', this.x + this.facing * this.reach, 5));
-    if (this.t > 2.8) { this.meat = null; this.reward('food', love, 'lick'); }
-  }
-  private collect(dt: number): void {
-    if (!this.drops.length) {
-      if (this.step === 0) { this.step = 1; this.t = 0; this.prideT = 25; this.events.push('coin'); }
-      return this.hold('hop', 1.3);
-    }
-    const c = this.drops.filter((d) => d.y <= 1).sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0];
-    if (!c) { this.pose = 'look'; return; }
-    this.pose = 'run';
-    if (!this.go(c.x, BAL.speed.run * 0.7, dt)) return;
-    this.drops.splice(this.drops.indexOf(c), 1);
-    this.coins++;
-    this.add('fun', BAL.coinFun);
-    this.emit('spark', c.x, 8);
-    this.emit('spark', c.x + 4, 12);
-  }
-  private playBall(dt: number): void {
-    const b = this.ball;
-    if (!b || this.step === 1) return this.hold('hop', 1.4, 'sit');
-    this.pose = 'run';
-    const near = this.go(b.x, this.byUser ? BAL.speed.run : BAL.speed.run * 0.75, dt, 12);
-    if (near) this.pose = 'look';
-    if (!near || b.y > 14 || this.t < 0.6) return;
-    this.t = 0;
-    const dir = b.x < 45 ? 1 : b.x > this.width - 45 ? -1 : this.facing;
-    if (++this.count >= 5) {
-      // Último toque: a bolinha rola e fica por ali.
-      this.step = 1;
-      b.vx = dir * 30;
-      this.add('energy', -2);
-      if (!this.noGain) this.add('fun', this.byUser ? BAL.care.fun : BAL.alone.fun);
-      if (this.byUser) { if (!this.noGain) this.addLove(BAL.careLove.play); this.burst('heart', 3); }
-      return;
-    }
-    b.vx = dir * (34 + this.rnd() * 36);
-    b.vy = 60 + this.rnd() * 45;
-  }
-  private scorch(dt: number): void {
-    const t = this.t;
-    this.pose = t < 0.5 ? 'angry' : t < 1.2 ? 'inhale' : t < 3 ? 'spit' : 'angry';
-    if (t > 1.2 && t < 2.9) this.blow(dt, 2);
-    if (t > 1.8 && this.step === 0) {
-      this.step = 1;
-      this.queue = null;
-      this.patience.scorch(this.rnd);
-      this.events.push('scorch');
-    }
-    if (t > 3.8) { this.sulkT = BAL.sulk; this.finish('express'); }
-  }
-  private campfire(dt: number): void {
-    if (this.step === 0) {
-      this.settle(this.fireX - this.reach - 14, 1, dt);
-      if ((this.step as number) === 1) { this.ashes = false; this.fireWait = BAL.campfireAgain; }
-      return;
-    }
-    this.pose = this.t < 0.8 ? 'inhale' : 'spit';
-    if (this.t > 0.8) this.blow(dt, 1);
-    if (this.t > 1.8) { this.fire = BAL.campfireFor; this.events.push('fire'); this.finish('cozy'); }
-  }
-  /** Etapas: 0 abre o ovo, 1 se despede, 2 voa para o horizonte. */
-  private farewell(dt: number): void {
-    const e = this.egg;
-    if (!e) return this.finish();
-    if (this.step === 0) {
-      const there = this.go(e.x + this.reach + 14, BAL.speed.walk, dt);
-      this.pose = there ? 'look' : 'walk';
-      if (there) this.facing = -1; else this.t = 0;
-      if (this.t > 2) {
-        this.step = 1;
-        this.t = 0;
-        this.events.push('hatched');
-        for (let i = 0; i < 8; i++) this.emit('spark', e.x + (i - 4) * 3, 10 + (i % 3) * 5);
-      }
-    } else if (this.step === 1) {
-      this.pose = this.t < 3 ? 'hop' : 'beg';
-      this.every(0.5, dt, () => this.emit('heart', e.x + 10 + this.rnd() * 16, 30));
-      if (this.t > 5.5) { this.step = 2; this.t = 0; }
-    } else {
-      this.pose = 'glide';
-      this.facing = 1;
-      if (this.t > 7) this.nextGeneration(e);
-    }
-  }
-  private nextGeneration(e: Egg): void {
-    const l = this.life;
-    this.album.unshift({ name: l.name, element: l.element, temper: l.temper, gen: l.gen, bornAt: l.bornAt, leftAt: this.now });
-    this.life = { name: '', element: e.element, temper: e.temper, size: e.size, gen: l.gen + 1, bornAt: this.now, stage: 'baby' };
-    if (!this.cardAt) this.cardAt = this.now + BAL.postcardDays * DAY;
-    this.x = e.x;
-    this.y = 0;
-    this.facing = 1;
-    this.egg = null;
-    this.wasReady = false;
-    this.needs = { ...BAL.start };
-    this.love = BAL.startLove;
-    this.patience = new Patience();
-    this.items = [];
-    this.coins = BAL.giftCoins;
-    this.queue = null;
-    this.must = [];
-    this.sulkT = 0;
-    this.worn = Object.fromEntries(Object.entries(this.worn).filter(([, id]) => this.house.includes(id)));
-    this.events.push('left');
-    this.begin('look');
-  }
-
   // ---------- apoio ----------
 
-  private add(k: Need, v: number): void {
+  /** Registra um cuidado: zera a carência e deixa um bom humor. */
+  cared(): void { this.sinceCare = 0; this.neglect = 0; }
+  please(): void { this.joyT = Math.min(BAL.joyMax, this.joyT + BAL.joy); }
+  add(k: Need, v: number): void {
     this.needs[k] = clamp(this.needs[k] + v, 0, 100);
     if (this.needs[k] < BAL.fullReset) this.patience.extra[k] = 0;
   }
-  private addLove(v: number): void { this.love = clamp(this.love + v, 0, 100); }
+  addLove(v: number): void { this.love = clamp(this.love + v, 0, 100); }
   private decay(dt: number): void {
     const h = dt / 3600, m = this.temper, d = BAL.decay;
     const rate: Needs = { food: d.food * m.food, water: d.water, energy: d.energy * m.energy, fun: d.fun * m.fun };
@@ -703,31 +606,32 @@ export class Pet {
     const p = this.patience;
     p.pets++;
     if (p.pets > BAL.pets + 0.5) { this.bother(BAL.stress.overPet); return 'tooMuch'; }
-    const lying = this.asleep || this.quiet, top = lying ? 20 : this.top;
+    const { lying } = this, top = lying ? 20 : this.top;
     for (let i = 0; i < 3; i++) this.emit('heart', this.x + this.facing * 8 + (i - 1) * 9, top + (i % 2) * 5);
     this.sulkT = Math.max(0, this.sulkT - 15);
+    if (p.pets <= 1.2) this.please();
     if (lying) { this.addLove(BAL.careLove.petAsleep); return 'ok'; }
     this.addLove(BAL.careLove.pet / p.pets);
     this.add('fun', 6 / p.pets);
     p.stress = Math.max(0, p.stress - 6);
-    // Um carinho não interrompe uma refeição nem corta um voo no ar.
-    if (['rest', 'walk', 'sit', 'look', 'express', 'lick'].includes(this.act)) this.begin('pet');
+    // Um carinho não interrompe uma refeição, uma leitura nem um voo.
+    if (['rest', 'walk', 'sit', 'look', 'express', 'lick', 'come', 'scratch', 'mirror', 'count', 'host'].includes(this.act)) this.begin('pet');
     return 'ok';
   }
   /** Ele se irrita um pouco e mostra, sem largar o que está fazendo. */
-  private bother(v: number): void {
+  bother(v: number): void {
     const p = this.patience;
     p.annoy(v, this.temper.patience);
     this.react = { kind: p.stress >= BAL.stress.angry ? 'angry' : 'glare', t: 1.6 };
     if (p.stress >= BAL.stress.huff) this.puff();
-    if (p.fury && CASUAL.has(this.act)) this.leave();
+    if (p.fury && this.casual) this.leave();
   }
-  private reward(k: 'food' | 'water', love: number, then: Act): void {
+  reward(k: 'food' | 'water', love: number, then: Act): void {
     if (!this.noGain) this.add(k, this.byUser ? BAL.care[k] : BAL.alone[k]);
-    if (this.byUser && !this.noGain) { this.addLove(love); this.burst('heart', 2); }
+    if (this.byUser && !this.noGain) { this.addLove(love); this.please(); this.burst('heart', 2); }
     this.finish(then);
   }
-  private throwBall(at?: number): void {
+  throwBall(at?: number): void {
     const b = this.ball ?? { x: this.x + this.facing * 8, y: 60, vx: 0, vy: 0 };
     const to = clamp(at ?? (b.x > this.width / 2 ? 30 : this.width - 40), 14, this.width - 14);
     this.ball = { ...b, vx: clamp((to - b.x) * 0.8, -110, 110), vy: 70 };
@@ -760,7 +664,7 @@ export class Pet {
     if (b.x < 8 || b.x > this.width - 8) { b.x = clamp(b.x, 8, this.width - 8); b.vx *= -0.7; }
   }
   /** Anda até lá, acelerando na saída e freando na chegada. */
-  private go(to: number, speed: number, dt: number, near = 1.5, brake = true): boolean {
+  go(to: number, speed: number, dt: number, near = 1.5, brake = true): boolean {
     to = clamp(to, 16, this.width - 16);
     const d = to - this.x, dir = d > 0 ? 1 : -1, a = BAL.speed.accel;
     if (Math.abs(d) <= near) return true;
@@ -771,24 +675,24 @@ export class Pet {
     this.x += dir * Math.min(Math.abs(d), this.v * dt);
     return false;
   }
-  private every(s: number, dt: number, f: () => void): void {
+  every(s: number, dt: number, f: () => void): void {
     this.fxT += dt;
     if (this.fxT >= s) { this.fxT = 0; f(); }
   }
-  private emit(kind: FxKind, x: number, y: number, vx?: number, vy?: number): void {
+  emit(kind: FxKind, x: number, y: number, vx?: number, vy?: number): void {
     if (this.fx.length < 60) this.fx.push({ kind, x, y: y + this.y, vx, vy });
   }
-  private burst(kind: FxKind, n: number): void {
+  burst(kind: FxKind, n: number): void {
     for (let i = 0; i < n; i++) this.emit(kind, this.x + this.facing * 8 + (i - (n - 1) / 2) * 9, this.top + (i % 2) * 5);
   }
-  private puff(): void { this.emit('smoke', this.x + this.facing * (this.reach + 3), BUILD[this.life.stage].mouth * this.life.size); }
-  /** Sopro do elemento. `aim`: 0 para a frente, 1 para o chão à frente, 2 para a barra. */
-  private blow(dt: number, aim: 0 | 1 | 2): void {
+  puff(): void { this.emit('smoke', this.x + this.facing * (this.reach + 3), this.build.mouth * this.life.size); }
+  /** Efeito especial da variação. `aim`: 0 para a frente, 1 para o chão à frente, 2 para a barra. */
+  blow(dt: number, aim: 0 | 1 | 2): void {
     this.every(0.05, dt, () => {
-      const y = BUILD[this.life.stage].mouth * this.life.size - (aim ? 8 : 0), x = this.x + this.facing * (this.reach + 3);
+      const y = this.build.mouth * this.life.size - (aim ? 8 : 0), x = this.x + this.facing * (this.reach + 3);
       const [vx, vy] = [[62, 4], [34, -40], [16, -62]][aim];
-      const n = this.life.element === 'fire' ? 2 : 1;
-      for (let i = 0; i < n; i++) this.emit(this.breath, x, y, this.facing * vx + (this.rnd() - 0.5) * (aim === 2 ? 130 : 16), vy + (this.rnd() - 0.5) * 16);
+      const n = (this.variant.big ? 2 : 1) + (this.mega ? 2 : 0);
+      for (let i = 0; i < n; i++) this.emit(this.breath, x, y, this.facing * vx * (this.mega ? 1.5 : 1) + (this.rnd() - 0.5) * (aim === 2 ? 130 : 16), vy + (this.rnd() - 0.5) * (this.mega ? 40 : 16));
     });
   }
 
@@ -804,16 +708,16 @@ export class Pet {
   /** Restaura o que reconhecer; campo ausente ou estranho fica com o valor atual. */
   load(data: unknown): void {
     if (!data || typeof data !== 'object') return;
-    const d = data as Record<string, any>, self = this as any;
+    const d = data as Record<string, any>, self = this as any, sp = this.sp;
     for (const k of SIMPLE) self[k] = like(self[k], d[k]);
     for (const k of KEYS) this.needs[k] = clamp(this.needs[k], 0, 100);
     this.love = clamp(this.love, 0, 100);
     this.coins = clamp(Math.floor(this.coins), 0, 1e9);
     this.bowl = clamp(Math.floor(this.bowl), 0, BAL.bowlMax);
     const l = this.life;
-    if (!ELEMENTS[l.element]) l.element = 'normal';
-    if (!TEMPERS[l.temper]) l.temper = 'calm';
-    if (!BUILD[l.stage]) l.stage = 'baby';
+    if (!sp.variants[l.element]) l.element = sp.first.element;
+    if (!sp.tempers[l.temper]) l.temper = sp.first.temper;
+    if (!sp.build[l.stage]) l.stage = 'baby';
     l.size = clamp(l.size, 0.9, 1.1);
     l.name = l.name.slice(0, 16);
 
@@ -821,19 +725,27 @@ export class Pet {
     this.ball = d.ball ? like(body, d.ball) : null;
     this.meat = d.meat ? like({ ...body, cooked: false }, d.meat) : null;
     this.mouse = d.mouse ? like({ ...body, fled: false }, d.mouse) : null;
+    this.bug = d.bug ? like({ x: 0, y: 0, t: 0 }, d.bug) : null;
     this.drops = this.drops.slice(0, 8).map((b) => like(body, b));
-    const known = (r: any) => !!r && !!ELEMENTS[r.element as keyof typeof ELEMENTS] && !!TEMPERS[r.temper as keyof typeof TEMPERS];
+    const known = (r: any) => !!r && !!sp.variants[r.element] && !!sp.tempers[r.temper];
     this.album = this.album.filter(known).map((r) => like({ name: '', element: r.element, temper: r.temper, gen: 1, bornAt: 0, leftAt: 0 }, r));
-    this.egg = known(d.egg) ? like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: EGG_X, laidAt: this.now, bonusMin: 0, warmedAt: 0 }, d.egg) : null;
+    this.egg = known(d.egg) ? like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0, trick: '' }, d.egg) : null;
+    // Na versão 2 o ovo ficava onde hoje está o tesouro.
+    if (this.egg) this.egg.x = this.eggX;
     this.cards = this.cards.filter((c) => c && Number.isFinite(c.gen) && Number.isFinite(c.place) && Number.isFinite(c.at));
     this.items = this.items.filter((i) => itemById(i));
     this.house = this.house.filter((i) => itemById(i));
-    this.worn = Object.fromEntries(Object.entries(d.worn ?? {}).filter(([s, id]) => this.owns(id as string) && itemById(id as string)?.slot === s));
+    const mine = (o: any, key: 'slot' | 'spot') => Object.fromEntries(Object.entries(o ?? {}).filter(([s, id]) => this.owns(id as string) && itemById(id as string)?.[key] === s));
+    this.worn = mine(d.worn, 'slot');
+    this.decor = mine(d.decor, 'spot');
+    this.tricks = Object.fromEntries(sp.tricks.filter((x) => Number.isFinite(d.tricks?.[x.id])).map((x) => [x.id, clamp(Math.floor(d.tricks[x.id]), 0, BAL.trainings)]));
+    this.focus = d.focus && Number.isFinite(d.focus.start) && d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY ? like({ start: 0, end: 0, book: 0 }, d.focus) : null;
     this.weather = ['snow', 'rain', 'bloom'].includes(d.weather?.kind) && d.weather.t > 0 ? { kind: d.weather.kind, t: Math.min(d.weather.t, BAL.weatherFor) } : null;
+    this.puffy = d.puffy ? like({ to: 1, t: 0 }, d.puffy) : null;
     this.queue = REQS.includes(d.queue) ? d.queue : null;
     this.serving = REQS.includes(d.serving) ? d.serving : null;
-    this.must = Array.isArray(d.must) ? d.must.filter((a: Act) => ['grow', 'lay', 'farewell'].includes(a)) : [];
-    this.lastIdle = ACTS.includes(d.lastIdle) ? d.lastIdle : 'rest';
+    this.must = Array.isArray(d.must) ? d.must.filter((a: Act) => ['grow', 'lay', 'farewell', 'treat'].includes(a)) : [];
+    this.lastIdle = d.lastIdle in RUN ? d.lastIdle : 'rest';
     this.facing = d.facing === -1 ? -1 : 1;
     if (d.patience) {
       const p = this.patience;
@@ -842,7 +754,9 @@ export class Pet {
       for (const r of REQS) p.broken[r] = clamp(p.broken[r], 0, BAL.broken[1]);
       p.extra = Object.fromEntries(Object.entries(d.patience.extra ?? {}).filter(([, v]) => typeof v === 'number')) as Record<string, number>;
     }
-    if (ACTS.includes(d.act)) { this.act = d.act; if (typeof d.pose === 'string') this.pose = d.pose as Pose; }
+    // Ninguém continua no colo depois de fechar a janela.
+    if (d.act === 'held') this.begin(this.y > 0 ? 'land' : 'rest');
+    else if (d.act in RUN) { this.act = d.act; if (typeof d.pose === 'string') this.pose = d.pose as Pose; }
     else this.begin(this.quiet ? 'quiet' : 'rest');
     this.wasReady = this.eggReady;
   }
@@ -850,10 +764,11 @@ export class Pet {
 
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
-  'needs', 'love', 'coins', 'bowl', 'quiet', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'fire', 'ashes',
-  'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'breathWait', 'fireWait', 'bowlT', 'sincePause', 'cardAt', 'album', 'cards', 'items', 'house', 'drops',
+  'needs', 'love', 'coins', 'bowl', 'quiet', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
+  'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'trick', 'trickOk', 'flushT', 'rainbowT',
+  'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops',
 ];
-const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'egg', 'worn', 'weather', 'must', 'lastIdle'];
+const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'tricks', 'focus', 'weather', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;

@@ -8,6 +8,7 @@
   import Dropdown from './Dropdown.svelte';
   import Settings from './Settings.svelte';
   import Shop from './Shop.svelte';
+  import Together from './Together.svelte';
   import { ui, type Actions, type Screen } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
@@ -22,7 +23,8 @@
     const screen = ui.screen, open = !!screen || ui.menu;
     void tick().then(() => {
       if (screen) title?.focus();
-      else if (!open && wasOpen) over?.querySelector<HTMLElement>('[data-menu]')?.focus();
+      // Só para quem está no teclado: com o mouse, o foco no botão deixaria a barra aberta.
+      else if (!open && wasOpen && ui.byKeys) over?.querySelector<HTMLElement>('[data-menu]')?.focus();
       wasOpen = open;
     });
   });
@@ -42,7 +44,8 @@
     {#if ui.egg === 'ready' || (ui.egg === 'cold' && ui.open)}
       <button type="button" class="pill" onclick={() => act.egg()}><img src={artUrl('icon/pet')} alt="" />{ui.egg === 'ready' ? TXT.openEgg : TXT.warmEgg}</button>
     {/if}
-    {#if !ui.named && ui.open}<button type="button" class="pill" onclick={() => choose('settings')}>{TXT.giveName}</button>{/if}
+    {#if !ui.named && ui.open && !ui.tip}<button type="button" class="pill" onclick={() => choose('settings')}>{TXT.giveName}</button>{/if}
+    {#if ui.tip}<p class="tip">{TXT.tips[ui.tip]} <button type="button" class="pill" onclick={() => act.tipSeen()}>{TXT.gotIt}</button></p>{/if}
   </div>
   <Bar {act} />
   {#if ui.menu}
@@ -60,17 +63,20 @@
     </header>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="body" role="region" aria-labelledby="screen-title" tabindex="0">
-      {#if ui.screen === 'settings'}<Settings {act} />{:else if ui.screen === 'shop'}<Shop {act} />{:else}<Album {act} />{/if}
+      {#if ui.screen === 'settings'}<Settings {act} />{:else if ui.screen === 'together'}<Together {act} />{:else if ui.screen === 'shop'}<Shop {act} />{:else}<Album {act} />{/if}
     </div>
   </div>
 {/if}
 <p class="sr" aria-live="polite">{ui.say}</p>
 
 <style>
-  .alerts { position: absolute; left: 6px; top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .alerts { position: absolute; left: 6px; right: 6px; top: 6px; align-items: flex-start; pointer-events: none; display: flex; flex-wrap: wrap; gap: 4px; }
   .pill { display: flex; align-items: center; gap: 3px; min-height: 22px; padding: 2px 5px; background: #1a1c2c; color: #f4f4f4; border: 0; border-radius: 4px; font: inherit; font-weight: 600; }
   button.pill { min-height: 28px; padding: 2px 9px; background: #3b5dc9; cursor: pointer; }
+  button.pill { pointer-events: auto; }
+  .tip button.pill { min-height: 24px; }
   .pill img { width: 16px; height: 16px; image-rendering: pixelated; }
+  .tip { display: flex; align-items: center; gap: 8px; margin: 0; padding: 2px 2px 2px 8px; background: #1a1c2c; border-radius: 4px; line-height: 1.3; }
   .outside { position: absolute; inset: 0; }
   .sheet { position: absolute; inset: 0; display: flex; flex-direction: column; background: #1a1c2c; color: #f4f4f4; line-height: 1.4; }
   header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 5px 8px; border-bottom: 2px solid #333c57; }

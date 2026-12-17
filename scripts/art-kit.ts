@@ -68,7 +68,7 @@ const entries = ART.filter((a) => !a.code).map((a, i) => {
 save('prompts.json', JSON.stringify(entries, null, 1) + '\n');
 save('palette.json', JSON.stringify(Object.values(PAL).map((v) => '#' + v.toString(16).padStart(6, '0'))) + '\n');
 
-const groups: Record<string, string> = { dragon: 'Filhote (em peças)', teen: 'Jovem (em peças)', adult: 'Adulto (em peças)', item: 'Enfeites', thing: 'Objetos e ratinho', fx: 'Efeitos', icon: 'Ícones da barra', bg: 'Cenário' };
+const groups: Record<string, string> = { 'dragon/baby': 'Dragão filhote (em peças)', 'dragon/teen': 'Dragão jovem (em peças)', 'dragon/adult': 'Dragão adulto (em peças)', item: 'Enfeites', home: 'Casa', treat: 'Petiscos', thing: 'Objetos e ratinho', fx: 'Efeitos', icon: 'Ícones da barra', bg: 'Cenário' };
 save('prompts.md', `# Prompts de arte
 
 > Gerado por \`npm run art:kit\`. Não edite à mão: altere \`src/art/manifest.ts\`.

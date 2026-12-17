@@ -4,11 +4,14 @@
 
 ## Regras do projeto
 
-- **Sem rede e sem arquivo externo** no resultado. `scripts/finish-build.mjs` e os testes e2e conferem.
+- **Sem rede de fábrica e sem arquivo externo** no resultado. A única exceção é o tempo da cidade, que a pessoa liga em Ajustes. Mudou o que ele envia? Atualize `docs/seguranca.md`. `scripts/finish-build.mjs` e os testes e2e conferem.
 - **Não pode distrair:** sem som, sem tela piscando, sem notificação. Pausas longas entre ações.
 - **Ele não fala.** Nada de balões ou frases dele na tela; tudo é expressão e animação. Os textos `did`, `events` e `mood` são a interface narrando para leitores de tela.
 - **Todo dragão é imortal.** Adulto é o último estágio; ele parte, não morre. Ele bota o ovo sozinho ("o pai", nunca "os pais").
-- **Só normal e fogo cospem fogo**, assam e acendem a fogueira.
+- **Só normal e fogo cospem fogo**, assam e acendem a fogueira (`cooks`).
+- **No foco, só fome e sede o tiram do livro**, e ele volta para o mesmo. Sono e diversão esperam.
+- **Nada fora de `src/species/` conhece o dragão.** Há um teste para isso.
+- **Mexeu em `balance.ts`?** Rode `npm run balance`. Com 2 cuidados por dia, ele deve passar 60% do tempo bem e menos de 10% carente.
 - **Nada importante acontece escondido:** o ovo só abre, e o adulto só parte, com um clique do usuário.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
 - **Moeda no chão vem antes de qualquer pedido.**
@@ -23,18 +26,23 @@
 
 | Arquivo | Conteúdo |
 |---|---|
-| `src/core/pet.ts` | Ações e entidades. Cada ação é um caso em `run()`, com etapas (`step`) |
+| `src/core/pet.ts` | Estado, pedidos, passagem do tempo, `decide()`, troca de ações e salvamento |
+| `src/core/acts/` | Uma função por ação, por tema: `idle`, `care`, `scenes`, `family`, `together` |
 | `src/core/requests.ts` | Paciência e barra estragada |
-| `src/core/mood.ts` | Humor e a pose de cada um |
-| `src/core/life.ts` | Idade, ovo, herança, álbum |
-| `src/core/save.ts` | Duas cópias com verificação e trava entre abas |
-| `src/data/traits.ts` | Elementos, temperamentos e medidas de cada idade |
-| `src/art/dragon.ts`, `draw.ts`, `px.ts` | Desenho por código, na paleta de 16 cores. Roda também no Node |
-| `src/art/manifest.ts` | Lista de artes: tamanho, apoio, prompt |
-| `src/art/Rig.ts` | Dragão em peças: poses, expressões, enfeites |
-| `src/art/Scene.ts` | Cenário, hora, clima, partículas, escala |
+| `src/core/mood.ts` | Humor, pose de cada um, e sinais de necessidade leve (`hintOf`) |
+| `src/core/life.ts`, `visit.ts` | Idade, ovo, herança, álbum; visitas |
+| `src/core/shop.ts` | Enfeites, casa, petiscos e tamanho do tesouro |
+| `src/core/sky.ts` | Tempo imaginário, sorteado pela data |
+| `src/core/save.ts` | Versão 3: um estado por espécie, duas cópias com verificação, trava entre abas |
+| `src/net/weather.ts` | **Único arquivo que acessa a rede**, e só com uma cidade escolhida |
+| `src/species/species.ts` | O contrato de uma espécie |
+| `src/species/dragon/` | `index.ts` (dados), `parts.ts` e `art.ts` (desenho), `Rig.ts` (poses) |
+| `src/species/{index,arts,rigs}.ts` | Registros: dados, arte (sem Pixi) e montagem (com Pixi) |
+| `src/art/draw.ts`, `px.ts`, `manifest.ts` | Desenho por código do que é comum, paleta, lista de artes |
+| `src/art/Scene.ts` | Cenário, hora, clima, casa, livro, visitas, partículas, escala |
 | `src/window/pip.ts` | Janelinha e laço |
-| `src/ui/` | Barra, lista suspensa do menu, lojinha, álbum, ajustes. `state.svelte.ts` é a ponte com o jogo |
+| `src/ui/` | Barra, lista do menu e telas. `state.svelte.ts` é a ponte com o jogo |
+| `scripts/sim.ts` | Simulação de semanas de trabalho, usada por `npm run balance` e pelos testes |
 
 Pontos que não são óbvios:
 
@@ -44,14 +52,15 @@ Pontos que não são óbvios:
 - **`pet.now` é o relógio do dragão** e nunca anda para trás. `sync()` o acerta pelo do computador e chama `away()` quando há um buraco de mais de 1 minuto.
 - **Acontecimentos** (crescer, botar ovo, despedida) entram em `must` e esperam a ação atual acabar.
 - **Campo novo no Pet** precisa entrar em `SIMPLE` ou `SAVED` (fim de `pet.ts`) para ser salvo.
-- **As cores do elemento são trocadas na textura** (`tex(id, elemento)`), então a arte existe só na cor normal.
+- **As cores do elemento são trocadas na textura** (`tex(id, "especie:variacao")`), então a arte existe só na cor normal.
 - **Não mude `ui` dentro de eventos de foco** sem `queueMicrotask`: eles disparam quando o Svelte remove um painel.
 - A cena é desenhada em cerca de 100 px de altura e ampliada por CSS em múltiplos inteiros de pixel da tela. `pet.y` é a altura acima do chão; na tela, o y do Pixi é negativo.
 
 ## Como fazer
 
-- **Nova ação:** nome em `ACTS`, caso em `run()`, peso em `decide()`, pose em `Rig.ts`, teste em `tests/pet.test.ts`.
-- **Novo enfeite:** `src/core/shop.ts`, desenho em `item()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`.
+- **Nova ação:** função em `src/core/acts/`, registro em `acts/index.ts`, peso em `decide()`, pose em `Rig.ts`, teste. Se ele puder largá-la para atender você, entre em `CASUAL`.
+- **Novo pet:** pasta em `src/species/`, com dados, arte e montagem, e uma linha em cada registro. A opção de trocar aparece sozinha em Ajustes.
+- **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`.
 - **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
 - **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png`.
 - **Nova arte:** entrada em `manifest.ts`, desenho, `npm run art:kit`. Para ver tudo: `npx tsx scripts/sheet.ts saida.png`.

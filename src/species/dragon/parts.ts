@@ -1,5 +1,5 @@
-import type { Stage } from '../data/traits';
-import { Px, type Color, type Ramp } from './px';
+import { Px, type Color, type Ramp } from '../../art/px';
+import type { Stage } from '../species';
 
 /** Peças do dragão em cada idade, sempre nas cores do dragão normal. Os elementos trocam as cores depois. */
 const SKIN: Ramp = ['teal', 'green', 'lime'];

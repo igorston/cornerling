@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { ELEMENTS, type Element } from '../data/traits';
+import { SPECIES } from '../species';
 import { draw } from './draw';
 import { ART, type ArtDef } from './manifest';
 import { PAL, type Color } from './px';
@@ -32,9 +32,11 @@ export async function loadArt(): Promise<void> {
   await Promise.all(ART.map(async (a) => { canvases.set(a.id, await paint(a)); }));
 }
 
-/** Troca as cores da paleta pelas do elemento. */
-function recolor(from: HTMLCanvasElement, el: Element): HTMLCanvasElement {
-  const swap = new Map<number, number>(Object.entries(ELEMENTS[el].swap).map(([a, b]) => [PAL[a as Color], PAL[b as Color]]));
+/** As trocas de cor de uma variação, escrita como `especie:variacao`. */
+const swapOf = (key: string) => { const [sp, v] = key.split(':'); return SPECIES.find((s) => s.id === sp)?.variants[v]?.swap ?? {}; };
+/** Troca as cores da paleta pelas da variação. */
+function recolor(from: HTMLCanvasElement, el: string): HTMLCanvasElement {
+  const swap = new Map<number, number>(Object.entries(swapOf(el)).map(([a, b]) => [PAL[a as Color], PAL[b as Color]]));
   const c = document.createElement('canvas');
   c.width = from.width;
   c.height = from.height;
@@ -46,15 +48,15 @@ function recolor(from: HTMLCanvasElement, el: Element): HTMLCanvasElement {
   g.putImageData(img, 0, 0);
   return c;
 }
-function canvas(id: string, el: Element): HTMLCanvasElement {
+function canvas(id: string, el: string): HTMLCanvasElement {
   const base = canvases.get(id);
   if (!base) throw new Error(`Arte não carregada: ${id}`);
-  if (el === 'normal') return base;
+  if (!el || !Object.keys(swapOf(el)).length) return base;
   const key = `${id}@${el}`;
   if (!canvases.has(key)) canvases.set(key, recolor(base, el));
   return canvases.get(key)!;
 }
-export function tex(id: string, el: Element = 'normal'): Texture {
+export function tex(id: string, el = ''): Texture {
   const key = `${id}@${el}`;
   let t = textures.get(key);
   if (!t) {
@@ -65,4 +67,4 @@ export function tex(id: string, el: Element = 'normal'): Texture {
   }
   return t;
 }
-export const artUrl = (id: string, el: Element = 'normal'): string => canvas(id, el).toDataURL();
+export const artUrl = (id: string, el = ''): string => canvas(id, el).toDataURL();

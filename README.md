@@ -20,8 +20,11 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 - Sem som, sem notificações e sem nada piscando.
 - Ele se vira sozinho: come, bebe, dorme e brinca por conta própria. Nunca morre.
+- **Foco:** em períodos de 15, 25 ou 50 minutos, ele lê um livro ao seu lado. Uma vela mostra quanto falta.
 - **Modo quieto** para reuniões e momentos de concentração: ele deita e para.
 - Opção de menos movimento, que já vem ligada se o seu sistema pedir.
+
+<img src="docs/img/foco.png" width="630" alt="O dragão sentado lendo um livro mágico que flutua, ao lado de uma vela acesa.">
 
 ## O que ele faz
 
@@ -39,9 +42,15 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 <img src="docs/img/idades.png" alt="As três idades do dragão: filhote, jovem e adulto.">
 
-**Deixa descendentes.** O adulto bota um ovo, que só abre quando você clicar. Depois ele voa para o horizonte e manda cartões-postais. A família fica no Álbum.
+**Deixa descendentes.** O adulto bota um ovo, que só abre quando você clicar. Depois ele voa para o horizonte, manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas.
 
-**Junta moedas,** porque dragão é ganancioso. Elas compram enfeites na Lojinha, com itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
+**Vai para o seu colo.** Arraste para pegar, ou clique no chão para chamar.
+
+**Aprende truques** errando e tentando de novo. O filhote já nasce sabendo um.
+
+**Junta moedas,** porque dragão é ganancioso, e dorme em cima do tesouro. Na Lojinha, elas compram petiscos com reações engraçadas, enfeites e coisas para a casa. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
+
+<img src="docs/img/casa.png" width="630" alt="A casa do dragão com árvore, pedra, tapete e um monte de moedas.">
 
 ## Teclado e acessibilidade
 
@@ -49,6 +58,8 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 |---|---|
 | 1 a 5 | Alimentar, dar água, brincar, fazer carinho, dormir ou acordar |
 | 6 | Modo quieto |
+| F | Começar ou parar o foco |
+| Setas | Chamar para a esquerda ou a direita |
 | M | Menu |
 | Esc | Fechar |
 
@@ -56,7 +67,9 @@ Tudo funciona por teclado e toque, com descrições para leitores de tela, supor
 
 ## Privacidade
 
-Nada é enviado a lugar nenhum. O pet vive no armazenamento do seu navegador, e por isso não acompanha você para outro navegador ou computador. Para levá-lo, use **Baixar cópia** e **Abrir cópia**, em Ajustes. Vale fazer isso de vez em quando, caso o navegador limpe os dados.
+De fábrica, nada é enviado a lugar nenhum. Há uma única opção que usa a internet, desligada até você escolher: em Ajustes, o tempo da cena pode seguir o de uma cidade. Nesse caso, uma vez por hora, o jogo consulta o [Open-Meteo](https://open-meteo.com) com a localização aproximada da cidade escolhida. Sem GPS e sem pedir permissão de localização.
+
+O pet vive no armazenamento do seu navegador, e por isso não acompanha você para outro navegador ou computador. Para levá-lo, use **Baixar cópia** e **Abrir cópia**, em Ajustes. Vale fazer isso de vez em quando, caso o navegador limpe os dados.
 
 Usa no trabalho? Há uma [nota para a equipe de segurança](docs/seguranca.md).
 
@@ -72,6 +85,7 @@ Feito com [PixiJS](https://pixijs.com), [Svelte](https://svelte.dev), TypeScript
 ```bash
 npm install
 npm run dev          # desenvolvimento
+npm run balance      # simula semanas de trabalho com os números atuais
 npm test             # regras (no Windows, use o PowerShell; no Git Bash o Vitest pode falhar ao iniciar)
 npm run build        # gera o Cornerling.html
 npm run test:e2e     # testa o Cornerling.html no Edge

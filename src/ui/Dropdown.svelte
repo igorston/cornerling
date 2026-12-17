@@ -24,8 +24,8 @@
 </div>
 
 <style>
-  .menu { position: absolute; right: 4px; bottom: calc(var(--btn) + 12px); display: grid; min-width: 9em; max-height: calc(100cqh - var(--btn) - 20px); overflow: auto; padding: 4px; background: #1a1c2c; border: 2px solid #566c86; border-radius: 4px; }
-  button { min-height: var(--btn); padding: 0 12px; text-align: left; font: inherit; font-weight: 600; color: #f4f4f4; background: none; border: 0; border-radius: 3px; cursor: pointer; }
+  .menu { position: absolute; right: 4px; bottom: calc(var(--btn) + 12px); display: grid; min-width: 9em; max-height: calc(100cqh - var(--btn) - 14px); overflow: auto; padding: 4px; background: #1a1c2c; border: 2px solid #566c86; border-radius: 4px; }
+  button { min-height: calc(var(--btn) - 2px); padding: 0 12px; text-align: left; font: inherit; font-weight: 600; color: #f4f4f4; background: none; border: 0; border-radius: 3px; cursor: pointer; }
   button:hover, button:focus { background: #3b5dc9; outline: none; }
   button:focus-visible { outline: 2px solid #ffcd75; outline-offset: -2px; }
   @media (forced-colors: active) { button:focus { outline: 3px solid Highlight; outline-offset: -3px; } }

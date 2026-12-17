@@ -13,7 +13,7 @@ await p.goto(`${pathToFileURL(resolve('Cornerling.html')).href}?debug=1&speed=0`
 await p.waitForFunction(() => (window as any).__pet);
 await p.evaluate(() => {
   const w = window as any, s = w.__scene, q = w.__pet;
-  s.hour = 11; s.month = 0; q.pauseEvery = 0;
+  s.hour = 11; s.month = 0; w.__sky('clear'); q.traveler = true; q.pauseEvery = 0;
   /** Avança o jogo e copia a tela, em pixels originais, com um recorte opcional. */
   w.shoot = (dt: number, x = 0, cw = 0) => {
     q.update(dt); s.update(dt); s.app.render();
@@ -65,4 +65,13 @@ await strip('humores', [
   { o: { act: 'express', love: 90 }, steps: 8 }, { o: { act: 'express', need: N(80, 45, 70, 70) }, steps: 8 }, { o: { act: 'express', need: N(80, 80, 30, 70) }, steps: 12 },
   { o: { act: 'express', stress: 70 }, steps: 8 }, { o: { act: 'express', sulk: 60 }, steps: 8 }, { o: { act: 'express', pride: 60 }, steps: 8 },
 ]);
+/** Uma cena inteira. */
+async function scene(name: string, prepare: string, steps: number): Promise<void> {
+  await p.evaluate((code) => new Function('q', 's', 'pose', code)((window as any).__pet, (window as any).__scene, (window as any).pose), prepare);
+  for (let i = 0; i < steps; i++) await p.evaluate(() => (window as any).shoot(0.1));
+  const f = big(await p.evaluate(() => (window as any).shoot(0.1)) as Frame);
+  writeFileSync(`${OUT}/${name}.png`, png(f.w, f.h, f.px));
+}
+await scene('foco', "pose({ stage: 'teen' }); q.startFocus(25); q.focus.start -= 8 * 6e4; q.focus.end -= 8 * 6e4; q.x = q.readX;", 60);
+await scene('casa', "pose({ stage: 'teen', act: 'hoard' }); q.focus = null; q.coins = 120; q.house = ['tree', 'rock', 'rug']; q.decor = { back: 'tree', side: 'rock', floor: 'rug' }; q.x = 70;", 14);
 await b.close();

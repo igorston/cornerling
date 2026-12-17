@@ -4,9 +4,9 @@ import { REQS } from '../src/core/requests';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
 import { carnival, easter, season } from '../src/data/calendar';
-import { ELEMENT_IDS } from '../src/data/traits';
+import { dragon } from '../src/species/dragon';
 
-import { BACK, body, headBack } from '../src/art/dragon';
+import { BACK, body, headBack } from '../src/species/dragon/parts';
 
 const T0 = new Date(2026, 11, 17, 10).getTime(), H = 3_600_000;
 const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -161,7 +161,7 @@ describe('autonomia', () => {
     }
   });
   it('só normal e fogo assam e acendem a fogueira; cada elemento muda o ambiente', () => {
-    for (const el of ELEMENT_IDS) {
+    for (const el of Object.keys(dragon.variants)) {
       const fiery = el === 'normal' || el === 'fire', p = make(60), q = make(80), b = make(80);
       p.life.element = q.life.element = b.life.element = el;
       let cooked = false, lit = false;
@@ -172,7 +172,7 @@ describe('autonomia', () => {
       expect([el, cooked, lit]).toEqual([el, fiery, fiery]);
       b.begin('breathe');
       run(b, 4);
-      expect(b.weather?.kind).toBe({ normal: undefined, fire: undefined, ice: 'snow', earth: 'bloom', thunder: 'rain' }[el]);
+      expect(b.weather?.kind).toBe(dragon.variants[el].weather);
     }
   });
   it('modo quieto para tudo', () => {
@@ -197,7 +197,7 @@ describe('autonomia', () => {
     for (const a of ['belly', 'pant', 'beg', 'yawn']) expect(poses).toContain(a);
     // Com companhia, o tédio aparece no lugar da carência.
     const q = make(70);
-    q.needs.fun = 48;
+    q.needs.fun = 43;
     q.begin('express');
     run(q, 1);
     expect([q.mood, q.pose]).toEqual(['bored', 'bored']);
@@ -282,8 +282,11 @@ describe('lojinha', () => {
     p.coins = 40;
     expect([p.buy('hat'), p.buy('hat'), p.buy('santa'), p.coins]).toEqual([true, false, true, 5]);
     expect([p.items, p.house, p.worn]).toEqual([['hat'], ['santa'], { hat: 'santa' }]);
-    p.wear('santa');
+    p.use('santa');
     expect(p.worn).toEqual({});
+    p.coins = 200;
+    expect([p.buy('tree'), p.buy('rock'), p.buy('lantern')]).toEqual([true, true, true]);
+    expect(p.decor).toEqual({ back: 'tree', side: 'lantern' });
   });
 });
 
@@ -292,7 +295,7 @@ describe('salvamento', () => {
     const m = new Map<string, string>();
     return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
   };
-  const coins = (s: Store) => (new Save(s).read()?.pet as { coins: number } | undefined)?.coins;
+  const coins = (s: Store) => (new Save(s).read()?.pets.dragon as { coins: number } | undefined)?.coins;
   it('recarrega no meio de cada ação e continua igual', () => {
     for (const act of ['walk', 'glide', 'sleep', 'drink', 'hunt', 'coins', 'ball', 'campfire', 'scorch', 'greet', 'breathe', 'farewell'] as Act[]) {
       const p = make(40);
@@ -309,12 +312,12 @@ describe('salvamento', () => {
     const s = mem();
     s.setItem('work-companion', JSON.stringify({ v: 1, needs: { food: 33, water: 44, energy: 55, fun: 66 }, love: 77, coins: 42, bowl: 2, quiet: false }));
     const p = new Pet(210, rng(), T0);
-    p.load(new Save(s).read()!.pet);
+    p.load(new Save(s).read()!.pets.dragon);
     expect([p.needs.food, p.love, p.coins, p.life.element, p.life.stage, p.act]).toEqual([33, 77, 42, 'normal', 'baby', 'rest']);
   });
   it('usa a outra cópia se uma estragar', () => {
     const s = mem(), a = new Save(s);
-    for (const c of [1, 2]) a.write({ coins: c }, null);
+    for (const c of [1, 2]) a.write('dragon', { dragon: { coins: c } }, null);
     expect(coins(s)).toBe(2);
     s.setItem('work-companion:a', s.getItem('work-companion:a')!.slice(0, -3));
     expect(coins(s)).toBe(1);

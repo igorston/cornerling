@@ -1,0 +1,66 @@
+import type { ArtDef } from '../../art/manifest';
+import type { Px } from '../../art/px';
+import type { Stage } from '../species';
+import { arm, body, GROW, head, headBack, leg, legBack, tail, tailBack, wing, type Face } from './parts';
+
+/** Lista e desenho das peças do dragão. Não importa Pixi. */
+const LOOK: Record<Stage, [prompt: string, note: string]> = {
+  baby: ['cute chubby baby dragon, green scales, cream yellow belly, orange fins, small yellow horns', 'filhote'],
+  teen: ['cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns', 'jovem'],
+  adult: ['friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns', 'adulto'],
+};
+const HEADS: Record<Stage, { w: number; h: number; area: readonly [number, number, number, number] }> = {
+  baby: { w: 32, h: 30, area: [10, 8, 20, 21] },
+  teen: { w: 38, h: 35, area: [13, 12, 23, 22] },
+  adult: { w: 46, h: 41, area: [17, 17, 28, 23] },
+};
+const EXPRESSIONS: [id: string, prompt: string, note: string][] = [
+  ['happy', 'happy closed eye, big smile', 'feliz'],
+  ['sad', 'sad teary eye, drooping eyebrow, frown', 'carente'],
+  ['closed', 'sleeping, closed eye, peaceful', 'olhos fechados: dormir e piscar'],
+  ['open', 'open eye, mouth wide open', 'boca aberta: comer e caçar'],
+  ['blow', 'open eye, puckered lips blowing', 'soprando'],
+  ['angry', 'angry eye, slanted eyebrow, gritted teeth', 'bravo'],
+  ['sleepy', 'half closed sleepy eye, small mouth', 'sonolento'],
+  ['yawn', 'closed eye, wide open yawning mouth', 'bocejando'],
+  ['tongue', 'open eye, red tongue hanging out', 'língua de fora: sede e lamber'],
+  ['side', 'eye glancing back over the shoulder', 'olhar de lado'],
+];
+
+function pieces(stage: Stage): ArtDef[] {
+  const f = `dragon/${stage}`, [look, who] = LOOK[stage], { w, h, area } = HEADS[stage], k = GROW[stage];
+  const head = `only the head of a ${look}, round head, short snout, one big eye`;
+  const part = (id: string, pw: number, ph: number, ox: number, oy: number, prompt: string, note: string, s = k): ArtDef =>
+    ({ id: `${f}/${id}`, w: Math.round(pw * s), h: Math.round(ph * s), ox, oy, prompt, note: `${note} (${who})` });
+  return [
+    { id: `${f}/head`, w, h, ox: 0.4, oy: 0.85, prompt: `${head}, calm closed mouth`, note: `cabeça normal; as outras saem dela (${who})` },
+    ...EXPRESSIONS.map(([id, prompt, note]): ArtDef => ({ id: `${f}/head-${id}`, w, h, ox: 0.4, oy: 0.85, from: { id: `${f}/head`, area }, prompt: `${head}, ${prompt}`, note: `cabeça: ${note} (${who})` })),
+    { id: `${f}/head-back`, w, h, ox: 0.5, oy: 0.85, prompt: `only the head of a ${look}, seen from behind, no face visible, orange crest down the middle`, note: `cabeça de costas (${who})` },
+    part('body', 26, 24, 0.5, 0.9, `only the torso of a ${look}, pear shaped, small orange spikes on the back at the left, belly at the right, no head, no arms, no legs, no tail, no wings`, 'tronco'),
+    part('body-back', 26, 24, 0.5, 0.9, `only the torso of a ${look}, seen from behind, orange spikes down the middle, no belly, no head, no arms, no legs, no wings`, 'tronco de costas'),
+    part('tail', 26, 18, 0.8, 0.72, `only the tail of a ${look}, thick base at the right, thin at the left, orange leaf shaped tip`, 'cauda; a base fica à direita'),
+    part('tail-back', 19, 14, 0.5, 0.15, `only the tail of a ${look}, seen from behind, starting at the top center, hanging down and curling to the right, orange leaf shaped tip`, 'cauda de costas; a base fica no alto, no meio'),
+    part('wing', 26, 24, 0.85, 0.85, 'only one dragon wing, orange membrane with red shading, green bones, shoulder joint at the bottom right', 'asa; a junta fica embaixo, à direita', stage === 'adult' ? 1.6 : k),
+    part('arm', 11, 11, 0.3, 0.3, `only one short arm of a ${look}, shoulder at the top left, small white claws at the bottom right`, 'braço; usado duas vezes'),
+    part('leg', 15, 13, 0.4, 0.3, `only one short chubby leg of a ${look}, round thigh at the top, foot pointing right, small white claws`, 'perna; usada duas vezes'),
+    part('leg-back', 13, 12, 0.45, 0.3, `only one short chubby leg of a ${look}, seen from behind, foot pointing slightly right, no claws`, 'perna de costas; usada duas vezes, uma espelhada'),
+  ];
+}
+export const ART: ArtDef[] = (['baby', 'teen', 'adult'] as const).flatMap(pieces);
+
+/** `path`: idade e peça, como `baby/head-happy`. */
+export function draw(path: string): Px {
+  const [stage, name] = path.split('/') as [Stage, string];
+  switch (name) {
+    case 'body': return body(stage);
+    case 'body-back': return body(stage, true);
+    case 'head-back': return headBack(stage);
+    case 'tail': return tail(stage);
+    case 'tail-back': return tailBack(stage);
+    case 'leg-back': return legBack(stage);
+    case 'wing': return wing(stage);
+    case 'arm': return arm(stage);
+    case 'leg': return leg(stage);
+    default: return head(stage, (name === 'head' ? '' : name.slice(5)) as Face);
+  }
+}

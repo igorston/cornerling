@@ -10,11 +10,11 @@
   const name = (r: Req) => (r === 'sleep' && ui.asleep ? TXT.wake : TXT.req[r]);
   const note = (r: Req) => (ui.hurt[r] > 0 ? TXT.healing : ui.queue === r ? TXT.queued : '');
   let tip = $state('');
-  const show = (s: string) => ({ onpointerenter: () => (tip = s), onpointerleave: () => (tip = ''), onfocus: () => (tip = s), onblur: () => (tip = '') });
+  const show = (s: string) => ({ onpointerenter: () => (tip = s), onpointerleave: () => (tip = ''), onfocus: (e: FocusEvent) => { if ((e.target as HTMLElement).matches(':focus-visible')) tip = s; }, onblur: () => (tip = '') });
   const key = (n: string) => (prefs.keys ? ` (${n})` : '');
 </script>
 
-<div class="bar" class:open={ui.open} role="toolbar" aria-label="Cuidar do dragão">
+<div class="bar" class:open={ui.open} role="toolbar" aria-label={TXT.toolbar}>
   {#if tip}<span class="tip" aria-hidden="true">{tip}</span>{/if}
   {#each REQS as r, i (r)}
     {@const label = name(r)}
@@ -49,7 +49,7 @@
 
 <style>
   .bar { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 3px; padding: 4px 6px; background: #1a1c2c; color: #f4f4f4; font-weight: 600; transform: translateY(100%); opacity: 0; transition: transform 0.2s, opacity 0.2s; cursor: default; }
-  .bar.open, .bar:focus-within { transform: none; opacity: 1; }
+  .bar.open, .bar:has(:focus-visible) { transform: none; opacity: 1; }
   .tip { position: absolute; left: 6px; bottom: calc(100% + 3px); padding: 3px 7px; background: #1a1c2c; border-radius: 3px; line-height: 1.3; pointer-events: none; white-space: nowrap; }
   button { position: relative; flex: none; width: var(--btn); height: var(--btn); padding: 0; display: grid; place-items: center; background: #333c57; border: 0; border-radius: 4px; cursor: pointer; }
   button:hover { background: #566c86; }

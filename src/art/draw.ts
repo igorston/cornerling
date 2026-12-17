@@ -1,5 +1,4 @@
-import type { Stage } from '../data/traits';
-import { arm, body, head, headBack, leg, legBack, tail, tailBack, wing, type Face } from './dragon';
+import { ARTS } from '../species/arts';
 import { Px, type Color, type Ramp } from './px';
 
 /** Desenho por código de cada arte. Um PNG em assets/ com o mesmo nome entra no lugar. */
@@ -70,6 +69,68 @@ function flower(): Px {
   return p.blob(4, 3.5, 3.2, 3.2, ['red', 'orange', 'orange']).rect(3, 3, 3, 2, 'yellow');
 }
 
+function hoard(n: number): Px {
+  const p = new Px(40, 22), half = [8, 11, 14, 17, 19][n - 1], tall = [3, 7, 11, 15, 19][n - 1];
+  for (let y = 0; y < tall; y++) for (let x = -half; x <= half; x++) {
+    const edge = half * Math.sqrt(1 - (y / tall) ** 2);
+    if (Math.abs(x) > edge - ((x * 7 + y * 3) % 3 === 0 ? 1 : 0)) continue;
+    const k = (((x + 40) * 5 + y * 11) % 7);
+    p.set(20 + x, 20 - y, k === 0 ? 'white' : k < 3 ? 'orange' : 'yellow');
+  }
+  p.outline();
+  if (n > 3) p.rect(13, 12, 3, 3, 'red').set(14, 11, 'red').set(13, 12, 'orange');
+  if (n > 4) p.rect(25, 8, 3, 3, 'sky').set(26, 7, 'sky').set(25, 8, 'white');
+  return p;
+}
+function bug(open: boolean): Px {
+  const p = new Px(9, 8);
+  if (open) p.blob(2, 2.5, 2.2, 2.2, ['red', 'orange', 'yellow']).blob(6, 2.5, 2.2, 2.2, ['red', 'orange', 'yellow']).blob(2.5, 5.5, 1.5, 1.5, ['red', 'orange', 'orange']).blob(5.5, 5.5, 1.5, 1.5, ['red', 'orange', 'orange']);
+  else p.blob(3, 3, 1.4, 2.6, ['red', 'orange', 'yellow']).blob(5, 3, 1.4, 2.6, ['red', 'orange', 'yellow']);
+  return p.rect(4, 1, 1, 6, 'ink');
+}
+function book(): Px {
+  const p = new Px(26, 18);
+  p.poly([[1, 3], [12.5, 5], [24, 3], [24, 15], [12.5, 17], [1, 15]], 'red').outline();
+  p.poly([[3, 2], [12, 4], [12, 14.5], [3, 12.5]], 'yellow').poly([[13, 4], [22.5, 2], [22.5, 12.5], [13, 14.5]], 'white');
+  for (let i = 0; i < 4; i++) p.line(4, 5 + i * 2, 10, 6 + i * 2, 'orange').line(15, 6 + i * 2, 21, 5 + i * 2, 'silver');
+  return p.rect(12, 4, 1, 12, 'orange');
+}
+function home(id: string): Px {
+  switch (id) {
+    case 'tree': {
+      const p = new Px(56, 64);
+      p.poly([[24, 63], [26, 36], [31, 36], [33, 63]], 'plum').poly([[29, 63], [29, 38], [31, 36], [33, 63]], 'red');
+      p.blob(16, 30, 13, 11, ['teal', 'green', 'lime']).blob(40, 30, 13, 11, ['teal', 'green', 'lime']).blob(28, 19, 17, 16, ['teal', 'green', 'lime']).blob(28, 35, 14, 8, ['teal', 'green', 'green']);
+      p.outline();
+      for (const [x, y] of [[18, 22], [34, 14], [42, 30], [12, 32], [28, 33]]) p.rect(x, y, 2, 2, 'red').set(x + 1, y, 'orange');
+      return p;
+    }
+    case 'windmill': return new Px(18, 52).poly([[7, 51], [8, 3], [10, 3], [11.5, 51]], 'silver').poly([[9.5, 51], [9.5, 3], [10, 3], [11.5, 51]], 'slate').outline();
+    case 'blades': {
+      const p = new Px(25, 25), c = 12;
+      for (const [k, dark, lit] of [[0, 'red', 'orange'], [1, 'blue', 'sky'], [2, 'orange', 'yellow'], [3, 'green', 'lime']] as [number, Color, Color][]) {
+        const turn = (x: number, y: number): [number, number] => [[c + x, c + y], [c - y, c + x], [c - x, c - y], [c + y, c - x]][k] as [number, number];
+        p.poly([turn(0, 0), turn(10, -8), turn(11, 0)], lit).poly([turn(0, 0), turn(11, 0), turn(8, 2)], dark);
+      }
+      return p.outline().rect(11, 11, 3, 3, 'white');
+    }
+    case 'rock': { const p = new Px(34, 15); p.blob(16, 11, 15, 9, ['dusk', 'slate', 'silver']); for (let x = 0; x < 34; x++) for (let y = 0; y < 6; y++) if (p.get(x, y) && !p.get(x, y - 2 - (x % 3 ? 1 : 0))) p.set(x, y, x % 4 ? 'green' : 'lime'); return p.outline(); }
+    case 'lantern': return new Px(14, 32).rect(6, 14, 2, 17, 'slate').rect(4, 30, 6, 1, 'slate').rect(3, 4, 8, 9, 'orange').rect(4, 5, 6, 7, 'yellow').rect(6, 6, 2, 5, 'white').poly([[1, 4], [7, 0], [13, 4]], 'dusk').outline();
+    case 'rug': { const p = new Px(80, 8); p.rect(4, 2, 72, 4, 'red').rect(4, 5, 72, 1, 'plum'); for (let x = 8; x < 74; x += 8) p.rect(x, 3, 4, 1, 'yellow'); p.outline(); for (let y = 2; y < 6; y += 2) p.rect(1, y, 3, 1, 'yellow').rect(76, y, 3, 1, 'yellow'); return p; }
+    default: throw new Error(`Item da casa desconhecido: ${id}`);
+  }
+}
+function treat(id: string): Px {
+  const p = new Px(14, 14);
+  switch (id) {
+    case 'chili': return p.poly([[3, 4], [8, 2], [11, 6], [8, 11], [1, 13], [6, 8]], 'red').line(5, 5, 8, 5, 'orange').outline().line(6, 2, 8, 0, 'green').rect(5, 2, 4, 1, 'green');
+    case 'icecream': return p.poly([[3, 7], [11, 7], [7, 14]], 'orange').blob(7, 4.5, 4.2, 3.8, ['red', 'orange', 'white']).outline().line(5, 8, 8, 11, 'yellow').line(9, 8, 6, 11, 'yellow');
+    case 'mushroom': return p.rect(5, 8, 4, 5, 'white').rect(5, 11, 4, 2, 'silver').blob(6.5, 6, 5.6, 4.6, ['plum', 'red', 'orange']).outline().rect(4, 4, 2, 2, 'white').rect(8, 3, 2, 2, 'white').rect(9, 7, 2, 1, 'white');
+    case 'cheesebread': return p.blob(6.5, 7.5, 5.6, 4.8, ['orange', 'yellow', 'white']).outline().set(4, 7, 'orange').set(8, 9, 'orange').set(9, 6, 'orange').set(6, 10, 'orange');
+    default: throw new Error(`Petisco desconhecido: ${id}`);
+  }
+}
+
 /** Enfeites, para um filhote; crescem junto com ele. */
 function item(id: string): Px {
   switch (id) {
@@ -106,6 +167,10 @@ const MAPS: Record<string, string[]> = {
   'flame-2': ['....r..', '.oroo..', '.oyyor.', 'royyyor', '.oywyor', '.royor.', '..rr...'],
   frost: ['..w..', 'w.c.w', '.cwc.', 'w.c.w', '..w..'],
   dust: ['.pp.', 'pdpp', 'ppdp', '.pp.'],
+  'rune-1': ['..w..', '.w.w.', 'w.w.w', '.w.w.', '..w..'],
+  'rune-2': ['w.w.w', '..w..', '.www.', '..w..', 'w...w'],
+  'rune-3': ['.www.', 'w...w', 'w.w.w', '..w..', '.w.w.'],
+  leaf: ['.oo.', 'oor.', 'r...'],
   zap: ['..y', '.y.', 'yyy', '.y.', 'y..'],
 };
 const KEY: Record<string, Color> = { r: 'red', o: 'orange', w: 'white', s: 'silver', y: 'yellow', c: 'cyan', p: 'slate', d: 'silver' };
@@ -123,7 +188,7 @@ function icon(id: string): Px {
     case 'quiet': p.poly([[1, 6], [4, 6], [8, 2], [8, 13], [4, 10], [1, 10]], 'silver').outline(); return p.line(11, 5, 14, 10, 'red').line(14, 5, 11, 10, 'red').line(12, 5, 15, 10, 'red').line(15, 5, 12, 10, 'red');
     case 'menu': for (const y of [3, 7, 11]) p.rect(2, y, 12, 2, 'white'); return p.outline();
     case 'alert': p.rect(6, 1, 4, 8, 'yellow').rect(6, 11, 4, 3, 'yellow'); return p.outline();
-    case 'egg': return put(egg(false));
+    case 'book': { const b = new Px(15, 12); b.poly([[1, 1], [7, 3], [13, 1], [13, 9], [7, 11], [1, 9]], 'white').outline(); return put(b.rect(7, 3, 1, 8, 'orange').line(3, 4, 5, 5, 'silver').line(3, 6, 5, 7, 'silver').line(9, 5, 11, 4, 'silver').line(9, 7, 11, 6, 'silver')); }
     default: throw new Error(`Ícone desconhecido: ${id}`);
   }
 }
@@ -164,19 +229,10 @@ export function draw(id: string): Px {
   if (group === 'fx') return fx(name);
   if (group === 'item') return item(name);
   if (group === 'hurt') return hurt(name);
-  const stage = ({ dragon: 'baby', teen: 'teen', adult: 'adult' } as Record<string, Stage>)[group];
-  if (stage) switch (name) {
-    case 'body': return body(stage);
-    case 'body-back': return body(stage, true);
-    case 'head-back': return headBack(stage);
-    case 'tail': return tail(stage);
-    case 'tail-back': return tailBack(stage);
-    case 'leg-back': return legBack(stage);
-    case 'wing': return wing(stage);
-    case 'arm': return arm(stage);
-    case 'leg': return leg(stage);
-    default: return head(stage, (name === 'head' ? '' : name.slice(5)) as Face);
-  }
+  if (group === 'home') return home(name);
+  if (group === 'treat') return treat(name);
+  if (ARTS[group]) return ARTS[group].draw(id.slice(group.length + 1));
+  if (id.startsWith('thing/hoard-')) return hoard(Number(id.slice(12)));
   switch (id) {
     case 'thing/mouse-1': return mouse(0);
     case 'thing/mouse-2': return mouse(1);
@@ -192,6 +248,10 @@ export function draw(id: string): Px {
     case 'thing/fire-2': return bonfire(1);
     case 'thing/fire-3': return bonfire(2);
     case 'thing/flower': return flower();
+    case 'thing/bug-1': return bug(true);
+    case 'thing/bug-2': return bug(false);
+    case 'thing/book': return book();
+    case 'thing/candle': return new Px(10, 7).rect(1, 5, 8, 1, 'orange').rect(3, 2, 4, 3, 'yellow').outline();
     case 'thing/bowl-full': return bowl(true);
     case 'thing/bowl-empty': return bowl(false);
     case 'thing/bed': return bed();

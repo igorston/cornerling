@@ -1,0 +1,83 @@
+import { BAL, DAY } from '../../data/balance';
+import { ageDays, stageAt, type Egg } from '../life';
+import type { Pet } from '../pet';
+import { Patience } from '../requests';
+
+/** Crescer, botar o ovo, cuidar dele e partir. */
+
+export function greet(p: Pet, dt: number): void {
+  if (p.step === 0) { p.pose = 'run'; if (p.go(p.width / 2, BAL.speed.run * 0.8, dt)) { p.step = 1; p.t = 0; } return; }
+  p.every(0.7, dt, () => p.emit('heart', p.x + (p.rnd() - 0.5) * 24, p.top));
+  p.hold('hop', p.count, 'sit');
+}
+export function grow(p: Pet, dt: number): void {
+  p.pose = p.t < 1.5 ? 'inhale' : 'proud';
+  if (p.t < 2.5) p.every(0.12, dt, () => p.emit('spark', p.x + (p.rnd() - 0.5) * 40, p.rnd() * p.top));
+  if (p.t > 1.5 && p.step === 0) {
+    p.step = 1;
+    p.life.stage = stageAt(ageDays(p.life, p.now));
+    p.prideT = 120;
+    p.events.push('grew');
+  }
+  if (p.t > 4) p.finish();
+}
+export function lay(p: Pet, dt: number): void {
+  if (p.step === 0) return p.settle(p.eggX, p.facing, dt);
+  p.pose = 'sit';
+  if (p.t > 3) { if (!p.egg) p.layEgg(p.now); p.finish('brood'); }
+}
+export function brood(p: Pet, dt: number): void {
+  if (!p.egg) return p.finish();
+  if (p.step === 0) return p.settle(p.egg.x + p.reach + 4, -1, dt);
+  p.hold('lie', 25);
+}
+/** Etapas: 0 abre o ovo, 1 se despede, 2 voa para o horizonte. */
+export function farewell(p: Pet, dt: number): void {
+  const e = p.egg;
+  if (!e) return p.finish();
+  if (p.step === 0) {
+    const there = p.go(e.x + p.reach + 14, BAL.speed.walk, dt);
+    p.pose = there ? 'look' : 'walk';
+    if (there) p.facing = -1; else p.t = 0;
+    if (p.t > 2) {
+      p.step = 1;
+      p.t = 0;
+      p.events.push('hatched');
+      for (let i = 0; i < 8; i++) p.emit('spark', e.x + (i - 4) * 3, 10 + (i % 3) * 5);
+    }
+  } else if (p.step === 1) {
+    p.pose = p.t < 3 ? 'hop' : 'beg';
+    p.every(0.5, dt, () => p.emit('heart', e.x + 10 + p.rnd() * 16, 30));
+    if (p.t > 5.5) { p.step = 2; p.t = 0; }
+  } else {
+    p.pose = 'glide';
+    p.facing = 1;
+    if (p.t > 7) nextGeneration(p, e);
+  }
+}
+/** O adulto parte com os enfeites e o tesouro. A casa, e o que é de época, ficam. */
+function nextGeneration(p: Pet, e: Egg): void {
+  const l = p.life;
+  p.album.unshift({ name: l.name, element: l.element, temper: l.temper, gen: l.gen, bornAt: l.bornAt, leftAt: p.now });
+  p.life = { name: '', element: e.element, temper: e.temper, size: e.size, gen: l.gen + 1, bornAt: p.now, stage: 'baby' };
+  p.tricks = e.trick ? { [e.trick]: BAL.trainings } : {};
+  if (!p.cardAt) p.cardAt = p.now + BAL.postcardDays * DAY;
+  p.x = e.x;
+  p.y = 0;
+  p.facing = 1;
+  p.egg = null;
+  p.wasReady = false;
+  p.needs = { ...BAL.start };
+  p.love = BAL.startLove;
+  p.patience = new Patience();
+  p.items = [];
+  p.coins = BAL.giftCoins;
+  p.queue = null;
+  p.must = [];
+  p.sulkT = 0;
+  p.joyT = BAL.joy;
+  p.puffy = null;
+  p.worn = Object.fromEntries(Object.entries(p.worn).filter(([, id]) => p.house.includes(id)));
+  p.events.push('left');
+  p.begin('look');
+}

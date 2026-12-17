@@ -99,7 +99,7 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   await expect(pip.getByRole('button', { name: 'Dar água, na fila' })).toBeVisible();
   await expect(pip.locator('[aria-live]')).toHaveText(/quando terminar/);
   await pip.keyboard.press('m');
-  await expect(pip.getByRole('menuitem', { name: 'Lojinha' })).toBeFocused();
+  await expect(pip.getByRole('menuitem', { name: 'Juntos' })).toBeFocused();
   await pip.waitForTimeout(300);
   await pip.screenshot({ path: shot('13-lista') });
   await pip.keyboard.press('ArrowUp');
@@ -157,7 +157,13 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await audit('loja');
   await page.getByRole('button', { name: /Comprar por 15\s+Cartola/ }).click();
   await page.locator('.stage').screenshot({ path: shot('09-loja') });
-  expect(await pet(page, (p) => [p.coins, p.worn.hat])).toEqual([55, 'hat']);
+  await page.getByRole('button', { name: /Comprar por 35\s+Tapete/ }).click();
+  expect(await pet(page, (p) => [p.coins, p.decor.floor])).toEqual([20, 'rug']);
+  await page.getByRole('button', { name: /Dar por 12\s+Pão de queijo/ }).scrollIntoViewIfNeeded();
+  await page.locator('.stage').screenshot({ path: shot('09-loja-petiscos') });
+  await go('Juntos');
+  await audit('juntos');
+  expect(await pet(page, (p) => [p.coins, p.worn.hat])).toEqual([20, 'hat']);
   await go('Álbum');
   await audit('album');
   await page.locator('.stage').screenshot({ path: shot('10-album') });
@@ -199,20 +205,20 @@ test('capturas: ações, humores, idades, elementos e climas', async ({ page }) 
   const { errors } = await boot(page);
   const pip = await float(page);
   const snap = async (name: string, wait: number) => { await pip.waitForTimeout(wait); await pip.screenshot({ path: shot(name) }); };
-  const set = (o: { stage?: string; element?: string; act?: string; x?: number; need?: object; hour?: number; love?: number; stress?: number; sulk?: number; pride?: number; worn?: object }) =>
+  const set = (o: { stage?: string; element?: string; act?: string; x?: number; need?: object; hour?: number; love?: number; stress?: number; sulk?: number; pride?: number; joy?: number; worn?: object; decor?: object; coins?: number; sky?: string }) =>
     pet(page, (p, s, o: any) => {
       s.hour = o.hour ?? 12; s.month = 0;
       p.needs = { food: 80, water: 80, energy: 70, fun: 70, ...o.need }; p.love = o.love ?? 60; p.sinceCare = 0; p.y = 0;
-      p.patience.stress = o.stress ?? 0; p.sulkT = o.sulk ?? 0; p.prideT = o.pride ?? 0; p.drops = []; p.ball = p.meat = p.mouse = p.queue = p.weather = p.egg = null; p.fire = 0;
+      p.patience.stress = o.stress ?? 0; p.sulkT = o.sulk ?? 0; p.prideT = o.pride ?? 0; p.joyT = o.joy ?? 0; p.neglect = 0; p.coins = o.coins ?? 0; p.decor = o.decor ?? {}; p.traveler = true; p.visitors = []; p.focus = null; p.puffy = null; p.flushT = 0; p.rainbowT = 0; p.must = []; p.drops = []; p.ball = p.meat = p.mouse = p.queue = p.weather = p.egg = null; p.fire = 0;
       const days = ({ baby: 0.1, teen: 3, adult: 9 } as any)[o.stage ?? 'baby'];
       p.life = { ...p.life, stage: o.stage ?? 'baby', element: o.element ?? 'normal', bornAt: p.now - days * 864e5 };
-      p.house = Object.values(o.worn ?? {}); p.worn = o.worn ?? {};
+      (window as any).__sky(o.sky ?? 'clear'); p.house = Object.values({ ...o.worn, ...o.decor }); p.worn = o.worn ?? {};
       p.x = o.x ?? 110; p.facing = 1; p.begin(o.act ?? 'rest');
     }, o);
   const N = (food: number, water: number, energy: number, fun: number) => ({ food, water, energy, fun });
   const moods: [string, Parameters<typeof set>[0]][] = [
-    ['feliz', { love: 90 }], ['brincalhao', { need: N(80, 80, 80, 85) }], ['carente', { love: 20 }], ['entediado', { need: N(80, 80, 70, 48) }], ['fome', { need: N(45, 80, 70, 70) }], ['sede', { need: N(80, 45, 70, 70) }],
-    ['sono', { need: N(80, 80, 30, 70) }], ['nervoso', { stress: 70 }], ['emburrado', { sulk: 60 }], ['orgulhoso', { pride: 60 }],
+    ['feliz', { love: 90 }], ['brincalhao', { joy: 60, need: N(80, 80, 80, 85) }], ['carente', { love: 20 }], ['entediado', { need: N(80, 80, 70, 41) }], ['fome', { need: N(30, 80, 70, 70) }], ['sede', { need: N(80, 30, 70, 70) }],
+    ['sono', { need: N(80, 80, 22, 70) }], ['nervoso', { stress: 70 }], ['emburrado', { sulk: 60 }], ['orgulhoso', { pride: 60 }],
   ];
   for (const [n, o] of moods) { await set({ ...o, act: 'express' }); await snap(`humor-${n}`, 900); }
   await set({ act: 'breathe' }); await snap('acao-fogo', 1900);
@@ -234,7 +240,7 @@ test('capturas: ações, humores, idades, elementos e climas', async ({ page }) 
   await set({ worn: { hat: 'santa', neck: 'scarf', eyes: 'glasses' } }); await snap('enfeites-filhote', 600);
   await set({ stage: 'adult', worn: { hat: 'straw', neck: 'scarf', eyes: 'mask' } }); await snap('enfeites-adulto', 600);
   await set({ stage: 'adult', x: 130 });
-  await pet(page, (p) => { p.life.bornAt = p.now - 16 * 864e5; p.egg = { x: 72, laidAt: p.now - 4 * 36e5, bonusMin: 0, warmedAt: 0, element: 'ice', temper: 'calm', size: 1 }; });
+  await pet(page, (p) => { p.life.bornAt = p.now - 16 * 864e5; p.egg = { x: 98, laidAt: p.now - 4 * 36e5, bonusMin: 0, warmedAt: 0, element: 'ice', temper: 'calm', size: 1, trick: 'spin' }; });
   await snap('ovo', 600);
   await pip.getByRole('button', { name: 'Abrir o ovo' }).click();
   await page.waitForFunction(() => (window as any).__pet.act === 'farewell' && (window as any).__pet.step === 1); await snap('nasce', 1200);
@@ -256,5 +262,119 @@ test('alto contraste e movimento reduzido', async ({ page }) => {
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.locator('.stage').screenshot({ path: shot('12-alto-contraste-menu') });
   await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  expect(errors).toEqual([]);
+});
+
+test('colo, chamado e foco na janelinha', async ({ page }) => {
+  const { errors } = await boot(page);
+  const pip = await float(page);
+  const where = () => pet(page, (p, s) => { const r = s.app.canvas.getBoundingClientRect(); return { x: r.left + p.x * s.scale, y: r.top + (s.world.y - p.y - 22) * s.scale, px: p.x, py: p.y, act: p.act, love: p.love }; });
+  await pet(page, (p) => { p.needs = { food: 80, water: 60, energy: 80, fun: 80 }; p.traveler = true; p.begin('sit'); });
+  await pip.mouse.move(380, 30);
+  await pip.waitForTimeout(700);
+  await pip.screenshot({ path: shot('20-dica') });
+  await pip.getByRole('button', { name: 'Ok' }).click();
+  await expect(pip.getByText('Arraste para')).toHaveCount(0);
+  let a = await where();
+  await pip.mouse.move(a.x, a.y);
+  await pip.mouse.down();
+  await pip.mouse.move(a.x + 40, a.y - 40, { steps: 5 });
+  await pip.mouse.move(a.x + 60, a.y - 60, { steps: 5 });
+  await pip.waitForTimeout(500);
+  await pip.screenshot({ path: shot('21-colo') });
+  const b = await where();
+  expect(b.act).toBe('held');
+  expect(b.py).toBeGreaterThan(10);
+  expect(b.px).toBeGreaterThan(a.px + 10);
+  expect(b.love).toBeCloseTo(a.love, 0);
+  await pip.mouse.up();
+  await expect.poll(async () => (await where()).py).toBe(0);
+  // Clicar sem mover continua sendo carinho.
+  await pet(page, (p) => { p.love = 40; p.begin('sit'); });
+  await pip.waitForTimeout(300);
+  a = await where();
+  await pip.mouse.click(a.x, a.y);
+  expect((await where()).love).toBeGreaterThan(45);
+  // Clicar no chão chama.
+  await pet(page, (p) => { p.x = 60; p.begin('sit'); });
+  await pip.mouse.click(300, 140);
+  expect((await where()).act).toBe('come');
+  // Foco pela tela Juntos, e pelo atalho.
+  await pip.getByRole('button', { name: 'Menu' }).click();
+  await pip.getByRole('menuitem', { name: 'Juntos' }).click();
+  await pip.screenshot({ path: shot('22-juntos') });
+  await pip.getByRole('button', { name: '25 min' }).click();
+  await page.waitForFunction(() => (window as any).__pet.act === 'read' && (window as any).__pet.step === 1);
+  await pip.mouse.move(5, 5);
+  await pip.waitForTimeout(800);
+  await pip.screenshot({ path: shot('23-lendo') });
+  await pet(page, (p) => { p.focus.start -= 12 * 6e4; p.focus.end -= 12 * 6e4; });
+  await pip.waitForTimeout(500);
+  await pip.screenshot({ path: shot('24-lendo-metade') });
+  await pip.keyboard.press('f');
+  expect(await pet(page, (p) => p.focus)).toBeNull();
+  await pip.keyboard.press('f');
+  expect(await pet(page, (p) => Math.round((p.focus.end - p.focus.start) / 6e4))).toBe(25);
+  await pip.keyboard.press('f');
+  expect(errors).toEqual([]);
+});
+
+test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ page, context }) => {
+  const asked: string[] = [];
+  let reply: 'ok' | 'fail' = 'ok';
+  await context.route(/^https?:/, (route) => { asked.push(route.request().url()); return reply === 'ok' ? route.fulfill({ json: { current: { weather_code: 63, wind_speed_10m: 4 } }, headers: { 'access-control-allow-origin': '*' } }) : route.abort(); });
+  await page.goto(`${FILE}?debug=1`);
+  await ready(page);
+  await page.waitForTimeout(800);
+  expect(asked).toEqual([]);
+  await page.locator('.stage').hover();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await page.getByLabel('Tempo lá fora').selectOption({ label: 'Brasília (DF)' });
+  await expect.poll(() => pet(page, (p) => p.sky)).toBe('rain');
+  await page.locator('.stage').screenshot({ path: shot('25-ajustes') });
+  await page.waitForTimeout(1500);
+  expect(asked.length).toBe(1);
+  expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m$/);
+  reply = 'fail';
+  await page.getByLabel('Tempo lá fora').selectOption({ label: 'Recife (PE)' });
+  await page.waitForTimeout(600);
+  expect(asked.length).toBe(2);
+  expect(await page.evaluate(() => (window as any).__prefs.city)).toBe('recife-pe');
+  await page.getByLabel('Tempo lá fora').selectOption('');
+  await page.waitForTimeout(600);
+  expect(asked.length).toBe(2);
+});
+
+test('capturas: casa, tesouro, petiscos, truques, visitas e céu', async ({ page }) => {
+  test.setTimeout(240_000);
+  const { errors } = await boot(page);
+  const pip = await float(page);
+  const snap = async (name: string, wait: number) => { await pip.waitForTimeout(wait); await pip.screenshot({ path: shot(name) }); };
+  const set = (o: any) => pet(page, (p, s, o: any) => {
+    s.hour = o.hour ?? 12; s.month = 0; (window as any).__sky(o.sky ?? 'clear');
+    p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.traveler = true; p.visitors = []; p.bug = null; p.weather = null; p.rainbowT = 0; p.fire = 0; p.must = []; p.patience.stress = 0; p.puffy = null; p.flushT = 0; p.treatWait = 0; p.streak = 0;
+    const days = ({ baby: 0.1, teen: 3, adult: 9 } as any)[o.stage ?? 'teen'];
+    p.life = { ...p.life, name: 'Brasa', stage: o.stage ?? 'teen', element: o.element ?? 'normal', bornAt: p.now - days * 864e5 };
+    p.coins = o.coins ?? 0; p.house = Object.values(o.decor ?? {}); p.decor = o.decor ?? {}; p.worn = {};
+    p.x = o.x ?? 120; p.y = 0; p.facing = 1; p.begin(o.act ?? 'sit');
+  }, o);
+  await set({ coins: 6, decor: { back: 'tree', side: 'rock', floor: 'rug' } }); await snap('casa-arvore', 900);
+  await set({ coins: 90, decor: { back: 'windmill', side: 'lantern', floor: 'rug' }, hour: 20, act: 'hoard', x: 70 }); await snap('casa-noite-tesouro', 1500);
+  await set({ coins: 400, act: 'count', x: 95 }); await snap('tesouro-conta', 1500);
+  await set({ coins: 20, decor: { side: 'rock' }, act: 'perch', x: 168 }); await snap('casa-pedra', 2500);
+  for (const t of ['chili', 'icecream', 'mushroom']) { await set({ coins: 50 }); await pet(page, (p, _s, t) => p.giveTreat(t), t); await snap(`petisco-${t}`, t === 'chili' ? 2700 : 3000); }
+  await snap('petisco-mushroom-efeito', 2500);
+  await set({ coins: 50, element: 'fire' }); await pet(page, (p) => p.giveTreat('chili')); await page.waitForFunction(() => (window as any).__pet.act === 'breathe' && (window as any).__pet.t > 1.6); await snap('petisco-pimenta-sopro', 0);
+  for (const t of ['paw', 'roll', 'flip']) { await set({}); await pet(page, (p, _s, t) => { p.tricks = { paw: 3, roll: 3, flip: 3 }; p.train(t); }, t); await page.waitForFunction(() => (window as any).__pet.act === 'trick'); await snap(`truque-${t}`, 500); }
+  await set({ stage: 'adult', x: 70 });
+  await pet(page, (p) => { p.album = ['ice', 'fire', 'earth', 'thunder'].map((element, i) => ({ name: 'P' + i, element, temper: 'calm', gen: i + 1, bornAt: 0, leftAt: 0 })); });
+  await page.evaluate(() => { const p = (window as any).__pet; const mk = (element: string, at: number) => ({ life: { name: '', stage: 'adult', element, size: 0.82 }, x: 240, y: 34, facing: -1, pose: 'glide', from: 1, at, left: 60, t: 0 }); p.visitors = [mk('ice', 125), mk('fire', 165)]; });
+  await snap('visita-chega', 2000);
+  await snap('visita', 4500);
+  await set({ act: 'butterfly' }); await snap('borboleta', 5000);
+  await set({ act: 'rainbow' }); await snap('arco-iris', 6000);
+  for (const sky of ['cloudy', 'rain', 'wind', 'fog']) { await set({ sky, decor: { back: 'windmill' } }); await snap(`ceu-${sky}`, 7500); }
+  for (const act of ['scratch', 'dig', 'mirror']) { await set({ act, x: act === 'mirror' ? 160 : 120 }); await snap(`gesto-${act}`, 1500); }
   expect(errors).toEqual([]);
 });

@@ -1,18 +1,26 @@
-/** Todos os números de ajuste. Tempos em segundos (salvo indicação), distâncias em pixels da cena, taxas por hora. */
+/**
+ * Todos os números de ajuste. Tempos em segundos (salvo indicação), distâncias em pixels da cena, taxas por hora.
+ * Depois de mexer, rode `npm run balance` para ver como fica uma semana de trabalho.
+ */
 export const BAL = {
-  start: { food: 62, water: 70, energy: 85, fun: 56 },
+  start: { food: 72, water: 78, energy: 85, fun: 70 },
   startLove: 60,
   /** Quanto cada necessidade cai por hora. */
-  decay: { food: 30, water: 36, energy: 18, fun: 34 },
-  loveDecay: 14,
+  decay: { food: 24, water: 28, energy: 16, fun: 24 },
+  loveDecay: 2.2,
   /** Abaixo disto, ele vai se cuidar sozinho. */
-  low: { food: 40, water: 40, energy: 25, fun: 45 },
-  /** Abaixo disto, ele demonstra. */
-  show: { food: 50, water: 50, energy: 36, fun: 52 },
+  low: { food: 38, water: 38, energy: 25, fun: 42 },
+  /** Abaixo disto, ele dá sinais de vez em quando, sem mudar de humor. */
+  hint: { food: 52, water: 52, energy: 40, fun: 52 },
+  /** Abaixo disto, a necessidade vira o humor dele. */
+  show: { food: 39, water: 39, energy: 27, fun: 44 },
   /** Ganho quando ele se vira sozinho e quando você cuida. */
-  alone: { food: 32, water: 32, fun: 22 },
-  care: { food: 40, water: 45, fun: 35 },
+  alone: { food: 36, water: 36, fun: 28 },
+  care: { food: 42, water: 45, fun: 38 },
   careLove: { feed: 12, water: 10, play: 14, pet: 8, petAsleep: 4 },
+  /** Bom humor que cada cuidado deixa, e o máximo acumulado. */
+  joy: 7200,
+  joyMax: 14400,
   sleepPerHour: 170,
   wakeAt: 90,
 
@@ -20,7 +28,7 @@ export const BAL = {
   full: 88,
   fullReset: 80,
   /** Paciência: o estresse vai de 0 a 100. */
-  stress: { repeat: 14, refuse: 18, overPet: 11, flipSleep: 14, calmPerSec: 0.42, huff: 25, angry: 50, after: 30 },
+  stress: { repeat: 14, refuse: 18, overPet: 11, flipSleep: 14, shake: 16, calmPerSec: 0.42, huff: 25, angry: 50, after: 30 },
   /** Cliques iguais mais próximos que isto contam como um só. */
   doubleClick: 0.35,
   /** Carinhos seguidos que fazem bem, e em quanto tempo cada um "passa". */
@@ -33,20 +41,41 @@ export const BAL = {
 
   /** Moedas: só com tédio e sem atenção há este tempo. */
   ignoredAfter: 600,
-  coinCooldown: 3600,
+  coinCooldown: 5400,
   coinFun: 5,
-  needyAfter: 3600,
+  /** Carência: tanto tempo de janela aberta sem nenhum cuidado. */
+  needyAfter: 30000,
+  needyLove: 25,
   bowlMax: 3,
   bowlRefill: 900,
-  breathAgain: 1200,
+
+  /** Cenas especiais: a primeira, e o intervalo entre elas (mínimo e o quanto pode variar). */
+  firstScene: 2400,
+  scene: [8400, 5400],
   weatherFor: 180,
   campfireFor: 600,
-  campfireAgain: 3600,
+  campfireAgain: 14400,
+  campfireFrom: 17,
+  afterRain: 1800,
+  rainbowFor: 90,
 
   speed: { walk: 14, slowWalk: 9, run: 42, pounce: 62, mouse: 36, accel: 110 },
   /** Pausa entre uma ação à toa e outra. */
   rest: [5, 14],
   gravity: 190,
+
+  /** Foco, em minutos, e o prêmio por terminar. */
+  focus: [15, 25, 50],
+  focusCoins: 2,
+  /** Truques: treinos até aprender, e quantos seguidos ele aguenta. */
+  trainings: 3,
+  trainStreak: 4,
+  trainForget: 45,
+  treatAgain: 1800,
+  mushroomFor: 240,
+
+  /** Visitas por dia de 9 h: começa em `base` com um parente e cresce `grow` vezes a cada outro, até `max`. */
+  visits: { base: 0.25, grow: 1.6, max: 3, last: 120, pairFrom: 4, pairChance: 0.35, coinChance: 0.4, travelerDay: 5 },
 
   /** Idade em dias corridos, pelo relógio. */
   teenAt: 2,
@@ -62,7 +91,8 @@ export const BAL = {
 
   /** Ausência: abaixo de `awayMin` a cena continua igual; as necessidades param em `awayFloor`. */
   awayMin: 300,
-  awayFloor: 50,
-  awayLoveFloor: 42,
+  awayFloor: 55,
+  awayLove: 0.7,
+  awayLoveFloor: 35,
 } as const;
 export const DAY = 86_400_000;

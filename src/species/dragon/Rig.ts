@@ -1,20 +1,12 @@
 import { Container, Sprite } from 'pixi.js';
-import type { Act, Pose } from '../core/pet';
-import type { Mood } from '../core/mood';
-import type { Slot, Worn } from '../core/shop';
-import type { Element, Stage } from '../data/traits';
-import { BACK, GROW, type Face } from './dragon';
-import { artDef, FOLDER } from './manifest';
-import { tex } from './textures';
-
-/** O que a montagem precisa saber. O Pet serve como está; o filhote que nasce usa um objeto simples. */
-export interface View {
-  pose: Pose; facing: 1 | -1; mood: Mood; act: Act; worn: Worn;
-  react: { kind: 'glare' | 'angry' } | null;
-  life: { stage: Stage; element: Element; size: number };
-  /** Distância da presa, se houver. */
-  prey?: number;
-}
+import { artDef } from '../../art/manifest';
+import { tex } from '../../art/textures';
+import type { Mood } from '../../core/mood';
+import type { Pose } from '../../core/pet';
+import type { Slot } from '../../core/shop';
+import type { View } from '../rigs';
+import type { Stage } from '../species';
+import { BACK, GROW, type Face } from './parts';
 
 const PARTS = ['tail', 'armB', 'legB', 'body', 'legF', 'neck', 'head', 'wing', 'armF', 'wingR'] as const;
 type Part = (typeof PARTS)[number];
@@ -46,6 +38,8 @@ const sin = Math.sin, abs = Math.abs;
 /** Dragão montado em peças e animado por código. Cada troca de pose mistura a anterior com a nova. */
 export class Rig {
   readonly root = new Container();
+  /** Gira em torno do meio do corpo, para rolar e dar cambalhota. */
+  private whole = new Container();
   private spots = {} as Record<Part, Container>;
   private art = {} as Record<Part, Sprite>;
   private extras = {} as Record<Slot, Sprite>;
@@ -70,13 +64,14 @@ export class Rig {
       this.art[name] = s;
       this.now[name] = [...BASE[name], 0];
       this.from[name] = [...BASE[name], 0];
-      this.root.addChild(spot);
+      this.whole.addChild(spot);
     }
     for (const slot of ['eyes', 'hat', 'neck'] as Slot[]) {
       this.extras[slot] = new Sprite();
       this.spots[slot === 'neck' ? 'neck' : 'head'].addChild(this.extras[slot]);
     }
     this.art.neck.visible = false;
+    this.root.addChild(this.whole);
     this.spots.wingR.visible = false;
   }
 
@@ -88,7 +83,7 @@ export class Rig {
       this.poseT = 0;
       for (const p of PARTS) this.from[p] = [...this.now[p]];
     }
-    const { w, face, drop, back } = this.shape(v), { stage, element, size } = v.life, k = GROW[stage];
+    const { w, face, drop, back, roll = 0 } = this.shape(v), { stage, element, size } = v.life, k = GROW[stage];
     this.face(back, back && face === 'side', dt);
     const m = Math.min(1, this.poseT / BLEND), mix = m * m * (3 - 2 * m);
     for (const p of PARTS) {
@@ -98,16 +93,20 @@ export class Rig {
       spot.position.set(Math.round(cur[0]), Math.round(cur[1]));
       spot.rotation = cur[2];
     }
-    const f = FOLDER[stage];
+    const mid = 20 * k;
+    this.whole.pivot.set(0, -mid);
+    this.whole.position.set(0, -mid);
+    this.whole.rotation = roll;
+    const f = `dragon/${stage}`;
     for (const p of PARTS) if (p !== 'neck') {
       const id = p === 'head' ? (back && face !== 'side' ? 'head-back' : face ? `head-${face}` : 'head') : `${p.replace(/[BFR]$/, '')}${back && !p.startsWith('wing') && !p.startsWith('arm') ? '-back' : ''}`;
-      this.put(this.art[p], `${f}/${id}`, element);
+      this.put(this.art[p], `${f}/${id}`, `dragon:${v.flush && p === 'head' ? 'fire' : element}`);
     }
     for (const slot of ['hat', 'eyes', 'neck'] as Slot[]) {
       const s = this.extras[slot], id = v.worn[slot];
       s.visible = !!id && !(back && slot === 'eyes' && face !== 'side');
       if (!id) continue;
-      this.put(s, `item/${id}`, 'normal');
+      this.put(s, `item/${id}`, '');
       s.scale.set(slot === 'hat' ? Math.min(k, 1.2) : k);
       const at = slot === 'neck' ? [0, 0] : WEAR[stage][slot];
       // De costas o chapéu fica no meio da nuca; espiando, acompanha o perfil.
@@ -135,10 +134,10 @@ export class Rig {
     this.spots.wingR.visible = back;
     for (const p of PARTS) this.spots[p].scale.x = 1;
     this.art.legB.tint = back ? 0xffffff : 0x9a9ab0;
-    for (const p of back ? BEHIND.map(([q]) => q) : PARTS) this.root.addChild(this.spots[p]);
+    for (const p of back ? BEHIND.map(([q]) => q) : PARTS) this.whole.addChild(this.spots[p]);
     if (back) for (const [p, , mirror] of BEHIND) this.spots[p].scale.x = mirror ? -1 : 1;
   }
-  private put(s: Sprite, id: string, el: Element): void {
+  private put(s: Sprite, id: string, el: string): void {
     const key = `${id}@${el}`;
     if (this.shown.get(s) === key) return;
     this.shown.set(s, key);
@@ -148,7 +147,7 @@ export class Rig {
   }
 
   /** Posição das peças, rosto e altura para a pose de agora. */
-  private shape(v: View): { w: Tweak; face: Face; drop: number; back: boolean } {
+  private shape(v: View): { w: Tweak; face: Face; drop: number; back: boolean; roll?: number } {
     const t = this.t, k = this.calm ? 0.35 : 1, mood = v.mood, pt = this.poseT;
     let face: Face = MOOD_FACE[mood] ?? '', drop = 0, back = false;
     // Sorrir o tempo todo cansa: o sorriso aparece de vez em quando.
@@ -233,10 +232,44 @@ export class Rig {
       case 'bow': face = 'happy'; drop = -abs(sin(t * 5)) * 1.5 * k; w = { body: [1, 1, 0.3], head: [7, 8, -0.05], armF: [6, 6, -0.5], armB: [6, 6, -0.5], tail: [0, -3, 0.5 + sin(t * 12) * 0.25 * k], wing: [0, 0, 0.25], legF: [-2, 0], legB: [-2, 0] }; break;
       case 'proud': face = t % 3 < 2 ? 'closed' : 'happy'; w = { ...w, body: [1, -1, -0.12], head: [-1, -3 + breath, -0.24], wing: [0, -1, 0.3], armF: [-2, 1, 0.9] }; break;
     }
-    if (v.react && !back) {
+    let roll = 0;
+    switch (v.pose) {
+      case 'scratch': face = 'closed'; w = { ...sitting(), head: [-2, 2 + sin(t * 18) * 0.7 * k, 0.16], legF: [1, -6 + sin(t * 18) * 1.5 * k, -2.1], body: [-1, 0, -0.16] }; drop = 2; break;
+      case 'sneeze': face = pt < 0.35 ? 'open' : 'closed'; w = { head: [pt < 0.3 ? 7 : 2, pt < 0.3 ? 6 : 1, pt < 0.3 ? 0.3 : 0], body: [1, 0, 0.1], wing: [0, -1, pt < 0.3 ? 0.4 : 0], tail: [0, 0, pt < 0.3 ? 0.4 : 0] }; break;
+      case 'dig': { const s = sin(t * 16); face = 'side'; w = { body: [2, 1, 0.3], head: [8, 10 + s * 0.6, 0.15], armF: [7 + s * 2.5, 9 + s, -0.2], armB: [7 - s * 2.5, 9 - s, -0.2], tail: [0, -3, 0.5 + s * 0.08], wing: [0, 0, 0.1], legF: [-2, 0], legB: [-2, 0] }; break; }
+      case 'tidy': { const s = sin(t * 6); w = { body: [1, 0, 0.2], head: [5, 8 + s * 0.8 * k, 0.22], armF: [5 + s * 2, 6, 0.1], armB: [5 - s * 2, 6, 0.1], tail: wag(4, 0.14), wing: [0, 0, 0] }; break; }
+      case 'held': { const s = sin(t * 5); face = mood === 'nervous' || mood === 'furious' ? 'angry' : t % 3 < 2 ? 'side' : 'happy'; w = { body: [0, 1], head: [0, 1 + s * 0.5 * k, -0.06], legF: [-1, 3, 0.35 + s * 0.25 * k], legB: [1, 3, 0.2 - s * 0.25 * k], armF: [0, 1, 0.5], armB: [0, 1, 0.5], tail: [0, 2, -0.35 + s * 0.16 * k], wing: [0, -1, 0.3 + sin(t * 14) * 0.35 * (this.calm ? 0.4 : 1)] }; break; }
+      case 'read': {
+        // Os olhos correm a linha e voltam; às vezes coça o queixo, se surpreende ou cochila.
+        const line = (t % 3.2) / 3.2, mode = t % 47;
+        drop = 3;
+        face = mode > 41 ? 'sleepy' : mode > 24 && mode < 26 ? 'open' : blink ? 'closed' : '';
+        w = { ...sitting(), head: [line * 2 - 1, 2 + (mode > 41 ? (mode - 41) * 0.8 : breath * 0.4), 0.1 + line * 0.05], armF: mode > 12 && mode < 18 ? [5, -2 + sin(t * 5) * 0.8, -1.1] : [4, 1, -0.2], tail: wag(1.1, 0.08) };
+        break;
+      }
+      case 'shiver': { const s = sin(t * 38) * 0.8 * k; face = 'closed'; w = { body: [s, 0], head: [-s, -1, -0.12], legF: [s, 0], legB: [-s, 0], armF: [2 + s, -5, -1.3], armB: [2 - s, -5, -1.3], wing: [0, 1, -0.2 + s * 0.05], tail: [0, 0, 0.2 + s * 0.06] }; break; }
+      case 'spin': face = v.trickOk ? 'happy' : 'side'; w = { head: [0, 0, v.trickOk ? 0 : 0.18], armF: [1, -2, -0.7], armB: [1, -2, -0.7], wing: [0, -1, 0.35], tail: [0, 0, 0.3] }; break;
+      case 'paw': {
+        // Errando, levanta a pata de trás.
+        const s = Math.min(1, pt / 0.3), up = sin(t * 6) * 0.15 * k;
+        face = v.trickOk ? 'happy' : 'side';
+        drop = 3;
+        w = v.trickOk ? { ...sitting(), armF: [5 * s, -3 * s, -1.1 * s + up], head: [0, -1, -0.08], tail: wag(9, 0.2) } : { ...sitting(), legF: [5, -6 * s, -1.2 * s + up], head: [1, 2, 0.1] };
+        break;
+      }
+      case 'roll': case 'flip': {
+        const full = v.pose === 'roll' ? 1.4 : 1.1, g = Math.min(1, pt / full), ease = g * g * (3 - 2 * g);
+        roll = v.trickOk ? ease * Math.PI * 2 * (v.pose === 'flip' ? -1 : 1) : sin(g * Math.PI) * 1.1;
+        face = v.trickOk ? 'happy' : g > 0.5 ? 'closed' : 'side';
+        w = { body: [0, 0], head: [-2, 5, 0.3], legF: [1, -2, -0.8], legB: [1, -2, -0.8], armF: [1, 3, 0.4], armB: [1, 3, 0.4], tail: [2, 1, 0.5], wing: [2, 2, -0.2] };
+        break;
+      }
+    }
+    if (v.react?.kind === 'wag' && !back) { w.tail = wag(13, 0.35); if (!face) face = 'happy'; }
+    else if (v.react && !back) {
       face = v.react.kind === 'angry' ? 'angry' : 'side';
       if (v.react.kind === 'angry') w.tail = [0, sin(t * 11) > 0 ? -2 : 2, sin(t * 11) * 0.3];
     }
-    return { w, face, drop, back };
+    return { w, face, drop, back, roll };
   }
 }

@@ -1,0 +1,8 @@
+/** Capitais e outras cidades grandes do Brasil, com coordenada aproximada (uma casa decimal, cerca de 10 km). */
+export interface City { id: string; name: string; lat: number; lon: number; }
+const raw = `Aracaju SE -10.9 -37.1|Belém PA -1.5 -48.5|Belo Horizonte MG -19.9 -43.9|Boa Vista RR 2.8 -60.7|Brasília DF -15.8 -47.9|Campinas SP -22.9 -47.1|Campo Grande MS -20.5 -54.6|Caxias do Sul RS -29.2 -51.2|Contagem MG -19.9 -44.1|Cuiabá MT -15.6 -56.1|Curitiba PR -25.4 -49.3|Feira de Santana BA -12.3 -39.0|Florianópolis SC -27.6 -48.5|Fortaleza CE -3.7 -38.5|Goiânia GO -16.7 -49.3|Guarulhos SP -23.5 -46.5|João Pessoa PB -7.1 -34.9|Joinville SC -26.3 -48.8|Juiz de Fora MG -21.8 -43.4|Londrina PR -23.3 -51.2|Macapá AP 0.0 -51.1|Maceió AL -9.7 -35.7|Manaus AM -3.1 -60.0|Montes Claros MG -16.7 -43.9|Natal RN -5.8 -35.2|Niterói RJ -22.9 -43.1|Nova Lima MG -20.0 -43.8|Palmas TO -10.2 -48.3|Porto Alegre RS -30.0 -51.2|Porto Velho RO -8.8 -63.9|Recife PE -8.1 -34.9|Ribeirão Preto SP -21.2 -47.8|Rio Branco AC -10.0 -67.8|Rio de Janeiro RJ -22.9 -43.2|Salvador BA -13.0 -38.5|Santos SP -24.0 -46.3|São José dos Campos SP -23.2 -45.9|São Luís MA -2.5 -44.3|São Paulo SP -23.5 -46.6|Sorocaba SP -23.5 -47.5|Teresina PI -5.1 -42.8|Uberlândia MG -18.9 -48.3|Vitória ES -20.3 -40.3`;
+export const CITIES: City[] = raw.split('|').map((line) => {
+  const [, name, uf, lat, lon] = line.match(/^(.+) ([A-Z]{2}) (\S+) (\S+)$/)!;
+  return { id: `${name}-${uf}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '-'), name: `${name} (${uf})`, lat: Number(lat), lon: Number(lon) };
+});
+export const cityById = (id: string): City | undefined => CITIES.find((c) => c.id === id);

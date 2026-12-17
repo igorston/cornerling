@@ -1,0 +1,112 @@
+import { BAL } from '../../data/balance';
+import { clamp, type Pet } from '../pet';
+
+/** Comer, beber, dormir, brincar: sozinho ou porque você pediu (`p.byUser`). */
+
+export function sleep(p: Pet, dt: number): void {
+  if (p.step === 0) {
+    if (p.needs.energy < 60 && p.t < 1.6) p.pose = 'yawn';
+    else p.settle(p.bedX, 1, dt);
+    return;
+  }
+  p.pose = 'sleep';
+  if (!p.noGain) p.add('energy', (BAL.sleepPerHour * dt) / 3600);
+  p.every(3.2, dt, () => p.emit('zzz', p.x + 18, 18));
+  const rested = p.noGain ? p.t > 20 : p.needs.energy >= (p.byUser ? 99 : BAL.wakeAt);
+  if (rested || p.must.length || p.patience.fury) p.leave();
+}
+export function drink(p: Pet, dt: number): void {
+  if (p.step === 0) return p.settle(p.bowlX - p.reach - 2, 1, dt, BAL.speed.walk * 1.5);
+  p.pose = 'drink';
+  p.every(0.7, dt, () => p.emit('drop', p.bowlX - 2, 7));
+  if (p.t > 4.5) {
+    p.bowl = Math.max(0, p.bowl - 1);
+    p.bowlT = 0;
+    p.reward('water', BAL.careLove.water, 'sit');
+  }
+}
+export function hunt(p: Pet, dt: number): void {
+  const m = p.mouse;
+  if (p.step === 1) return chew(p, 0, dt);
+  if (!m || m.fled) return p.finish();
+  const d = m.x - p.x;
+  if (p.t < 1.2) { p.pose = 'look'; p.facing = d > 0 ? 1 : -1; return; }
+  p.pose = 'run';
+  p.go(m.x, p.t > 7 ? BAL.speed.pounce : BAL.speed.run, dt, 1.5, false);
+  if (Math.abs(m.x - p.x) > 13) return;
+  // Nos primeiros botes o ratinho escapa, dando meia-volta por baixo dele.
+  if (p.count < 2 && p.t < 7) { p.count++; m.vx = -Math.sign(m.vx || 1) * BAL.speed.mouse * 2.4; return; }
+  p.mouse = null;
+  p.step = 1;
+  p.t = 0;
+  p.burst('spark', 4);
+}
+export function meat(p: Pet, dt: number): void {
+  const m = p.meat;
+  if (p.step === 2) return chew(p, BAL.careLove.feed, dt);
+  if (!m) return p.finish();
+  const side = m.x >= p.x ? 1 : -1;
+  // Quem cozinha para um pouco antes, para assar.
+  const raw = p.cooks && !m.cooked, far = p.reach + (raw ? 9 : 0);
+  if (p.step === 0) {
+    p.pose = 'run';
+    if (!p.go(clamp(m.x - side * far, 16, p.width - 16), BAL.speed.run * 0.8, dt)) return;
+    p.facing = side;
+    p.pose = 'look';
+    if (m.y <= 0 && m.vy === 0) { p.step = raw ? 1 : 2; p.t = 0; }
+    return;
+  }
+  p.pose = p.t < 0.5 ? 'inhale' : 'spit';
+  if (p.t > 0.5) p.blow(dt, 1);
+  if (p.t > 1.8) {
+    m.cooked = true;
+    p.step = 0;
+    p.t = 0;
+    for (let i = 0; i < 3; i++) p.emit('smoke', m.x, 12 + i * 3, 0, 8);
+  }
+}
+/** Mastiga por uns segundos e recebe o ganho. */
+function chew(p: Pet, love: number, dt: number): void {
+  p.pose = 'eat';
+  p.every(0.35, dt, () => p.emit('crumb', p.x + p.facing * p.reach, 5));
+  if (p.t > 2.8) { p.meat = null; p.reward('food', love, 'lick'); }
+}
+export function coins(p: Pet, dt: number): void {
+  if (!p.drops.length) {
+    if (p.step === 0) { p.step = 1; p.t = 0; p.prideT = 25; p.events.push('coin'); }
+    return p.hold('hop', 1.3);
+  }
+  const c = p.drops.filter((d) => d.y <= 1).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  if (!c) { p.pose = 'look'; return; }
+  p.pose = 'run';
+  if (!p.go(c.x, BAL.speed.run * 0.7, dt)) return;
+  p.drops.splice(p.drops.indexOf(c), 1);
+  p.coins++;
+  p.add('fun', BAL.coinFun);
+  p.emit('spark', c.x, 8);
+  p.emit('spark', c.x + 4, 12);
+}
+export function ball(p: Pet, dt: number): void {
+  const b = p.ball;
+  if (!b || p.step === 1) return p.hold('hop', 1.4, 'sit');
+  p.pose = 'run';
+  const near = p.go(b.x, p.byUser ? BAL.speed.run : BAL.speed.run * 0.75, dt, 12);
+  if (near) p.pose = 'look';
+  if (!near || b.y > 14 || p.t < 0.6) return;
+  p.t = 0;
+  const dir = b.x < 45 ? 1 : b.x > p.width - 45 ? -1 : p.facing;
+  if (++p.count >= 5) {
+    // Último toque: a bolinha rola e fica por ali.
+    p.step = 1;
+    b.vx = dir * 30;
+    p.add('energy', -2);
+    if (!p.noGain) p.add('fun', p.byUser ? BAL.care.fun : BAL.alone.fun);
+    if (p.byUser) { if (!p.noGain) { p.addLove(BAL.careLove.play); p.please(); } p.burst('heart', 3); }
+    return;
+  }
+  b.vx = dir * (34 + p.rnd() * 36);
+  b.vy = 60 + p.rnd() * 45;
+}
+export const pet = (p: Pet): void => p.hold('hop', 1.6);
+export const lick = (p: Pet): void => p.hold('lick', 1.8, 'sit');
+export const refuse = (p: Pet): void => p.hold('refuse', 1.9);
