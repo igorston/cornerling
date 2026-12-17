@@ -12,8 +12,6 @@ export interface View {
   life: { stage: Stage; element: string; size: number };
   /** Distância da presa, se houver. */
   prey?: number;
-  /** O truque vai dar certo? */
-  trickOk?: boolean;
   /** Rosto vermelho. */
   flush?: boolean;
 }

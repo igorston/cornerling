@@ -15,7 +15,7 @@ export type Needs = Record<Need, number>;
 export type Pose =
   | 'idle' | 'walk' | 'run' | 'sit' | 'look' | 'lie' | 'sleep' | 'eat' | 'drink' | 'glide' | 'smoke' | 'hop'
   | 'breathe' | 'inhale' | 'spit' | 'stretch' | 'lick' | 'refuse' | 'angry' | 'sulk' | 'belly' | 'pant' | 'yawn' | 'beg' | 'bored' | 'bow' | 'proud'
-  | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver' | 'spin' | 'paw' | 'roll' | 'flip';
+  | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver';
 export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | Breath;
 /** `vx`/`vy` em pixels por segundo; sem eles, cada efeito usa o próprio jeito de voar. */
 export interface Fx { kind: FxKind; x: number; y: number; vx?: number; vy?: number; }
@@ -23,7 +23,7 @@ export interface Body { x: number; y: number; vx: number; vy: number; }
 /** Fatos que a interface narra para leitores de tela. */
 export type Event =
   | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | 'fire' | 'weather' | 'pause' | 'coin'
-  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'learned' | 'tried';
+  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone';
 export interface Focus { start: number; end: number; book: number; }
 export interface Bug { x: number; y: number; t: number; }
 
@@ -61,8 +61,6 @@ export class Pet {
   house: string[] = [];
   worn: Worn = {};
   decor: Decor = {};
-  /** Treinos de cada truque; com `BAL.trainings`, ele sabe. */
-  tricks: Record<string, number> = {};
 
   x = 100;
   y = 0;
@@ -95,9 +93,6 @@ export class Pet {
   rainbowT = 0;
   visitors: Visitor[] = [];
   focus: Focus | null = null;
-  trick = '';
-  /** A tentativa de agora dá certo? */
-  trickOk = true;
   /** Cogumelo: tamanho temporário. */
   puffy: { to: number; t: number } | null = null;
   /** Pimenta: segundos de rosto vermelho. */
@@ -137,7 +132,6 @@ export class Pet {
   wokeAgo = 99;
   cardAt = 0;
   wasReady = false;
-  streak = 0;
   traveler = false;
   noticed = 0;
   /** Onde a mão está, enquanto o carrega. */
@@ -176,7 +170,6 @@ export class Pet {
   get top(): number { return this.build.tall * 0.75; }
   get casual(): boolean { return CASUAL.has(this.act); }
   get lying(): boolean { return this.asleep || (this.act === 'quiet' && this.step === 1); }
-  knows(trick: string): boolean { return (this.tricks[trick] ?? 0) >= BAL.trainings; }
 
   // ---------- o que você faz ----------
 
@@ -322,23 +315,6 @@ export class Pet {
   }
   stopFocus(): void { this.focus = null; if (this.act === 'read') this.finish(); }
 
-  /** Treina um truque, ou pede um que ele já sabe. */
-  train(id: string): 'ok' | 'busy' | 'bored' | 'young' {
-    const tr = this.sp.tricks.find((x) => x.id === id);
-    if (!tr || !this.canLearn(id)) return 'young';
-    if (!this.casual || this.lying || this.focus) return 'busy';
-    this.cared();
-    if (++this.streak > BAL.trainStreak) { this.bother(BAL.stress.repeat); return 'bored'; }
-    this.trick = id;
-    this.must.unshift('trick');
-    this.byUser = true;
-    this.leave();
-    return 'ok';
-  }
-  canLearn(id: string): boolean {
-    const order = ['baby', 'teen', 'adult'], tr = this.sp.tricks.find((x) => x.id === id);
-    return !!tr && order.indexOf(this.life.stage) >= order.indexOf(tr.from);
-  }
 
   // ---------- passagem do tempo ----------
 
@@ -360,7 +336,6 @@ export class Pet {
     if (!this.focus) this.sincePause += dt;
     for (const k of ['coinWait', 'fireWait', 'sulkT', 'prideT', 'joyT', 'treatWait', 'flushT', 'rainbowT', 'noticed'] as const) this[k] = Math.max(0, this[k] - dt);
     if (!this.focus) this.sceneWait = Math.max(0, this.sceneWait - dt);
-    this.streak = Math.max(0, this.streak - dt / BAL.trainForget);
     this.afterRain = isWet(this.sky) || this.weather?.kind === 'rain' ? BAL.afterRain : Math.max(0, this.afterRain - dt);
     if (this.fire > 0 && (this.fire = Math.max(0, this.fire - dt)) === 0) this.ashes = true;
     if (this.ashes && this.hour >= 11 && this.hour < BAL.campfireFrom) this.ashes = false;
@@ -402,8 +377,7 @@ export class Pet {
     }
   }
   layEgg(at: number): void {
-    const known = Object.keys(this.tricks).filter((k) => this.knows(k));
-    this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0, trick: known.length ? pick(known, this.rnd) : '' };
+    this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0 };
     this.wasReady = false;
     this.events.push('egg');
   }
@@ -482,7 +456,6 @@ export class Pet {
     if (this.hoard > 0) { w.count = 0.7; w.hoard = this.hoard * 0.5; }
     if (this.decor.back === 'tree') w.shade = 1.6;
     if (this.decor.side === 'rock') w.perch = 1.4;
-    if (this.sp.tricks.some((x) => this.knows(x.id) && this.canLearn(x.id))) w.trick = 0.9;
     for (const [k, m] of Object.entries(this.temper.likes)) if (w[k as Act]) w[k as Act]! *= m;
     // Não repete a última, para o dia variar.
     if (w[this.lastIdle]) w[this.lastIdle] = 0;
@@ -544,12 +517,11 @@ export class Pet {
     if (r === 'play') this.throwBall();
   }
   begin(act: Act): void {
-    const asked = this.byUser && act === 'trick';
     this.act = act;
     this.t = 0;
     this.step = 0;
     this.count = 0;
-    this.byUser = asked;
+    this.byUser = false;
     this.noGain = false;
     this.serving = null;
     const [a, b] = BAL.rest;
@@ -729,7 +701,7 @@ export class Pet {
     this.drops = this.drops.slice(0, 8).map((b) => like(body, b));
     const known = (r: any) => !!r && !!sp.variants[r.element] && !!sp.tempers[r.temper];
     this.album = this.album.filter(known).map((r) => like({ name: '', element: r.element, temper: r.temper, gen: 1, bornAt: 0, leftAt: 0 }, r));
-    this.egg = known(d.egg) ? like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0, trick: '' }, d.egg) : null;
+    this.egg = known(d.egg) ? like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0 }, d.egg) : null;
     // Na versão 2 o ovo ficava onde hoje está o tesouro.
     if (this.egg) this.egg.x = this.eggX;
     this.cards = this.cards.filter((c) => c && Number.isFinite(c.gen) && Number.isFinite(c.place) && Number.isFinite(c.at));
@@ -738,7 +710,6 @@ export class Pet {
     const mine = (o: any, key: 'slot' | 'spot') => Object.fromEntries(Object.entries(o ?? {}).filter(([s, id]) => this.owns(id as string) && itemById(id as string)?.[key] === s));
     this.worn = mine(d.worn, 'slot');
     this.decor = mine(d.decor, 'spot');
-    this.tricks = Object.fromEntries(sp.tricks.filter((x) => Number.isFinite(d.tricks?.[x.id])).map((x) => [x.id, clamp(Math.floor(d.tricks[x.id]), 0, BAL.trainings)]));
     this.focus = d.focus && Number.isFinite(d.focus.start) && d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY ? like({ start: 0, end: 0, book: 0 }, d.focus) : null;
     this.weather = ['snow', 'rain', 'bloom'].includes(d.weather?.kind) && d.weather.t > 0 ? { kind: d.weather.kind, t: Math.min(d.weather.t, BAL.weatherFor) } : null;
     this.puffy = d.puffy ? like({ to: 1, t: 0 }, d.puffy) : null;
@@ -765,10 +736,10 @@ export class Pet {
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
   'needs', 'love', 'coins', 'bowl', 'quiet', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
-  'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'trick', 'trickOk', 'flushT', 'rainbowT',
+  'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'flushT', 'rainbowT',
   'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops',
 ];
-const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'tricks', 'focus', 'weather', 'puffy', 'must', 'lastIdle'];
+const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;

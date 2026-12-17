@@ -8,7 +8,7 @@
   import Dropdown from './Dropdown.svelte';
   import Settings from './Settings.svelte';
   import Shop from './Shop.svelte';
-  import Together from './Together.svelte';
+  import Focus from './Focus.svelte';
   import { ui, type Actions, type Screen } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
@@ -63,7 +63,7 @@
     </header>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="body" role="region" aria-labelledby="screen-title" tabindex="0">
-      {#if ui.screen === 'settings'}<Settings {act} />{:else if ui.screen === 'together'}<Together {act} />{:else if ui.screen === 'shop'}<Shop {act} />{:else}<Album {act} />{/if}
+      {#if ui.screen === 'settings'}<Settings {act} />{:else if ui.screen === 'focus'}<Focus {act} />{:else if ui.screen === 'shop'}<Shop {act} />{:else}<Album {act} />{/if}
     </div>
   </div>
 {/if}

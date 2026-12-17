@@ -2771,27 +2771,27 @@
  {
   "name": "thing/book",
   "kind": "thing",
-  "note": "livro aberto; a capa muda de cor",
-  "width": 26,
-  "height": 18,
+  "note": "livro aberto de perfil, com as páginas para a esquerda; a capa muda de cor",
+  "width": 20,
+  "height": 22,
   "render": [
-   1216,
-   832
+   960,
+   1088
   ],
   "anchor": [
    0.5,
    0.5
   ],
   "box": [
-   0,
-   3,
-   25,
-   15
+   1,
+   1,
+   19,
+   21
   ],
   "background": "transparent",
   "outline": true,
   "seed": 13400,
-  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one open magic book seen from the front, cream pages, red cover, single isolated object, centered, plain flat magenta background",
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one open magic book in side view, tilted, red cover facing the viewer, white pages facing left, held up for a reader at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/thing/book.png",

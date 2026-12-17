@@ -23,7 +23,6 @@ export interface Variant {
 }
 /** Multiplicadores: queda das necessidades, paciência, e o que prefere fazer à toa. */
 export interface Temper { name: string; food: number; energy: number; fun: number; patience: number; likes: Record<string, number>; }
-export interface Trick { id: string; name: string; from: Stage; }
 export interface Species {
   id: string;
   name: string;
@@ -35,5 +34,4 @@ export interface Species {
   /** Variação e temperamento do primeiro da família. */
   first: { element: string; temper: string };
   sizes: readonly number[];
-  tricks: readonly Trick[];
 }

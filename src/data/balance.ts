@@ -67,10 +67,6 @@ export const BAL = {
   /** Foco, em minutos, e o prêmio por terminar. */
   focus: [15, 25, 50],
   focusCoins: 2,
-  /** Truques: treinos até aprender, e quantos seguidos ele aguenta. */
-  trainings: 3,
-  trainStreak: 4,
-  trainForget: 45,
   treatAgain: 1800,
   mushroomFor: 240,
 

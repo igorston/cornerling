@@ -60,7 +60,6 @@ function nextGeneration(p: Pet, e: Egg): void {
   const l = p.life;
   p.album.unshift({ name: l.name, element: l.element, temper: l.temper, gen: l.gen, bornAt: l.bornAt, leftAt: p.now });
   p.life = { name: '', element: e.element, temper: e.temper, size: e.size, gen: l.gen + 1, bornAt: p.now, stage: 'baby' };
-  p.tricks = e.trick ? { [e.trick]: BAL.trainings } : {};
   if (!p.cardAt) p.cardAt = p.now + BAL.postcardDays * DAY;
   p.x = e.x;
   p.y = 0;

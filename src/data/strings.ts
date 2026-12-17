@@ -5,7 +5,7 @@ import type { Season } from './calendar';
 
 /**
  * Textos da interface. O pet nunca fala: `did`, `events` e `mood` são a interface narrando para leitores de tela.
- * O que é próprio de uma espécie (nomes de variações, idades, truques) fica em `src/species/`.
+ * O que é próprio de uma espécie (nomes de variações, idades) fica em `src/species/`.
  */
 export const TXT = {
   float: 'Soltar a janelinha',
@@ -45,14 +45,13 @@ export const TXT = {
     egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: 'O adulto voou para o horizonte. Dê um nome ao filhote em Ajustes.',
     fire: 'Ele acendeu uma fogueira.', weather: 'O sopro dele mudou o tempo.', pause: 'Ele se espreguiça e vai beber água.', coin: 'Ele juntou todas as moedas.',
     rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: 'Ele abriu um livro e começou a ler.', focusDone: 'O período de foco terminou.',
-    learned: 'Ele aprendeu o truque!', tried: 'Ele está aprendendo o truque.',
   } as Record<Event, string>,
   mood: {
     happy: 'feliz', calm: 'tranquilo', playful: 'brincalhão', needy: 'carente', bored: 'entediado', hungry: 'com fome', thirsty: 'com sede',
     sleepy: 'com sono', nervous: 'nervoso', furious: 'furioso', sulky: 'emburrado', proud: 'orgulhoso',
   } as Record<Mood, string>,
 
-  screens: { together: 'Juntos', shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
+  screens: { focus: 'Foco', shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
   back: 'Voltar',
   close: 'Fechar',
   name: 'Nome',
@@ -75,18 +74,12 @@ export const TXT = {
   loadDone: 'Cópia restaurada.',
 
   focus: {
-    title: 'Foco', about: 'Ele lê um livro ao seu lado até o tempo acabar. A vela mostra quanto falta.',
+    about: 'Ele lê um livro ao seu lado até o tempo acabar. A vela mostra quanto falta.',
     start: (n: number) => `${n} min`, stop: 'Parar', left: (n: number) => (n <= 1 ? 'Falta menos de 1 min.' : `Faltam ${n} min.`), key: 'Foco',
   },
-  tricks: {
-    title: 'Truques', about: 'Ele aprende errando. Três treinos bastam.', train: 'Treinar', ask: 'Pedir', later: 'Só mais velho',
-    progress: (n: number, of: number) => (n >= of ? 'Ele já sabe' : `${n} de ${of} treinos`),
-  },
-  trained: { busy: 'Ele está ocupado agora. Tente daqui a pouco.', bored: 'Ele cansou de treinar. Dê um tempo.', young: 'Ele ainda é novo para este truque.' },
   tips: {
     drag: 'Arraste para pegar no colo. Clique no chão para chamar.',
-    focus: 'Hora de se concentrar? Veja Foco, em Menu, Juntos.',
-    tricks: 'Ele aprende truques. Veja em Menu, Juntos.',
+    focus: 'Hora de se concentrar? Veja Foco, no Menu.',
   } as Record<string, string>,
   gotIt: 'Ok',
 

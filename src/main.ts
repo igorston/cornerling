@@ -80,7 +80,7 @@ async function start(): Promise<void> {
     ui.focusLeft = pet.focus ? Math.max(0, Math.ceil((pet.focus.end - pet.now) / 60_000)) : null;
     ui.open = !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
     // Uma dica por vez, só com a barra aberta, e cada uma uma única vez.
-    const tip = played > 600 ? 'tricks' : played > 240 ? 'focus' : 'drag';
+    const tip = played > 240 ? 'focus' : 'drag';
     ui.tip = ui.open && floating.win && !pet.focus && !prefs.seen.includes(tip) ? tip : '';
     stage.classList.toggle('big', prefs.big);
     scene.calm = prefs.calm;
@@ -94,7 +94,6 @@ async function start(): Promise<void> {
     quiet() { pet.toggleQuiet(); sync(); persist(); },
     egg() { const r = pet.touchEgg(); if (r) say(TXT.egg[r]); sync(); persist(); },
     focus(min) { if (min) pet.startFocus(min); else pet.stopFocus(); sync(); persist(); },
-    train(id) { const r = pet.train(id); sync(); persist(); return r; },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
     tipSeen() { if (ui.tip) prefs.seen.push(ui.tip); sync(); persist(); },
@@ -133,7 +132,7 @@ async function start(): Promise<void> {
     for (let left = dt * speed; left > 0; left -= 0.1) pet.update(Math.min(left, 0.1));
     scene.update(dt);
     app.render();
-    for (const e of pet.events.splice(0)) { say(TXT.events[e]); if (['left', 'grew', 'egg', 'learned', 'tried', 'focusDone'].includes(e)) ui.rev++; persist(); }
+    for (const e of pet.events.splice(0)) { say(TXT.events[e]); if (['left', 'grew', 'egg', 'focusDone'].includes(e)) ui.rev++; persist(); }
     touch = Math.max(0, touch - dt);
     if (floating.win) played += dt;
     if (sayT > 0 && (sayT -= dt) <= 0) ui.say = '';

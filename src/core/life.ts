@@ -5,7 +5,7 @@ type Rnd = () => number;
 /** `element` é a variação da espécie (no dragão, o elemento). */
 export interface Traits { element: string; temper: string; size: number; }
 export interface Life extends Traits { name: string; gen: number; bornAt: number; stage: Stage; }
-export interface Egg extends Traits { x: number; laidAt: number; bonusMin: number; warmedAt: number; /** Truque que o filhote já nasce sabendo. */ trick: string; }
+export interface Egg extends Traits { x: number; laidAt: number; bonusMin: number; warmedAt: number; }
 export interface Relative { name: string; element: string; temper: string; gen: number; bornAt: number; leftAt: number; }
 export interface Postcard { gen: number; place: number; at: number; }
 

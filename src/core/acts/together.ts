@@ -1,7 +1,7 @@
 import { BAL } from '../../data/balance';
-import { clamp, type Pet, type Pose } from '../pet';
+import { clamp, type Pet } from '../pet';
 
-/** O que vocês fazem juntos: colo, chamado, leitura, petiscos, truques e visitas. */
+/** O que vocês fazem juntos: colo, chamado, leitura, petiscos e visitas. */
 
 export function held(p: Pet, dt: number): void {
   p.pose = 'held';
@@ -22,7 +22,7 @@ export function read(p: Pet, dt: number): void {
   if (!p.focus || p.now >= p.focus.end || p.duringFocus() !== 'read' || p.patience.fury || p.drops.length) return p.finish();
   if (p.step === 0) return p.settle(p.readX, 1, dt);
   p.pose = 'read';
-  p.every(1.4, dt, () => p.emit('rune', p.x + p.reach + 10 + (p.rnd() - 0.5) * 16, 24, (p.rnd() - 0.5) * 4, 7));
+  p.every(1.4, dt, () => p.emit('rune', p.x + p.reach + 9 + (p.rnd() - 0.5) * 8, p.build.mouth * 0.85, (p.rnd() - 0.5) * 4, 7));
 }
 export function cheer(p: Pet, dt: number): void {
   if (p.focus) p.endFocus();
@@ -61,50 +61,6 @@ export function treat(p: Pet, dt: number): void {
     p.every(0.5, dt, () => p.emit('heart', p.x + (p.rnd() - 0.5) * 24, p.top));
     if (p.t > 2.6) p.finish('lick');
   }
-}
-
-const LONG: Record<string, number> = { spin: 1.5, paw: 2.2, roll: 1.6, flip: 1.2 };
-/** Aprende errando: no primeiro treino erra duas vezes, no segundo erra uma, no terceiro acerta de primeira. */
-export function trick(p: Pet, dt: number): void {
-  const long = LONG[p.trick] ?? 1.5, done = p.tricks[p.trick] ?? 0, learning = done < BAL.trainings;
-  if (p.step === 0) {
-    // Cada volta é uma tentativa.
-    p.step = 1;
-    p.t = 0;
-    p.trickOk = !learning || p.count >= 2 - done;
-  }
-  if (p.step === 1) {
-    p.pose = p.trick as Pose;
-    if (p.trick === 'spin') p.facing = Math.floor(p.t / (p.trickOk ? 0.19 : 0.45)) % 2 ? -1 : 1;
-    if (p.trick === 'flip') p.y = Math.sin((clamp(p.t, 0, long) / long) * Math.PI) * (p.trickOk ? 13 : 5);
-    if (p.t < long) return;
-    p.y = 0;
-    p.step = 2;
-    p.t = 0;
-    if (p.trickOk) p.burst('spark', 4); else p.puff();
-    return;
-  }
-  // Errou: olha sem graça e tenta de novo, até duas vezes.
-  if (!p.trickOk) {
-    p.pose = 'scratch';
-    if (p.t < 1.1) return;
-    if (p.count < 1) { p.count++; p.step = 0; return; }
-  } else {
-    p.pose = 'proud';
-    if (p.t < 1.4) return;
-  }
-  if (p.byUser) {
-    p.add('fun', 8);
-    p.addLove(5);
-    p.please();
-    if (learning) {
-      p.tricks[p.trick] = done + 1;
-      p.events.push(done + 1 >= BAL.trainings ? 'learned' : 'tried');
-    }
-  }
-  if (p.trickOk) p.prideT = Math.max(p.prideT, 15);
-  p.finish();
-  void dt;
 }
 
 /** Recebe a visita: olha para ela, pula junto, senta perto. */

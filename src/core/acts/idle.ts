@@ -8,12 +8,7 @@ import { SPOT_AT } from '../shop';
 export function rest(p: Pet): void {
   p.pose = 'idle';
   if (p.patience.fury || p.focus || p.must.length) return p.finish();
-  if (p.t > p.wait) { const next = p.decide(); p.lastIdle = next; startIdle(p, next); }
-}
-function startIdle(p: Pet, next: ReturnType<Pet['decide']>): void {
-  p.begin(next);
-  // Sozinho, mostra um truque que já sabe.
-  if (next === 'trick') { const known = p.sp.tricks.filter((x) => p.knows(x.id) && p.canLearn(x.id)); p.trick = known[Math.floor(p.rnd() * known.length)].id; }
+  if (p.t > p.wait) { const next = p.decide(); p.lastIdle = next; p.begin(next); }
 }
 export function walk(p: Pet, dt: number): void {
   p.pose = 'walk';

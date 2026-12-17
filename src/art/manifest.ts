@@ -47,7 +47,7 @@ export const ART: ArtDef[] = [
   ...[1, 2, 3, 4, 5].map((n) => thing(`hoard-${n}`, 40, 22, `${['a few scattered', 'a small pile of', 'a pile of', 'a big pile of', 'a huge treasure pile of'][n - 1]} gold coins${n > 3 ? ' with a red gem' : ''}, side view`, `tesouro, tamanho ${n} de 5`)),
   thing('bug-1', 9, 8, 'one tiny orange butterfly, wings open', 'borboleta, quadro 1', 0.5),
   thing('bug-2', 9, 8, 'one tiny orange butterfly, wings closed', 'borboleta, quadro 2', 0.5),
-  thing('book', 26, 18, 'one open magic book seen from the front, cream pages, red cover', 'livro aberto; a capa muda de cor', 0.5),
+  thing('book', 20, 22, 'one open magic book in side view, tilted, red cover facing the viewer, white pages facing left, held up for a reader at the left', 'livro aberto de perfil, com as páginas para a esquerda; a capa muda de cor', 0.5),
   thing('candle', 10, 7, 'one small brass candle holder, no candle', 'castiçal; a vela é desenhada pelo jogo'),
 
   home('tree', 56, 64, 'one round leafy green tree with a short brown trunk', 'árvore'),

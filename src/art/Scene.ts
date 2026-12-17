@@ -19,8 +19,6 @@ type Amount = 'snow' | 'rain' | 'bloom' | 'cloud' | 'wind' | 'fog' | 'rainbow';
 const SKY: Record<Sky, Partial<Record<Amount, number>>> = {
   clear: {}, cloudy: { cloud: 0.5 }, drizzle: { cloud: 0.6, rain: 0.3 }, rain: { cloud: 1, rain: 0.75 }, storm: { cloud: 1, rain: 1 }, wind: { wind: 1 }, fog: { fog: 1, cloud: 0.2 },
 };
-/** Cada período de foco é um livro de capa diferente. */
-const COVERS = [0xffffff, 0xa8ccff, 0xb8f0b0, 0xffd08a, 0xe2b8ff];
 const RAINBOW = [0xb13e53, 0xef7d57, 0xffcd75, 0x38b764, 0x41a6f6, 0x3b5dc9];
 
 /** Quanto há de noite e de crepúsculo em cada hora (0 a 1). */
@@ -194,7 +192,7 @@ export class Scene {
     // Ao partir, encolhe rumo às montanhas, por trás delas.
     const parent = f > 0.35 ? this.horizon : this.world;
     if (root.parent !== parent) parent.addChildAt(root, parent === this.world ? this.world.getChildIndex(this.front) : 0);
-    this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, trickOk: p.trickOk, flush: p.flushT > 0 }, dt);
+    this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0 }, dt);
     const ease = f * f * (3 - 2 * f), x = p.x + (this.w * 0.82 - p.x) * ease, y = p.y + ease * 52;
     root.position.set(Math.round(x), Math.round(-y + (parent === this.horizon ? this.world.y : 0)));
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
@@ -236,23 +234,21 @@ export class Scene {
   /** O livro que flutua e a vela que mostra quanto falta do foco. */
   private book(night: number): void {
     const p = this.pet, g = this.reading.clear(), here = p.act === 'read' && p.step === 1;
-    const x = p.readX + p.reach + 12, bob = this.calm ? 0 : Math.sin(this.t * 1.3) * 1.5, y = Math.round(here ? 22 + bob : 10), cx = x + 27;
-    const book = this.show('book', 'thing/book', p.focus ? { x, y } : null, 1, '', this.front);
+    // Flutua à altura do focinho, inclinado para ele.
+    const x = p.readX + p.reach + 12, bob = this.calm ? 0 : Math.sin(this.t * 1.3) * 1.5, high = Math.round(p.build.mouth * 0.6), y = Math.round(here ? high + bob : 12), cx = x + 27;
+    const book = this.show('book', 'thing/book', p.focus ? { x, y } : null, 1, `cover:${p.focus?.book ?? 0}`, this.front);
     this.show('candle', 'thing/candle', p.focus ? { x: cx, y: -1 } : null);
     if (!p.focus || !book) return;
-    book.tint = COVERS[p.focus.book % COVERS.length];
     const left = 1 - p.focusPart, wax = 2 + Math.round(17 * left), f = Math.floor(this.t * (this.calm ? 2 : 6)) % 2;
     for (const [r, a] of [[26, 0.04], [18, 0.06], [10, 0.1]]) g.circle(cx, -7 - wax, r).fill({ color: 0xffcd75, alpha: a * (0.5 + night * 0.5) });
     g.rect(cx - 2, -4 - wax, 4, wax).fill(0xf4f4f4).rect(cx + 1, -4 - wax, 1, wax).fill(0x94b0c2);
     g.rect(cx, -6 - wax, 1, 2).fill(0x1a1c2c).rect(cx - 1, -9 - wax, 2, 3).fill(0xef7d57).rect(cx - (f ? 1 : 0), -11 - wax, 1, 3).fill(0xffcd75);
-    // As páginas lidas passam da direita para a esquerda.
-    const done = Math.round((1 - left) * 4);
-    for (let i = 0; i < 4; i++) g.rect(i < done ? x - 11 - i : x + 10 + (i - done), -y - 6, 1, 11).fill(i % 2 ? 0x94b0c2 : 0xf4f4f4);
     // Uma página vira sozinha de tempos em tempos.
     const turn = (this.t % 9.6) / 0.8;
     if (!here || turn >= 1) return;
-    const px = Math.cos(turn * Math.PI) * 10, lift = Math.sin(turn * Math.PI) * 5;
-    g.poly([x, -y - 5, x + px, -y - 7 - lift, x + px, -y + 4 - lift, x, -y + 6]).fill(0xffffff).stroke({ width: 1, color: 0x94b0c2 });
+    // De perfil, a folha é um traço que sai da lombada e varre o lado dele, de longe para perto.
+    const a = -1.2 + turn * 1.5, bx = x - 1, by = -y + 4, tx = bx - Math.cos(a) * 6, ty = by + Math.sin(a) * 11 - 3;
+    g.moveTo(bx, by).quadraticCurveTo((bx + tx) / 2 - 2, (by + ty) / 2 - 3, tx, ty).stroke({ width: 2, color: 0xf4f4f4 });
   }
 
   /** Neve, chuva, raios, vento, neblina e arco-íris. O clarão fica só em volta do raio e nunca pisca. */

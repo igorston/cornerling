@@ -12,7 +12,7 @@ export interface Prefs {
   /** Dicas já vistas. */
   seen: string[];
 }
-export const SCREENS = ['together', 'shop', 'album', 'settings'] as const;
+export const SCREENS = ['focus', 'shop', 'album', 'settings'] as const;
 export type Screen = (typeof SCREENS)[number];
 export const PAUSES = [0, 30, 50, 90];
 
@@ -37,7 +37,7 @@ export const ui = $state({
   /** Lista suspensa aberta, e a tela escolhida nela. */
   menu: false,
   screen: null as Screen | null,
-  last: 'together' as Screen,
+  last: 'focus' as Screen,
   /** Dica mostrada agora, uma única vez cada. */
   tip: '',
   say: '',
@@ -56,7 +56,6 @@ export interface Actions {
   egg(): void;
   /** Começa um período de foco; 0 encerra. */
   focus(min: number): void;
-  train(id: string): ReturnType<Pet['train']>;
   treat(id: string): ReturnType<Pet['giveTreat']>;
   /** Põe outra espécie na janelinha. */
   swap(species: string): void;

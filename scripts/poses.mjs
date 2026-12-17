@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
-const POSES = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver', 'spin', 'paw', 'roll', 'flip'];
+const POSES = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver'];
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' });
 const p = await b.newPage({ viewport: { width: 900, height: 620 } });
 await p.goto(`${pathToFileURL(resolve('Cornerling.html')).href}?debug=1`);

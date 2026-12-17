@@ -88,12 +88,18 @@ function bug(open: boolean): Px {
   else p.blob(3, 3, 1.4, 2.6, ['red', 'orange', 'yellow']).blob(5, 3, 1.4, 2.6, ['red', 'orange', 'yellow']);
   return p.rect(4, 1, 1, 6, 'ink');
 }
+/** Livro aberto visto de lado: a capa para quem olha a tela, as páginas para o leitor, à esquerda. */
 function book(): Px {
-  const p = new Px(26, 18);
-  p.poly([[1, 3], [12.5, 5], [24, 3], [24, 15], [12.5, 17], [1, 15]], 'red').outline();
-  p.poly([[3, 2], [12, 4], [12, 14.5], [3, 12.5]], 'yellow').poly([[13, 4], [22.5, 2], [22.5, 12.5], [13, 14.5]], 'white');
-  for (let i = 0; i < 4; i++) p.line(4, 5 + i * 2, 10, 6 + i * 2, 'orange').line(15, 6 + i * 2, 21, 5 + i * 2, 'silver');
-  return p.rect(12, 4, 1, 12, 'orange');
+  const p = new Px(20, 22);
+  // A outra metade, do lado de lá, aparece por trás.
+  p.poly([[2, 15], [7, 1], [10, 2], [5, 17]], 'plum').poly([[3, 14], [7.5, 2], [9.5, 3], [5, 15.5]], 'silver');
+  // O miolo e a capa de cá.
+  p.poly([[5, 18], [10, 3], [12.5, 4], [7.5, 19.5]], 'white');
+  p.poly([[7, 19.5], [12, 3.5], [18.5, 6], [13.5, 21]], 'red').outline();
+  p.line(13, 4, 18, 6, 'orange').line(17.5, 7, 13.5, 19, 'plum').line(6.5, 17, 11, 4, 'silver');
+  // Um símbolo na capa.
+  for (const [x, y] of [[13, 9], [12, 11], [14, 11], [13, 13], [11, 13], [12, 15]]) p.set(x, y, 'yellow');
+  return p;
 }
 function home(id: string): Px {
   switch (id) {

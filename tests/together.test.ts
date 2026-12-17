@@ -153,40 +153,6 @@ describe('colo e chamado', () => {
   });
 });
 
-describe('truques', () => {
-  it('erra, tenta de novo e aprende em três treinos', () => {
-    const p = make(60), tries: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      p.streak = 0;
-      expect(p.train('roll')).toBe('ok');
-      let n = 0, before = -1;
-      until(p, () => { if (p.act === 'trick' && p.step === 1 && before !== 1) n++; before = p.act === 'trick' ? p.step : before; return p.act !== 'trick' && n > 0; }, 30);
-      tries.push(n);
-      run(p, 1);
-    }
-    expect(tries).toEqual([2, 2, 1]);
-    expect(p.knows('roll')).toBe(true);
-    expect(p.events).toContain('learned');
-  });
-  it('cansa na quinta vez seguida, e filhote não dá cambalhota', () => {
-    const p = make(60), got: string[] = [];
-    for (let i = 0; i < 5; i++) { got.push(p.train('spin')); until(p, () => p.act !== 'trick' && p.casual, 30); }
-    expect(got).toEqual(['ok', 'ok', 'ok', 'ok', 'bored']);
-    expect(p.train('flip')).toBe('young');
-  });
-  it('o filhote herda um truque que o pai sabe', () => {
-    const p = make();
-    p.tricks = { paw: 3, spin: 1 };
-    p.life.bornAt = T0 - 16 * DAY;
-    p.away(1);
-    p.away(4 * 3600);
-    expect(p.egg!.trick).toBe('paw');
-    p.touchEgg();
-    until(p, () => p.life.gen === 2, 90);
-    expect(p.tricks).toEqual({ paw: 3 });
-  });
-});
-
 describe('petiscos e tesouro', () => {
   it('cada um tem a sua reação, e insistir irrita', () => {
     const give = (id: string) => { const p = make(60); p.coins = 50; expect(p.giveTreat(id)).toBe('ok'); return p; };
@@ -282,7 +248,7 @@ describe('outras espécies', () => {
     id: 'blob', name: 'Bolota', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
     build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
     variants: { azul: { name: 'Azul', breath: 'frost', swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
-    first: { element: 'azul', temper: 'zen' }, sizes: [1], tricks: [],
+    first: { element: 'azul', temper: 'zen' }, sizes: [1],
   };
   it('vive um dia, cresce e deixa filhote sem nada de dragão', () => {
     const p = make(60, 4, blob), seen = new Set<string>();

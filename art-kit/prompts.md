@@ -148,7 +148,7 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/hoard-5.png` | tesouro, tamanho 5 de 5 | 40x22 | 0.5, 1 | transparente | a huge treasure pile of gold coins with a red gem, side view |
 | `assets/thing/bug-1.png` | borboleta, quadro 1 | 9x8 | 0.5, 0.5 | transparente | one tiny orange butterfly, wings open |
 | `assets/thing/bug-2.png` | borboleta, quadro 2 | 9x8 | 0.5, 0.5 | transparente | one tiny orange butterfly, wings closed |
-| `assets/thing/book.png` | livro aberto; a capa muda de cor | 26x18 | 0.5, 0.5 | transparente | one open magic book seen from the front, cream pages, red cover |
+| `assets/thing/book.png` | livro aberto de perfil, com as páginas para a esquerda; a capa muda de cor | 20x22 | 0.5, 0.5 | transparente | one open magic book in side view, tilted, red cover facing the viewer, white pages facing left, held up for a reader at the left |
 | `assets/thing/candle.png` | castiçal; a vela é desenhada pelo jogo | 10x7 | 0.5, 1 | transparente | one small brass candle holder, no candle |
 
 ## Efeitos

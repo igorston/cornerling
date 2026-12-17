@@ -32,8 +32,10 @@ export async function loadArt(): Promise<void> {
   await Promise.all(ART.map(async (a) => { canvases.set(a.id, await paint(a)); }));
 }
 
+/** Cores da capa do livro, para cada período de foco ter o seu. */
+const COVERS: Partial<Record<Color, Color>>[] = [{}, { red: 'blue', plum: 'navy', orange: 'sky' }, { red: 'green', plum: 'teal', orange: 'lime' }, { red: 'plum', plum: 'ink', orange: 'red' }, { red: 'slate', plum: 'dusk', orange: 'silver' }];
 /** As trocas de cor de uma variação, escrita como `especie:variacao`. */
-const swapOf = (key: string) => { const [sp, v] = key.split(':'); return SPECIES.find((s) => s.id === sp)?.variants[v]?.swap ?? {}; };
+const swapOf = (key: string) => { const [sp, v] = key.split(':'); if (sp === 'cover') return COVERS[Number(v) % COVERS.length]; return SPECIES.find((s) => s.id === sp)?.variants[v]?.swap ?? {}; };
 /** Troca as cores da paleta pelas da variação. */
 function recolor(from: HTMLCanvasElement, el: string): HTMLCanvasElement {
   const swap = new Map<number, number>(Object.entries(swapOf(el)).map(([a, b]) => [PAL[a as Color], PAL[b as Color]]));

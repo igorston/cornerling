@@ -46,8 +46,6 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Vai para o seu colo.** Arraste para pegar, ou clique no chão para chamar.
 
-**Aprende truques** errando e tentando de novo. O filhote já nasce sabendo um.
-
 **Junta moedas,** porque dragão é ganancioso, e dorme em cima do tesouro. Na Lojinha, elas compram petiscos com reações engraçadas, enfeites e coisas para a casa. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
 
 <img src="docs/img/casa.png" width="630" alt="A casa do dragão com árvore, pedra, tapete e um monte de moedas.">
