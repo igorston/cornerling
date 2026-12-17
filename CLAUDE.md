@@ -19,7 +19,7 @@
 - **Mexeu em `balance.ts`?** Rode `npm run balance`. Com 2 cuidados por dia, ele deve passar 60% do tempo bem e menos de 10% carente.
 - **Nada importante acontece escondido:** o ovo só abre, e o adulto só parte, com um clique do usuário.
 - **Nada de chão acontece no ar:** `begin()` pousa antes, venha o pedido de onde vier.
-- **A boca encosta no que ele come:** a cena diz onde (`View.bite`), e a montagem move a cabeça até lá. Não use alturas fixas.
+- **Comer e beber:** ele pega a comida e a leva à boca com as patas (`Scene.food`); só para beber a cabeça desce até o pote (`View.bite`). Nunca puxe a cabeça para trás, sobre o corpo.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
 - **Moeda no chão vem antes de qualquer pedido.**
 - **`src/core/` não importa Pixi nem toca no navegador**; `src/data/` só importa tipos.

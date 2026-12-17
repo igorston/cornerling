@@ -16,7 +16,7 @@ export function sleep(p: Pet, dt: number): void {
   if (rested || p.must.length || p.patience.fury) p.leave();
 }
 export function drink(p: Pet, dt: number): void {
-  if (p.step === 0) return p.settle(p.bowlX - p.reach - 2, 1, dt, BAL.speed.walk * 1.5);
+  if (p.step === 0) return p.settle(p.bowlX - p.reach - 11, 1, dt, BAL.speed.walk * 1.5);
   if (p.iced) {
     // Quebra o gelo com a pata antes de beber.
     p.pose = 'dig';
@@ -78,7 +78,7 @@ function chew(p: Pet, love: number, dt: number): void {
   // Sem fogo na chuva, come sem assar, e de cara feia.
   if (p.doused && !p.meat?.prep && p.t < 0.1) p.react = { kind: 'angry', t: 1.5 };
   const frozen = p.meat?.prep === 'freeze';
-  p.every(frozen ? 0.2 : 0.35, dt, () => p.emit(frozen ? 'chip' : 'crumb', p.x + p.facing * p.reach, 5));
+  p.every(frozen ? 0.2 : 0.35, dt, () => p.emit(frozen ? 'chip' : 'crumb', p.x + p.facing * (p.reach + 4), p.build.mouth * p.life.size - 5));
   if (p.t > 2.8) { p.meat = null; p.reward('food', love, 'lick'); }
 }
 export function coins(p: Pet, dt: number): void {

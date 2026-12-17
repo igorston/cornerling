@@ -178,7 +178,7 @@ export class Rig {
     for (const p of back ? BEHIND.map(([q]) => q) : PARTS) this.root.addChild(this.spots[p]);
     if (back) for (const [p, , mirror] of BEHIND) this.spots[p].scale.x = mirror ? -1 : 1;
   }
-  /** Encosta a boca no alvo: mede onde ela está e move a cabeça pela diferença. */
+  /** Encosta a boca na água: mede onde ela está e move a cabeça pela diferença. */
   private reachDown(): void {
     if (this.dip < 0.02 || !this.bite) return;
     const m = this.mouth(), s = this.root.scale, dx = (this.bite.x - m.x) / s.x, dy = (this.bite.y - m.y) / s.y, cap = (v: number) => Math.max(-16, Math.min(16, v)) * this.dip;
@@ -265,13 +265,16 @@ export class Rig {
       case 'shake': { const s = sin(t * 34); face = 'closed'; w = { body: [s * 0.8, 0, s * 0.05], head: [s * -1.6, 1, s * 0.16], wing: [0, 0, 0.25 + s * 0.22], tail: [0, 0, s * 0.3], armF: [0, 0, 0.3], armB: [0, 0, 0.3] }; break; }
       case 'spit': face = 'open'; w = { body: [2, 0, 0.18], head: [5, 5 + sin(t * 30) * 0.4 * k, 0.42], wing: [0, -1, 0.4], tail: [0, 0, -0.2], armF: [-1, 1, 0.5], armB: [-1, 1, 0.5] }; break;
       case 'eat': {
-        const bite = sin(t * 11) > 0;
+        // Abaixa-se um pouco para pegar, senta e come com as patas, sem se curvar sobre si.
+        const s = Math.min(1, pt / 0.45), low = sin(s * Math.PI), bite = s === 1 && sin(t * 9) > 0;
         face = bite ? 'open' : 'closed';
-        w = { ...w, head: [4, 9 + (bite ? -1 : 0), 0.22], body: [1, 0, 0.14] };
+        drop = 3 * s;
+        w = { ...sitting(), body: [low * 2 - 2 * s, 0, low * 0.16 - 0.1 * s], head: [low * 5 - s, low * 5 + (bite ? -0.6 : 0.6), low * 0.16 + 0.05], armF: [4 + low * 2, -1 + low * 5, -1.15 * s], armB: [6 + low * 2, -1 + low * 5, -1.15 * s] };
         break;
       }
       case 'lick': face = t % 0.7 < 0.4 ? 'tongue' : 'happy'; w.head = [1, breath, -0.06]; w.tail = wag(5, 0.15); break;
-      case 'drink': face = 'closed'; w = { ...w, head: [6, 10 + sin(t * 6) * k, 0.28], body: [1, 0, 0.16] }; break;
+      // Agacha a frente do corpo, e o pescoço vai adiante.
+      case 'drink': { const s = Math.min(1, pt / 0.4); face = 'closed'; w = { body: [s, s, 0.28 * s], head: [8 * s, 9 * s + sin(t * 6) * 0.6 * k, 0.16 * s], armF: [2 * s, 9 * s, 0.25 * s], armB: [3 * s, 9 * s, 0.1 * s], tail: [0, -2 * s, 0.35 * s], legF: [-2 * s, 0], legB: [-2 * s, 0] }; break; }
       case 'hop':
         face = 'happy';
         drop = -abs(sin(t * 6)) * 5 * k;

@@ -233,8 +233,8 @@ export class Scene {
     this.show('mouse', Math.floor(this.t * 9) % 2 ? 'thing/mouse-1' : 'thing/mouse-2', m, m && m.vx < 0 ? -1 : 1);
     const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6 });
     if (ball && p.ball) ball.rotation += (p.ball.vx * dt) / 6;
-    this.show('meat', { '': 'thing/meat-raw', roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs' }[p.meat?.prep ?? ''], p.meat);
-    this.show('treat', `treat/${p.treat || 'chili'}`, p.act === 'treat' && p.step === 0 && p.t < 1.5 ? { x: p.x + p.facing * (p.reach + 2), y: 3 } : null);
+    const treat = p.act === 'treat' && p.step === 0;
+    this.food(treat ? `treat/${p.treat || 'chili'}` : { '': 'thing/meat-raw', roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0 } : p.meat, treat ? 1.8 : 2.8);
     for (let i = 0; i < 8; i++) this.show(`coin${i}`, 'thing/coin', p.drops[i] ?? null);
     for (let i = 0; i < 2; i++) {
       const t = this.t * 0.4 + i * 3, on = this.bloom > 0.5 && !this.calm;
@@ -243,13 +243,20 @@ export class Scene {
     this.show('bug', Math.floor(this.t * (this.calm ? 3 : 8)) % 2 ? 'thing/bug-1' : 'thing/bug-2', p.bug, 1, '', this.front);
   }
 
-  /** Onde a boca precisa chegar: na carne, no petisco ou na água. */
+  /** Onde a boca precisa chegar para beber. */
   private bite(): { x: number; y: number } | null {
-    const p = this.pet, f = p.facing;
-    if (p.pose === 'drink') return { x: p.bowlX - f * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) };
-    if (p.pose !== 'eat') return null;
-    const chew = Math.sin(this.t * 11) > 0 ? 1.5 : 0;
-    return p.meat ? { x: p.meat.x - f * 6, y: -6 - chew } : p.act === 'treat' ? { x: p.x + f * (p.reach + 1), y: -8 - chew } : { x: p.x + f * p.reach, y: -5 - chew };
+    const p = this.pet;
+    return p.pose === 'drink' ? { x: p.bowlX - p.facing * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) } : null;
+  }
+  /** A comida sobe do chão até as patas, à frente da boca, e some aos bocados. */
+  private food(id: string, from: Pick<Body, 'x' | 'y'> | null, long: number): void {
+    const p = this.pet, held = p.pose === 'eat' && !!from;
+    if (!held) { const s = this.show('food', id, from); s?.scale.set(1); return; }
+    const a = artDef(id), m = this.rig.mouth(), q = Math.min(1, p.t / 0.45), up = q * q * (3 - 2 * q);
+    const k = 1 - 0.14 * Math.floor(4 * Math.max(0, Math.min(0.99, (p.t - 0.45) / (long - 0.45))));
+    const x = m.x + p.facing * a.w * 0.3 * k, y = -m.y - a.h * 0.62 * k;
+    const s = this.show('food', id, { x: from.x + (x - from.x) * up, y: from.y + (y - from.y) * up });
+    s?.scale.set(p.facing * k, k);
   }
 
   private pets(dt: number): void {

@@ -492,7 +492,7 @@ test('sopro: sai da boca desenhada, em toda idade, lado e pose', async ({ page }
   expect(errors).toEqual([]);
 });
 
-test('comer e beber: a boca encosta no que está à frente, em toda idade e lado', async ({ page }) => {
+test('comer e beber: a boca encosta no que ele come, sem se dobrar, em toda idade e lado', async ({ page }) => {
   const { errors } = await boot(page);
   const far = await page.evaluate(() => {
     const w = window as any, p = w.__pet, s = w.__scene, out: string[] = [], act: [string, () => void, number[]][] = [
@@ -512,13 +512,17 @@ test('comer e beber: a boca encosta no que está à frente, em toda idade e lado
       let worst = 0, n = 0, held = 0;
       for (let i = 0; i < 20 * 25; i++) {
         p.update(0.05); s.update(0.05);
-        const b = s.bite();
-        held = b ? held + 1 : 0;
+        const b = s.bite(), food = s.sprites.get('food'), eating = p.pose === 'eat' && food?.visible;
+        held = b || eating ? held + 1 : 0;
         // Meio segundo para a cabeça descer.
         if (held < 12) continue;
         const m = s.rig.mouth();
         n++;
-        worst = Math.max(worst, Math.hypot(m.x - b.x, m.y - b.y));
+        // Distância da boca à água, ou à borda da comida que ele segura.
+        const r = eating && food.getBounds(), q = r && s.world.toLocal({ x: r.x, y: r.y }), out1 = (v: number, a: number, l: number) => Math.max(a - v, 0, v - a - l);
+        worst = Math.max(worst, b ? Math.hypot(m.x - b.x, m.y - b.y) : Math.hypot(out1(m.x, q.x, r.width), out1(m.y, q.y, r.height)));
+        // A cabeça fica sempre à frente do corpo.
+        if (s.rig.spots.head.x < s.rig.spots.body.x + 1) out.push(`${stage} ${size} ${name}: dobrado sobre si`);
       }
       if (!n || worst > 2) out.push(`${stage} ${size} ${name} ${side}: ${worst.toFixed(1)} px em ${n} quadros`);
     }
