@@ -1,0 +1,350 @@
+import { describe, expect, it } from 'vitest';
+import { Pet, type Act } from '../src/core/pet';
+import { REQS } from '../src/core/requests';
+import { Save, type Store } from '../src/core/save';
+import { BAL, DAY } from '../src/data/balance';
+import { carnival, easter, season } from '../src/data/calendar';
+import { ELEMENT_IDS } from '../src/data/traits';
+
+const T0 = new Date(2026, 11, 17, 10).getTime(), H = 3_600_000;
+const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const make = (v = 70, seed = 1, w = 210) => {
+  const p = new Pet(w, rng(seed), T0);
+  p.needs = { food: v, water: v, energy: v, fun: v };
+  p.pauseEvery = 0;
+  return p;
+};
+/** Roda e confere, a cada passo, que nada salta de lugar. */
+const run = (p: Pet, s: number, dt = 0.05) => {
+  for (let t = 0; t < s; t += dt) {
+    const { x, y, ball } = p, bx = ball?.x, gen = p.life.gen;
+    p.update(dt);
+    p.fx.length = 0;
+    if (p.life.gen === gen && (Math.abs(p.x - x) > BAL.speed.pounce * dt + 0.5 || Math.abs(p.y - y) > 2)) throw new Error(`salto em ${p.act}: ${x},${y} -> ${p.x},${p.y}`);
+    if (ball && (!p.ball || Math.abs(p.ball.x - bx!) > 8)) throw new Error(`bolinha saltou em ${p.act}`);
+  }
+};
+const until = (p: Pet, ok: () => boolean, max = 120) => { let t = 0; for (; !ok() && t < max; t += 0.05) run(p, 0.05); return t; };
+
+describe('pedidos', () => {
+  it('20 cliques seguidos: come uma vez e sopra na barra', () => {
+    const p = make(30);
+    let meals = 0, scorched = 0, food = p.needs.food;
+    for (let i = 0; i < 60; i++) {
+      if (i < 20) p.ask('feed');
+      run(p, 0.5);
+      if (p.needs.food > food + 20) meals++;
+      food = p.needs.food;
+      scorched += p.events.splice(0).filter((e) => e === 'scorch').length;
+    }
+    expect([meals, scorched]).toEqual([1, 1]);
+  });
+  it('barra estragada recusa e se recupera por botão', () => {
+    const p = make();
+    p.patience.scorch(rng());
+    expect(p.ask('feed')).toBe('broken');
+    run(p, 18);
+    const back = REQS.filter((r) => p.patience.broken[r] === 0).length;
+    expect(back).toBeGreaterThan(0);
+    expect(back).toBeLessThan(REQS.length);
+    run(p, 8);
+    expect(p.events).toContain('healed');
+    expect(p.ask('feed')).not.toBe('broken');
+  });
+  it('não sopra na barra de novo logo em seguida', () => {
+    const p = make();
+    p.patience.scorch(rng());
+    run(p, 26);
+    for (let i = 0; i < 30; i++) { p.ask('feed'); run(p, 0.5); }
+    expect(p.patience.fury || p.patience.isBroken).toBe(false);
+  });
+  it('pedido diferente espera a vez e é atendido', () => {
+    const p = make(55);
+    expect(p.ask('feed')).toBe('ok');
+    run(p, 1);
+    expect(p.ask('water')).toBe('queued');
+    until(p, () => p.act === 'drink');
+    expect(p.needs.food).toBeGreaterThan(85);
+    until(p, () => p.act !== 'drink');
+    expect(p.needs.water).toBeGreaterThan(90);
+  });
+  it('satisfeito: aceita uma vez sem ganho, depois recusa até soprar', () => {
+    const p = make(95);
+    expect(p.ask('feed')).toBe('ok');
+    until(p, () => p.act === 'lick');
+    expect(p.needs.food).toBeLessThanOrEqual(95);
+    run(p, 1);
+    expect(p.ask('feed')).toBe('refused');
+    expect(p.act).toBe('refuse');
+    for (let i = 0; i < 12 && p.act !== 'scorch'; i++) { run(p, 0.6); p.ask('feed'); }
+    until(p, () => p.act === 'scorch', 10);
+    expect(p.act).toBe('scorch');
+  });
+  it('duplo clique não irrita; carinho demais, sim, e não enche os medidores', () => {
+    const p = make();
+    p.ask('feed');
+    run(p, 0.1);
+    expect(p.ask('feed')).toBe('ignored');
+    expect(p.patience.stress).toBe(0);
+    const q = make(40);
+    q.love = 30;
+    let worst = 0;
+    for (let i = 0; i < 20; i++) { q.ask('pet'); run(q, 0.5); worst = Math.max(worst, q.patience.stress); }
+    expect(q.love).toBeLessThan(55);
+    expect(q.needs.fun).toBeLessThan(60);
+    expect(worst).toBeGreaterThan(BAL.stress.angry);
+  });
+  it('moeda no chão vem antes do pedido', () => {
+    const p = make(60);
+    p.drops = [{ x: 150, y: 0, vx: 0, vy: 0 }, { x: 30, y: 0, vx: 0, vy: 0 }];
+    expect(p.ask('feed')).toBe('queued');
+    expect(p.act).toBe('coins');
+    until(p, () => p.act === 'meat');
+    expect([p.coins, p.drops.length]).toEqual([2, 0]);
+  });
+  it('qualquer pedido, em qualquer momento, sem saltos', () => {
+    for (let s = 1; s < 25; s++) {
+      const p = make(45 + s, s, [130, 210, 420][s % 3]), r = rng(s * 77);
+      for (let i = 0; i < 60; i++) { p.ask(REQS[Math.floor(r() * 5)]); if (r() < 0.1) p.toggleQuiet(); run(p, r() * 6); }
+    }
+  });
+  it('atende mesmo dormindo, deitado ou planando, com transição', () => {
+    const p = make(50);
+    p.begin('glide');
+    run(p, 1.2);
+    p.ask('feed');
+    expect(p.act).toBe('land');
+    expect(p.y).toBeGreaterThan(2);
+    until(p, () => p.act === 'meat', 5);
+    expect(p.act).toBe('meat');
+    const q = make(50);
+    q.begin('sleep');
+    until(q, () => q.asleep);
+    q.ask('water');
+    expect(q.act).toBe('stretch');
+    until(q, () => q.act === 'drink', 5);
+    expect(q.act).toBe('drink');
+    const z = make(50);
+    z.toggleQuiet();
+    run(z, 20);
+    z.ask('play');
+    expect([z.act, z.quiet]).toEqual(['stretch', false]);
+  });
+});
+
+describe('autonomia', () => {
+  it('segue a ordem: sono, sede, fome, tédio', () => {
+    const p = make(5), seen: Act[] = [];
+    p.sinceCare = 9999;
+    for (const k of ['energy', 'water', 'food', 'fun'] as const) { seen.push(p.decide()); p.needs[k] = 90; }
+    expect(seen).toEqual(['sleep', 'drink', 'hunt', 'coins']);
+  });
+  it('moedas só com tédio E sem atenção', () => {
+    const p = make(90);
+    p.sinceCare = 9999;
+    for (let i = 0; i < 200; i++) expect(p.decide()).not.toBe('coins');
+    p.needs.fun = 10;
+    p.sinceCare = BAL.ignoredAfter - 1;
+    expect(p.decide()).toBe('ball');
+    p.sinceCare = BAL.ignoredAfter;
+    expect(p.decide()).toBe('coins');
+  });
+  it('caça até comer, em qualquer largura', () => {
+    for (const w of [120, 210, 400]) for (let s = 1; s < 30; s++) {
+      const p = make(60, s, w);
+      p.needs.food = 20;
+      p.begin('hunt');
+      expect(until(p, () => p.needs.food > 45)).toBeLessThan(60);
+      expect(p.mouse).toBeNull();
+    }
+  });
+  it('só normal e fogo assam e acendem a fogueira; cada elemento muda o ambiente', () => {
+    for (const el of ELEMENT_IDS) {
+      const fiery = el === 'normal' || el === 'fire', p = make(60), q = make(80), b = make(80);
+      p.life.element = q.life.element = b.life.element = el;
+      let cooked = false, lit = false;
+      p.ask('feed');
+      until(p, () => { cooked ||= !!p.meat?.cooked; return p.act === 'lick'; });
+      q.hour = 21;
+      until(q, () => (lit ||= q.fire > 0), 400);
+      expect([el, cooked, lit]).toEqual([el, fiery, fiery]);
+      b.begin('breathe');
+      run(b, 4);
+      expect(b.weather?.kind).toBe({ normal: undefined, fire: undefined, ice: 'snow', earth: 'bloom', thunder: 'rain' }[el]);
+    }
+  });
+  it('modo quieto para tudo', () => {
+    const p = make(60);
+    p.toggleQuiet();
+    run(p, 20);
+    const { x } = p;
+    run(p, 300);
+    expect([p.x, p.pose, p.needs.food]).toEqual([x, 'lie', 60]);
+  });
+  it('um dia inteiro sozinho: se mantém, varia e demonstra', () => {
+    const p = make(60, 7), acts = new Set<string>(), poses = new Set<string>();
+    for (let i = 0; i < 24 * 3600 * 5; i++) {
+      p.hour = (10 + i / 5 / 3600) % 24;
+      p.update(0.2);
+      p.fx.length = 0;
+      acts.add(p.act);
+      poses.add(p.pose);
+      for (const v of Object.values(p.needs)) if (!(v > 0 && v <= 100)) throw new Error(`necessidade ${v}`);
+    }
+    for (const a of ['sleep', 'drink', 'hunt', 'coins', 'ball', 'campfire', 'cozy', 'glide', 'express']) expect(acts).toContain(a);
+    for (const a of ['belly', 'pant', 'beg', 'yawn']) expect(poses).toContain(a);
+    // Com companhia, o tédio aparece no lugar da carência.
+    const q = make(70);
+    q.needs.fun = 48;
+    q.begin('express');
+    run(q, 1);
+    expect([q.mood, q.pose]).toEqual(['bored', 'bored']);
+  });
+  it('pausa saudável no intervalo pedido', () => {
+    const p = make(80);
+    p.pauseEvery = 1;
+    until(p, () => p.events.includes('pause'), 200);
+    expect(p.act).toBe('drink');
+  });
+});
+
+describe('tempo e vida', () => {
+  it('cresce pelo relógio com a janela fechada, sem pular geração', () => {
+    const p = make();
+    p.sync(T0 + 3 * DAY, 10);
+    expect([p.life.stage, p.egg]).toEqual(['teen', null]);
+    p.sync(T0 + 400 * DAY, 10);
+    expect([p.life.stage, p.eggReady]).toEqual(['adult', true]);
+    run(p, 60);
+    expect(p.life.gen).toBe(1);
+    expect(p.egg).not.toBeNull();
+  });
+  it('vida completa até a terceira geração', () => {
+    const p = make();
+    p.life.name = 'Brasa';
+    p.items = ['hat'];
+    p.house = ['santa'];
+    p.worn = { hat: 'hat' };
+    p.coins = 99;
+    for (let g = 1; g < 3; g++) {
+      for (const [d, stage] of [[2.1, 'teen'], [7.1, 'adult']] as const) {
+        p.now = p.life.bornAt + d * DAY;
+        until(p, () => p.life.stage === stage, 90);
+        expect(p.life.stage).toBe(stage);
+      }
+      p.now = p.life.bornAt + 15.1 * DAY;
+      until(p, () => !!p.egg, 90);
+      expect(p.eggReady).toBe(false);
+      expect([p.touchEgg(), p.touchEgg()]).toEqual(['warmed', 'waiting']);
+      p.now += 3 * H;
+      run(p, 1);
+      expect(p.events).toContain('ready');
+      expect(p.touchEgg()).toBe('hatching');
+      until(p, () => p.life.gen === g + 1, 90);
+      expect(p.life).toMatchObject({ gen: g + 1, stage: 'baby' });
+      expect(p.egg).toBeNull();
+    }
+    expect(p.album.map((a) => a.gen)).toEqual([2, 1]);
+    expect(p.album[1].name).toBe('Brasa');
+    expect([p.items, p.house, p.coins, p.worn]).toEqual([[], ['santa'], BAL.giftCoins, {}]);
+    expect(p.cards.length).toBeGreaterThan(0);
+  });
+  it('ausências: nunca em apuros, e dá para perceber', () => {
+    for (const h of [0.08, 1, 14, 60, 720]) for (const v of [5, 60, 100]) {
+      const p = make(v);
+      p.sync(T0 + h * H, 9);
+      for (const k of ['food', 'water', 'fun'] as const) expect(p.needs[k]).toBeGreaterThanOrEqual(Math.min(v, BAL.awayFloor));
+      if (h >= 1) expect(p.act).toBe('greet');
+      if (h >= 14) expect([p.needs.energy, p.coins > 0, p.ashes]).toEqual([95, true, true]);
+      run(p, 30);
+    }
+    const n = make();
+    n.sync(T0 + 14 * H, 0);
+    expect(n.asleep).toBe(true);
+  });
+  it('relógio voltando não rejuvenesce nem trava', () => {
+    const p = make();
+    p.sync(T0 + 3 * DAY, 10);
+    const { now } = p;
+    p.sync(T0, 10);
+    expect([p.now, p.life.stage]).toEqual([now, 'teen']);
+    p.sync(T0 + 30_000, 10);
+    expect(p.now).toBe(now + 30_000);
+  });
+});
+
+describe('lojinha', () => {
+  it('compra só com moedas, e só uma vez', () => {
+    const p = make();
+    expect(p.buy('hat')).toBe(false);
+    p.coins = 40;
+    expect([p.buy('hat'), p.buy('hat'), p.buy('santa'), p.coins]).toEqual([true, false, true, 5]);
+    expect([p.items, p.house, p.worn]).toEqual([['hat'], ['santa'], { hat: 'santa' }]);
+    p.wear('santa');
+    expect(p.worn).toEqual({});
+  });
+});
+
+describe('salvamento', () => {
+  const mem = (): Store => {
+    const m = new Map<string, string>();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
+  };
+  const coins = (s: Store) => (new Save(s).read()?.pet as { coins: number } | undefined)?.coins;
+  it('recarrega no meio de cada ação e continua igual', () => {
+    for (const act of ['walk', 'glide', 'sleep', 'drink', 'hunt', 'coins', 'ball', 'campfire', 'scorch', 'greet', 'breathe', 'farewell'] as Act[]) {
+      const p = make(40);
+      if (act === 'farewell') { p.life.bornAt = T0 - 20 * DAY; p.away(1); p.away(1); }
+      p.begin(act);
+      run(p, 1.5);
+      const q = new Pet(210, rng(5), T0);
+      q.load(JSON.parse(JSON.stringify(p.save())));
+      expect(JSON.parse(JSON.stringify(q.save()))).toEqual(JSON.parse(JSON.stringify(p.save())));
+      run(q, 20);
+    }
+  });
+  it('converte o formato antigo sem perder moedas', () => {
+    const s = mem();
+    s.setItem('work-companion', JSON.stringify({ v: 1, needs: { food: 33, water: 44, energy: 55, fun: 66 }, love: 77, coins: 42, bowl: 2, quiet: false }));
+    const p = new Pet(210, rng(), T0);
+    p.load(new Save(s).read()!.pet);
+    expect([p.needs.food, p.love, p.coins, p.life.element, p.life.stage, p.act]).toEqual([33, 77, 42, 'normal', 'baby', 'rest']);
+  });
+  it('usa a outra cópia se uma estragar', () => {
+    const s = mem(), a = new Save(s);
+    for (const c of [1, 2]) a.write({ coins: c }, null);
+    expect(coins(s)).toBe(2);
+    s.setItem('work-companion:a', s.getItem('work-companion:a')!.slice(0, -3));
+    expect(coins(s)).toBe(1);
+    s.setItem('work-companion:b', 'lixo');
+    expect(coins(s)).toBeUndefined();
+  });
+  it('uma aba no comando por vez', () => {
+    const s = mem(), a = new Save(s), b = new Save(s);
+    expect([a.claim(0), b.claim(1000), b.claim(9000), a.claim(9500), a.claim(9500, true)]).toEqual([true, false, true, false, true]);
+    a.release();
+    expect(b.claim(9600)).toBe(true);
+  });
+  it('dados ruins não quebram', () => {
+    const odd = { needs: { food: 'a', water: 999 }, love: NaN, act: 'nada', life: { element: 'x', name: 5 }, drops: [null, 3], album: [null, {}], worn: { hat: 'nope' }, egg: {}, patience: { broken: 3 } };
+    for (const bad of [null, 'x', {}, odd]) {
+      const p = make();
+      p.load(bad);
+      run(p, 5);
+      for (const v of Object.values(p.needs)) expect(v >= 0 && v <= 100).toBe(true);
+    }
+  });
+});
+
+describe('calendário', () => {
+  it('Páscoa e Carnaval de 2026 a 2036', () => {
+    const f = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`, years = Array.from({ length: 11 }, (_, i) => 2026 + i);
+    expect(years.map((y) => f(easter(y)))).toEqual(['5/4', '28/3', '16/4', '1/4', '21/4', '13/4', '28/3', '17/4', '9/4', '25/3', '13/4']);
+    expect(years.slice(0, 4).map((y) => f(carnival(y)))).toEqual(['17/2', '9/2', '29/2', '13/2']);
+    for (const y of years) expect(carnival(y).getDay()).toBe(2);
+  });
+  it('épocas', () => {
+    const s = (m: number, d: number) => season(new Date(2026, m - 1, d, 23, 59));
+    expect([s(2, 17), s(4, 5), s(6, 24), s(10, 12), s(12, 17), s(12, 31), s(1, 1), s(8, 1)]).toEqual(['carnaval', 'pascoa', 'junina', 'criancas', 'natal', 'anonovo', 'anonovo', null]);
+  });
+});

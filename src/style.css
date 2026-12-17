@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: #1a1c2c; color: #f4f4f4; overflow: hidden; }
+body:not(.floating) { display: grid; place-content: center; justify-items: center; gap: 14px; font: 16px/1.5 system-ui, sans-serif; }
+#home { width: min(840px, 92vw); aspect-ratio: 420 / 190; }
+body.away #home { display: none; }
+#hint { margin: 0; padding: 0 16px; text-align: center; color: #94b0c2; }
+#float { padding: 8px 18px; font: inherit; font-weight: 600; color: #f4f4f4; background: #3b5dc9; border: 0; border-radius: 4px; cursor: pointer; }
+#float:focus-visible { outline: 2px solid #ffcd75; outline-offset: 2px; }
+.stage { --fs: 13px; --btn: 32px; position: relative; width: 100%; height: 100%; overflow: hidden; container-type: inline-size; user-select: none; font: var(--fs)/1.2 system-ui, sans-serif; }
+.stage.big { --fs: 17px; --btn: 38px; }
+.stage canvas { display: block; image-rendering: pixelated; }
+.floating .stage { height: 100vh; }
+@media (prefers-reduced-motion: reduce) { .stage * { transition: none !important; } }

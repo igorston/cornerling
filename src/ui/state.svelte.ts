@@ -1,0 +1,43 @@
+import type { Mood } from '../core/mood';
+import type { Needs, Pet } from '../core/pet';
+import type { Req } from '../core/requests';
+import type { Breath } from '../data/traits';
+
+export interface Prefs { pinned: boolean; big: boolean; calm: boolean; keys: boolean; pause: number; }
+export const PAUSES = [0, 30, 50, 90];
+
+/** O que a interface mostra. Atualizado pelo laço, algumas vezes por segundo. */
+export const ui = $state({
+  needs: { food: 0, water: 0, energy: 0, fun: 0 } as Needs,
+  mood: 'calm' as Mood,
+  coins: 0,
+  asleep: false,
+  quiet: false,
+  queue: null as Req | null,
+  serving: null as Req | null,
+  /** 0 = inteiro, 1 = acabou de levar o sopro. */
+  hurt: { feed: 0, water: 0, play: 0, pet: 0, sleep: 0 } as Record<Req, number>,
+  breath: 'flame' as Breath,
+  egg: null as 'warm' | 'cold' | 'ready' | null,
+  named: true,
+  /** Barra à vista. */
+  open: false,
+  panel: null as null | 'menu' | 'shop' | 'album',
+  say: '',
+  /** Muda quando algo que os painéis leem direto do dragão mudou. */
+  rev: 0,
+});
+export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, pause: 50 });
+
+/** O que a interface pode pedir ao jogo. */
+export interface Actions {
+  pet: Pet;
+  ask(req: Req): void;
+  quiet(): void;
+  egg(): void;
+  /** Guarda e redesenha depois de uma mudança feita pelos painéis. */
+  changed(): void;
+  backup(): void;
+  /** Lê uma cópia; devolve o nome do dragão e a função que a aplica, ou nulo se for inválida. */
+  restore(text: string): { name: string; apply: () => void } | null;
+}
