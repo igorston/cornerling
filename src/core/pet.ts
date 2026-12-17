@@ -1,12 +1,13 @@
 import { BAL, DAY } from '../data/balance';
 import { SPECIES } from '../species';
-import type { Breath, Species, Temper, Variant, Weather } from '../species/species';
+import { CLIMATES } from '../species/species';
+import type { Breath, Climate, Meal, Night, Species, Temper, Variant, Weather } from '../species/species';
 import { RUN, type Act } from './acts';
 import { ageDays, eggReadyAt, inherit, pick, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
 import { hoardSize, isTreat, itemById, type Decor, type Worn } from './shop';
-import { isWet, type Sky } from './sky';
+import { climateOf, isWet, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
 
 export type { Act } from './acts';
@@ -15,25 +16,25 @@ export type Needs = Record<Need, number>;
 export type Pose =
   | 'idle' | 'walk' | 'run' | 'sit' | 'look' | 'lie' | 'sleep' | 'eat' | 'drink' | 'glide' | 'smoke' | 'hop'
   | 'breathe' | 'inhale' | 'spit' | 'stretch' | 'lick' | 'refuse' | 'angry' | 'sulk' | 'belly' | 'pant' | 'yawn' | 'beg' | 'bored' | 'bow' | 'proud'
-  | 'gaze' | 'skyward' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver';
+  | 'gaze' | 'gather' | 'summon' | 'hide' | 'fan' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver';
 export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | 'flake' | 'chip';
 /** `vx`/`vy` em pixels por segundo; sem eles, cada efeito usa o próprio jeito de voar. */
 export interface Fx { kind: FxKind; x: number; y: number; vx?: number; vy?: number; }
 export interface Body { x: number; y: number; vx: number; vy: number; }
 /** Fatos que a interface narra para leitores de tela. */
 export type Event =
-  | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | 'fire' | 'weather' | 'pause' | 'coin'
+  | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | Night | 'weather' | 'pause' | 'coin'
   | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'focusOff';
 /** Ele lê ao seu lado. `end` é 0 quando não há hora para acabar. */
 /** Para onde ele sopra agora. A cena sabe onde fica a boca; `to` é o alvo, se houver um. */
-export interface JetState { aim: 'front' | 'ground' | 'bar' | 'sky'; power: number; to: { x: number; y: number } | null; }
+export interface JetState { aim: 'front' | 'ground' | 'bar'; power: number; to: { x: number; y: number } | null; }
 export interface Focus { start: number; end: number; book: number; }
-/** A nuvem que o sopro forma. `want` é o tamanho que ela busca. */
+/** A nuvem que o ritual forma. `want` é o tamanho que ela busca. */
 export interface Cloud { x: number; size: number; want: number; kind: 'snow' | 'rain'; }
 /** Um raio ao longe, que dura `BOLT` segundos. */
 export interface Bolt { x: number; t: number; }
 export const BOLT = 1.1;
-export type Prep = '' | 'roast' | 'freeze' | 'toast';
+export type Prep = '' | Meal;
 export interface Bug { x: number; y: number; t: number; }
 
 export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
@@ -43,8 +44,10 @@ const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', s
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
 const CASUAL = new Set<Act>([
   'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'read', 'come', 'host', 'cheer',
-  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'butterfly', 'rainbow', 'taste', 'wallow', 'shake', 'awe', 'splash', 'sniff',
+  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'butterfly', 'rainbow', 'feel', 'sigh',
 ]);
+/** Ações que podem começar com ele no ar. Qualquer outra pousa antes. */
+const AIR = new Set<Act>(['glide', 'land', 'held']);
 export const BED_X = 28;
 
 /**
@@ -97,7 +100,16 @@ export class Pet {
   /** Segundos de fogueira acesa, e se sobraram cinzas. */
   fire = 0;
   ashes = false;
-  /** Tempo que o sopro trouxe: quanto falta, quanto já passou e de onde partiu. */
+  /** O que está aceso: fogueira, cristal ou cogumelos. */
+  lit: Night = 'fire';
+  /** Marca que o sopro deixa no chão. */
+  mark: { x: number; kind: Breath; t: number } | null = null;
+  /** O clima a que ele está reagindo agora. */
+  feeling: Climate | null = null;
+  /** Há quanto tempo aguenta um clima que detesta. */
+  irked = 0;
+  powerWait: number = BAL.powerAgain / 2;
+  /** Tempo que o poder trouxe: quanto falta, quanto já passou e de onde partiu. */
   weather: { kind: Weather; t: number; age: number; x: number } | null = null;
   jet: JetState | null = null;
   cloud: Cloud | null = null;
@@ -184,6 +196,9 @@ export class Pet {
   get breath(): Breath { return this.variant.breath; }
   /** Está chovendo, lá fora ou por causa dele? */
   get raining(): boolean { return this.weather ? this.weather.kind === 'rain' : isWet(this.sky); }
+  get climate(): Climate | null { return climateOf(this.sky, this.weather?.kind, this.night); }
+  /** Molhado demais para cuspir fogo. A pimenta vence a chuva. */
+  get doused(): boolean { return this.variant.needsDry && this.raining && !this.mega; }
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
   get puddles(): number[] { return [0.34, 0.58, 0.82].map((f) => Math.round(this.width * f)); }
   get eggReady(): boolean { return !!this.egg && this.now >= eggReadyAt(this.egg); }
@@ -351,16 +366,19 @@ export class Pet {
     this.neglect += dt;
     this.wokeAgo += dt;
     if (!this.focus) this.sincePause += dt;
-    for (const k of ['coinWait', 'fireWait', 'sulkT', 'prideT', 'joyT', 'treatWait', 'flushT', 'rainbowT', 'noticed'] as const) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['coinWait', 'fireWait', 'sulkT', 'prideT', 'joyT', 'treatWait', 'flushT', 'rainbowT', 'noticed', 'powerWait'] as const) this[k] = Math.max(0, this[k] - dt);
     if (!this.focus) this.sceneWait = Math.max(0, this.sceneWait - dt);
     // Só a chuva de fora conta: a que ele mesmo traz não puxa fogueira nem arco-íris.
     this.afterRain = isWet(this.sky) ? BAL.afterRain : Math.max(0, this.afterRain - dt);
     if (this.fire > 0 && (this.fire = Math.max(0, this.fire - dt)) === 0) this.ashes = true;
     if (this.ashes && this.hour >= 11 && this.hour < BAL.campfireFrom) this.ashes = false;
-    this.climate(dt);
+    this.airs(dt);
     if (this.react && (this.react.t -= dt) <= 0) this.react = null;
     if (this.puffy && (this.puffy.t -= dt) <= 0) this.puffy = null;
     if (this.bug) this.bug.t += dt;
+    if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
+    const c = this.climate;
+    this.irked = c && this.variant.feels[c].like < 0 ? this.irked + dt : Math.max(0, this.irked - dt * 2);
     const hurt = this.patience.isBroken;
     this.patience.update(dt);
     if (hurt && !this.patience.isBroken) this.events.push('healed');
@@ -377,20 +395,30 @@ export class Pet {
   }
 
   /** O tempo que ele trouxe, a nuvem, os raios, a neve e as poças. */
-  private climate(dt: number): void {
-    const w = this.weather, c = this.cloud, snowing = w?.kind === 'snow';
-    if (w) { w.age += dt; if ((w.t -= dt) <= 0) this.weather = null; }
+  private airs(dt: number): void {
+    const w = this.weather, c = this.cloud, snowing = w ? w.kind === 'snow' : this.sky === 'snow', hot = w ? w.kind === 'heat' : this.sky === 'hot';
+    if (w) {
+      w.age += dt;
+      if ((w.t -= dt) <= 0) {
+        this.weather = null;
+        // O alívio acabou: se o que volta é algo que ele detesta, suspira.
+        const back = this.climate;
+        if (back && this.variant.feels[back].like < 0 && !this.must.includes('sigh')) this.must.push('sigh');
+      }
+    }
     if (c) {
       // Sem tempo a sustentar, e sem ele soprando, a nuvem se desfaz.
-      if (!this.weather && this.act !== 'breathe') c.want = 0;
+      if (!this.weather && this.act !== 'ritual') c.want = 0;
       c.size += clamp(c.want - c.size, -dt / 4, dt / 1.3);
       if (c.want === 0 && c.size <= 0.02) this.cloud = null;
     }
     this.boltWait = Math.max(0, this.boltWait - dt);
     if (this.bolt && (this.bolt.t += dt) > BOLT) this.bolt = null;
     if (this.stormy && this.boltWait <= 0) this.strike(20 + this.rnd() * (this.width - 40));
-    this.pack = clamp(this.pack + (snowing ? dt / BAL.pack[0] : -dt / BAL.pack[1]), 0, 1);
-    this.wet = clamp(this.wet + (this.raining ? dt / BAL.wet[0] : -dt / BAL.wet[1]), 0, 1);
+    this.pack = clamp(this.pack + (snowing ? dt / BAL.pack[0] : (-dt / BAL.pack[1]) * (hot ? 6 : 1)), 0, 1);
+    this.wet = clamp(this.wet + (this.raining ? dt / BAL.wet[0] : (-dt / BAL.wet[1]) * (hot ? 6 : 1)), 0, 1);
+    // No calor, a água do pote baixa sozinha, devagar.
+    if (hot && this.bowl > 1 && this.rnd() < dt / 1500) { this.bowl--; this.bowlT = 0; }
     if (this.pack < 0.12) this.iced = this.thawed = false;
     else if (snowing && this.pack > 0.45 && !this.thawed) this.iced = true;
   }
@@ -437,8 +465,10 @@ export class Pet {
     }
     this.love = Math.min(this.love, Math.max(BAL.awayLoveFloor, this.love - h * BAL.awayLove));
     this.patience.update(s);
-    for (const k of ['sulkT', 'prideT', 'joyT', 'treatWait', 'coinWait', 'fireWait', 'afterRain'] as const) this[k] = Math.max(0, this[k] - s);
+    for (const k of ['sulkT', 'prideT', 'joyT', 'treatWait', 'coinWait', 'fireWait', 'afterRain', 'powerWait'] as const) this[k] = Math.max(0, this[k] - s);
     this.weather = null;
+    this.mark = null;
+    this.irked = 0;
     this.cloud = null;
     this.bolt = null;
     this.pack = this.wet = 0;
@@ -461,7 +491,8 @@ export class Pet {
   private resettle(h: number): void {
     if (h >= 5) this.needs.energy = 95;
     // Uma noite fora deixa cinzas da fogueira que ele acendeu.
-    if (h >= 6) { this.fire = 0; this.ashes = !!this.variant.lights && this.hour >= 5 && this.hour < 11; }
+    if (h >= 6) { this.fire = 0; this.lit = this.variant.night;
+      this.ashes = this.hour >= 5 && this.hour < 11; }
     this.bowl = 1 + Math.floor(this.rnd() * BAL.bowlMax);
     this.coins += Math.min(6, Math.floor(h / 6)) + this.drops.length;
     this.drops = [];
@@ -495,17 +526,19 @@ export class Pet {
     if (this.sulkT > 0) return 'express';
     if (this.visitors.length) return 'host';
     if (this.pauseEvery > 0 && this.sincePause > this.pauseEvery * 60) return 'pause';
-    const wet = this.raining, kind = this.weather?.kind;
-    if (this.variant.lights && !this.weather && this.fire <= 0 && this.fireWait <= 0 && !wet && (this.hour >= BAL.campfireFrom || this.hour < 5 || this.afterRain > 0)) return 'campfire';
+    const wet = this.raining, c = this.climate, feel = c && this.variant.feels[c];
+    // O clima que ele detesta provoca o poder. O alívio é passageiro, e o intervalo, longo.
+    const able = this.powerWait <= 0 && !this.weather && n.energy > 40;
+    if (able && feel && feel.like < 0 && this.irked > BAL.endure) return 'ritual';
+    // No alívio da chuva que ele mesmo abriu, só se já for hora.
+    if (this.fire <= 0 && this.fireWait <= 0 && !wet && (this.hour >= BAL.campfireFrom || this.hour < 5 || (this.afterRain > 0 && !isWet(this.sky)))) return 'campfire';
     if (this.sceneWait <= 0 && n.energy > 45 && !this.weather) {
       this.sceneWait = BAL.scene[0] + this.rnd() * BAL.scene[1];
-      return this.draw({ breathe: 4, butterfly: wet || this.night ? 0 : 3, rainbow: this.afterRain > 0 && !wet && !this.night ? 8 : 0 });
+      return this.draw({ breathe: this.doused ? 0 : 4, ritual: able ? (feel?.like === 1 ? 0.6 : 3) : 0, butterfly: wet || this.night ? 0 : 3, rainbow: this.afterRain > 0 && !wet && !this.night ? 8 : 0 });
     }
     const w: Partial<Record<Act, number>> = { walk: 3, sit: 1.5, look: 1.2, smoke: 0.5, glide: 0.8, express: 2.4, scratch: 1, sneeze: 0.5, dig: 0.6, tidy: 0.5, mirror: 0.5 };
-    // Aproveita o tempo que trouxe; com a chuva de fora, só de vez em quando.
-    if (kind === 'snow') { w.taste = 5; if (this.pack > 0.3) w.wallow = 5; }
-    if (kind === 'bloom') w.sniff = 6;
-    if (wet) { const own = kind === 'rain' ? 5 : 1; w.taste = own * 0.6; if (this.wet > 0.3) w.splash = own; if (this.stormy && this.breath === 'zap') w.awe = own + 1; }
+    // Reage ao clima; mais, se ele mesmo o trouxe.
+    if (feel) w.feel = (this.weather ? 9 : feel.like ? 1.4 : 0.8) * (c === 'sun' && !this.weather ? 0.5 : 1);
     if (this.fire > 0) w.cozy = 5;
     if (this.egg) w.brood = 4;
     if (this.hoard > 0) { w.count = 0.7; w.hoard = this.hoard * 0.5; }
@@ -570,6 +603,8 @@ export class Pet {
     if (r === 'play') this.throwBall();
   }
   begin(act: Act): void {
+    // Ninguém faz nada de chão no ar, venha o pedido de onde vier: primeiro pousa.
+    if (this.y > 0.5 && !AIR.has(act)) { this.must.unshift(act); act = 'land'; }
     this.act = act;
     this.t = 0;
     this.step = 0;
@@ -590,6 +625,7 @@ export class Pet {
       this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.width - 10), y: 10, vx: 0, vy: 0, prep: 'roast' };
     }
     if (act === 'ball' && !this.ball) this.throwBall();
+    if (act === 'feel') { this.feeling = this.climate; this.target = this.somewhere(); }
     if (act === 'butterfly') this.bug = { x: this.x < this.width / 2 ? this.width + 6 : -6, y: 44, t: 0 };
     if (act === 'coins' && !this.drops.length) {
       this.coinWait = BAL.coinCooldown;
@@ -713,7 +749,9 @@ export class Pet {
   puff(): void { this.emit('smoke', this.x + this.facing * (this.reach + 3), this.build.mouth * this.life.size); }
   /** Sopra neste passo. Chamado a cada passo enquanto durar. */
   blow(aim: JetState['aim'], to: JetState['to'] = null): void {
-    this.jet = { aim, to, power: (this.variant.big ? 1.35 : 1) * (this.mega ? 1.7 : 1) };
+    // Na chuva, do dragão de fogo só sai fumaça.
+    if (this.doused) { if (this.rnd() < 0.18) this.puff(); return; }
+    this.jet = { aim, to, power: this.variant.might * (this.mega ? 1.7 : 1) };
   }
 
   // ---------- salvamento ----------
@@ -743,7 +781,7 @@ export class Pet {
 
     const body = { x: 0, y: 0, vx: 0, vy: 0 };
     this.ball = d.ball ? like(body, d.ball) : null;
-    this.meat = d.meat ? { ...like(body, d.meat), prep: ['roast', 'freeze', 'toast'].includes(d.meat.prep) ? d.meat.prep : d.meat.cooked ? 'roast' : '' } : null;
+    this.meat = d.meat ? { ...like(body, d.meat), prep: ['roast', 'freeze', 'toast', 'herbs'].includes(d.meat.prep) ? d.meat.prep : d.meat.cooked ? 'roast' : '' } : null;
     this.mouse = d.mouse ? like({ ...body, fled: false }, d.mouse) : null;
     this.bug = d.bug ? like({ x: 0, y: 0, t: 0 }, d.bug) : null;
     this.drops = this.drops.slice(0, 8).map((b) => like(body, b));
@@ -761,15 +799,18 @@ export class Pet {
     this.focus = d.focus && Number.isFinite(d.focus.start) && (d.focus.end === 0 || (d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY)) ? like({ start: 0, end: 0, book: 0 }, d.focus) : null;
     // O antigo modo quieto virou um foco sem hora para acabar.
     if (d.quiet === true && !this.focus) this.focus = { start: this.now, end: 0, book: 0 };
-    this.weather = ['snow', 'rain', 'bloom'].includes(d.weather?.kind) && d.weather.t > 0 ? { ...like({ t: 0, age: 0, x: this.x }, d.weather), kind: d.weather.kind } : null;
+    this.weather = ['sun', 'heat', 'snow', 'rain', 'bloom'].includes(d.weather?.kind) && d.weather.t > 0 ? { ...like({ t: 0, age: 0, x: this.x }, d.weather), kind: d.weather.kind } : null;
     if (this.weather) this.weather.t = Math.min(this.weather.t, BAL.weatherFor * 2);
     this.cloud = ['snow', 'rain'].includes(d.cloud?.kind) ? { ...like({ x: this.x, size: 0, want: 0 }, d.cloud), kind: d.cloud.kind } : null;
+    this.lit = ['fire', 'crystal', 'glow'].includes(d.lit) ? d.lit : this.variant.night;
+    this.mark = d.mark && ['flame', 'frost', 'dust', 'zap'].includes(d.mark.kind) ? { ...like({ x: 0, t: 0 }, d.mark), kind: d.mark.kind } : null;
+    this.feeling = CLIMATES.includes(d.feeling) ? d.feeling : null;
     this.pack = clamp(this.pack, 0, 1);
     this.wet = clamp(this.wet, 0, 1);
     this.puffy = d.puffy ? like({ to: 1, t: 0 }, d.puffy) : null;
     this.queue = REQS.includes(d.queue) ? d.queue : null;
     this.serving = REQS.includes(d.serving) ? d.serving : null;
-    this.must = Array.isArray(d.must) ? d.must.filter((a: Act) => ['grow', 'lay', 'farewell', 'treat'].includes(a)) : [];
+    this.must = Array.isArray(d.must) ? d.must.filter((a: Act) => ['grow', 'lay', 'farewell', 'treat', 'sigh'].includes(a)) : [];
     this.lastIdle = d.lastIdle in RUN ? d.lastIdle : 'rest';
     this.facing = d.facing === -1 ? -1 : 1;
     if (d.patience) {
@@ -790,10 +831,10 @@ export class Pet {
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
   'needs', 'love', 'coins', 'bowl', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
-  'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
+  'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops',
 ];
-const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'puffy', 'must', 'lastIdle'];
+const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;

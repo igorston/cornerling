@@ -4,17 +4,17 @@ import { seasonOf, type Sky as Outside } from '../core/sky';
 import type { Weather } from '../species/species';
 import { snowTex, tex } from './textures';
 
-type Amount = 'snow' | 'rain' | 'wind' | 'fog' | 'petals' | 'rainbow';
+type Amount = 'sunny' | 'haze' | 'snow' | 'rain' | 'wind' | 'fog' | 'petals' | 'rainbow';
 /** Como o ambiente inteiro fica em cada tempo. As cores de paisagem multiplicam as normais. */
 interface Look {
   /** Quanto de cada céu especial aparece por cima do normal. */
-  pale: number; lead: number; warm: number;
+  pale: number; lead: number; warm: number; hot: number;
   /** Nuvens: quantas, quão escuras (0 a 1), tamanho, altura (0 = topo) e velocidade. */
   clouds: number; dark: number; big: number; low: number; speed: number;
   land: [number, number, number];
   amount: Partial<Record<Amount, number>>;
 }
-const look = (o: Partial<Look>): Look => ({ pale: 0, lead: 0, warm: 0, clouds: 2, dark: 0, big: 0.6, low: 0.3, speed: 1, land: [1, 1, 1], amount: {}, ...o });
+const look = (o: Partial<Look>): Look => ({ pale: 0, lead: 0, warm: 0, hot: 0, clouds: 2, dark: 0, big: 0.6, low: 0.3, speed: 1, land: [1, 1, 1], amount: {}, ...o });
 const OUTSIDE: Record<Outside, Look> = {
   clear: look({}),
   cloudy: look({ pale: 0.35, lead: 0.15, clouds: 6, dark: 0.1, big: 0.85, land: [0.92, 0.94, 0.97] }),
@@ -22,11 +22,16 @@ const OUTSIDE: Record<Outside, Look> = {
   rain: look({ lead: 0.75, clouds: 8, dark: 0.65, big: 1, speed: 1.5, land: [0.76, 0.81, 0.88], amount: { rain: 0.75 } }),
   storm: look({ lead: 1, clouds: 10, dark: 1, big: 1.15, speed: 2.6, land: [0.64, 0.69, 0.78], amount: { rain: 1, wind: 0.6 } }),
   wind: look({ clouds: 4, big: 0.6, speed: 7, amount: { wind: 1 } }),
+  hot: look({ warm: 1, hot: 0.15, clouds: 1, big: 0.4, low: 0.1, speed: 0.4, land: [1.02, 0.96, 0.78], amount: { haze: 0.7, sunny: 0.7 } }),
+  cold: look({ pale: 0.4, clouds: 3, big: 0.7, land: [0.88, 0.94, 1], amount: { fog: 0.25 } }),
+  snow: look({ pale: 1, clouds: 10, big: 1.1, low: 0.55, speed: 0.7, land: [0.86, 0.94, 1], amount: { snow: 1, fog: 0.35 } }),
   fog: look({ pale: 0.75, clouds: 3, big: 0.9, low: 0.6, land: [0.93, 0.95, 0.97], amount: { fog: 1 } }),
 };
-/** O tempo que o sopro traz toma o lugar do de fora. */
+/** O tempo que o poder traz toma o lugar do de fora. */
 const POWER: Record<Weather, Look> = {
-  snow: look({ pale: 1, clouds: 10, big: 1.1, low: 0.55, speed: 0.7, land: [0.86, 0.94, 1], amount: { snow: 1, fog: 0.35 } }),
+  sun: look({ clouds: 0, big: 0.4, low: 0.1, land: [1.04, 1.04, 0.94], amount: { sunny: 1 } }),
+  heat: look({ hot: 1, clouds: 0, speed: 0.3, land: [1.05, 0.92, 0.66], amount: { haze: 1, sunny: 1 } }),
+  snow: OUTSIDE.snow,
   rain: OUTSIDE.storm,
   bloom: look({ warm: 1, clouds: 2, big: 0.4, low: 0.2, land: [0.9, 1, 0.72], amount: { petals: 1 } }),
 };
@@ -46,24 +51,26 @@ const TINTS = [[255, 255, 255], [255, 225, 190], [225, 232, 255], [240, 255, 225
 const rgb = (r: number, g: number, b: number) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(b));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/** Céu, nuvens, montanhas, o que cai e o que voa. Vai de um tempo a outro aos poucos, a partir da nuvem do sopro. */
+/** Céu, nuvens, montanhas, o que cai e o que voa. Vai de um tempo a outro aos poucos, a partir da nuvem ou do sol do poder. */
 export class Sky {
   /** Atrás das montanhas, as montanhas, e o ar na frente de tudo. */
   readonly back = new Container();
   readonly hills = new Container();
   readonly air = new Graphics();
   private plain = ['bg/sky-day', 'bg/sky-dusk', 'bg/sky-night'].map((id) => new TilingSprite({ texture: tex(id) }));
-  private moods = ['bg/sky-pale', 'bg/sky-lead', 'bg/sky-warm'].map((id) => new TilingSprite({ texture: tex(id) }));
+  private moods = ['bg/sky-pale', 'bg/sky-lead', 'bg/sky-warm', 'bg/sky-hot'].map((id) => new TilingSprite({ texture: tex(id) }));
   private power = new Container();
   private reveal = new Graphics();
   private clouds = Array.from({ length: POOL }, () => ({ light: new Sprite(tex('thing/cloud-light')), dark: new Sprite(tex('thing/cloud-dark')), a: 0 }));
   /** Caminho já feito pelas nuvens, em larguras de tela. */
   private way = 0.1;
+  private lamp = new Graphics();
   private far = new Graphics();
+  private sunX = 0;
   private land = new TilingSprite({ texture: tex('bg/hills') });
   private caps = new TilingSprite({ texture: snowTex('bg/hills', 5) });
   private now: Look = look({});
-  amount: Record<Amount, number> = { snow: 0, rain: 0, wind: 0, fog: 0, petals: 0, rainbow: 0 };
+  amount: Record<Amount, number> = { sunny: 0, haze: 0, snow: 0, rain: 0, wind: 0, fog: 0, petals: 0, rainbow: 0 };
   /** Desenho do raio de agora; o momento e o lugar quem decide é o Pet. */
   private path: { of: object; pts: number[] } | null = null;
   private t = 0;
@@ -73,7 +80,7 @@ export class Sky {
 
   constructor(private pet: Pet) {
     this.power.addChild(...this.moods);
-    this.back.addChild(...this.plain, this.power, this.reveal);
+    this.back.addChild(...this.plain, this.power, this.reveal, this.lamp);
     this.clouds.forEach((c) => {
       for (const s of [c.light, c.dark]) { s.anchor.set(0.5); this.back.addChild(s); }
     });
@@ -101,8 +108,8 @@ export class Sky {
 
     // De noite e no crepúsculo, o céu do tempo fica com a luz da hora.
     const r = mix(mix(255, 255, dusk), 66, night), g = mix(mix(255, 196, dusk), 78, night), b = mix(mix(255, 176, dusk), 128, night);
-    [n.pale, n.lead, n.warm].forEach((a, i) => { this.moods[i].alpha = Math.min(1, a) * (i === 2 ? 1 - Math.max(night, dusk) * 0.8 : 1); this.moods[i].tint = rgb(r, g, b); });
-    // O tempo do sopro se abre a partir da nuvem.
+    [n.pale, n.lead, n.warm, n.hot].forEach((a, i) => { this.moods[i].alpha = Math.min(1, a) * (i >= 2 ? 1 - Math.max(night, dusk) * 0.8 : 1); this.moods[i].tint = rgb(r, g, b); });
+    // O tempo do poder se abre a partir da nuvem.
     const from = p.weather, wide = from ? from.age * (this.w / 4) + 12 : Infinity;
     if (from && wide < this.w * 2.6) {
       // Borda em gomos, como a de uma nuvem que cresce.
@@ -113,6 +120,7 @@ export class Sky {
       this.power.mask = this.reveal;
     } else { this.power.mask = null; this.reveal.visible = false; }
 
+    this.lights(night, dusk);
     this.drift(dt, night, dusk);
     const tone = (full: number, a: number, c: number, k: number) => (full - (full - a) * night - (full - c) * dusk * (1 - night)) * k;
     const [sr, sg, sb] = TINTS[seasonOf(month)], [lr, lg, lb] = n.land;
@@ -129,15 +137,45 @@ export class Sky {
   private blend(dt: number): void {
     const p = this.pet, n = this.now;
     let want = p.weather ? POWER[p.weather.kind] : OUTSIDE[p.sky];
-    // Outras nuvens já chegam enquanto a do sopro se forma. A cor do céu espera, e se abre a partir dela.
-    if (!p.weather && p.cloud && p.act === 'breathe') { const w = POWER[p.cloud.kind]; want = { ...want, clouds: mix(want.clouds, w.clouds, 0.35 * p.cloud.size) }; }
+    // Outras nuvens já chegam enquanto a do ritual se forma. A cor do céu espera, e se abre a partir dela.
+    if (!p.weather && p.cloud && p.act === 'ritual') { const w = POWER[p.cloud.kind]; want = { ...want, clouds: mix(want.clouds, w.clouds, 0.35 * p.cloud.size) }; }
     const k = this.first ? 1 : dt / (p.weather ? IN : OUT), go = (a: number, b: number, span = 1) => a + Math.max(-span * k, Math.min(span * k, b - a));
     this.first = false;
-    for (const key of ['pale', 'lead', 'warm', 'dark', 'big', 'low'] as const) n[key] = go(n[key], want[key]);
+    for (const key of ['pale', 'lead', 'warm', 'hot', 'dark', 'big', 'low'] as const) n[key] = go(n[key], want[key]);
     n.clouds = go(n.clouds, want.clouds, 8);
     n.speed = go(n.speed, want.speed, 6);
     n.land = n.land.map((v, i) => go(v, want.land[i], 0.4)) as Look['land'];
     for (const key of Object.keys(this.amount) as Amount[]) this.amount[key] = go(this.amount[key], key === 'rainbow' ? (p.rainbowT > 0 ? 1 : 0) : want.amount[key] ?? 0);
+  }
+
+  /** Sol, ou lua e mais estrelas à noite; e a aurora do cristal de gelo. */
+  private lights(night: number, dusk: number): void {
+    const g = this.lamp.clear(), p = this.pet, a = this.amount.sunny, t = this.t;
+    if (p.weather && (p.weather.kind === 'sun' || p.weather.kind === 'heat')) this.sunX = p.weather.x; else if (a < 0.02) this.sunX = this.w * 0.78;
+    if (a > 0.02) {
+      const x = this.sunX, hot = this.now.hot, y = 17 + (1 - a) * 16, r = (8 + hot * 5) * (0.6 + a * 0.4), day = a * (1 - night);
+      if (day > 0.02) {
+        // Os raios giram devagar; o halo é fraco e largo.
+        for (let i = 0; i < 8; i++) { const q = (i / 8) * Math.PI * 2 + (this.calm ? 0 : t * 0.07), o = 0.13; g.poly([x + Math.cos(q - o) * (r + 3), y + Math.sin(q - o) * (r + 3), x + Math.cos(q) * (r + 26 + hot * 16), y + Math.sin(q) * (r + 26 + hot * 16), x + Math.cos(q + o) * (r + 3), y + Math.sin(q + o) * (r + 3)]).fill({ color: 0xffcd75, alpha: day * 0.2 }); }
+        // A luz dourada se espalha por quase todo o céu.
+        for (const [k, o] of [[16, 0.05], [12, 0.05], [8.5, 0.06], [5.5, 0.07], [3.4, 0.08], [2.2, 0.1], [1.5, 0.18]]) g.circle(x, y, r * k).fill({ color: 0xffcd75, alpha: day * o });
+        g.circle(x, y, r).fill({ color: hot > 0.5 || dusk > 0.4 ? 0xef7d57 : 0xffcd75, alpha: day }).circle(x, y, r * 0.72).fill({ color: hot > 0.5 ? 0xffcd75 : 0xf4f4f4, alpha: day });
+      }
+      const moon = a * night;
+      if (moon > 0.02) {
+        for (const [k, o] of [[90, 0.03], [58, 0.04], [34, 0.05], [20, 0.06], [13, 0.08]]) g.circle(x, 18, k).fill({ color: 0x94b0c2, alpha: moon * o });
+        g.circle(x, 18, 8).fill({ color: 0xf4f4f4, alpha: moon }).circle(x - 3, 16, 2).circle(x + 3, 20, 1.5).fill({ color: 0x94b0c2, alpha: moon });
+        for (let i = 0; i < 26; i++) g.rect((i * 67) % this.w, (i * 29) % 52, 1, 1).fill({ color: 0xf4f4f4, alpha: moon * (0.5 + 0.5 * Math.sin(t * 0.6 + i)) });
+      }
+    }
+    if (p.lit === 'crystal' && p.fire > 0) {
+      const k = Math.min(1, p.fire / 20, (600 - p.fire) / 8 + 0.1) * (0.35 + night * 0.65);
+      for (const [color, off, high] of [[0x38b764, 0, 22], [0x73eff7, 1.4, 16], [0xa7f070, 2.6, 12]] as const) {
+        const up: number[] = [], down: number[] = [];
+        for (let x = 0; x <= this.w + 12; x += 12) { const y = 22 + off * 4 + Math.sin(x * 0.03 + t * 0.25 + off) * 7; up.push(x, y - high); down.unshift(x, y); }
+        g.poly([...up, ...down]).fill({ color, alpha: k * 0.16 });
+      }
+    }
   }
 
   private drift(dt: number, night: number, dusk: number): void {
@@ -163,9 +201,9 @@ export class Sky {
 
   /** Neve, chuva, vento, pétalas e neblina. */
   private falling(night: number, y0: number): void {
-    const { snow, rain, wind, fog, petals } = this.amount, p = this.pet, g = this.air.clear(), t = this.t, slow = this.calm ? 0.4 : 1;
+    const { snow, rain, wind, fog, petals, haze } = this.amount, p = this.pet, g = this.air.clear(), t = this.t, slow = this.calm ? 0.4 : 1;
     const wrap = (v: number) => ((v % this.w) + this.w) % this.w;
-    // O que cai começa embaixo da nuvem do sopro e depois toma a cena.
+    // O que cai começa embaixo de onde o poder surgiu e depois toma a cena.
     const from = p.weather, reach = from ? 24 + from.age * 20 : Infinity, near = (x: number) => Math.abs(x - (from?.x ?? 0)) < reach, { pack } = p;
     if (pack > 0.02) {
       const deep = pack > 0.6 ? 4 : pack > 0.25 ? 3 : 2, color = rgb(mix(244, 150, night), mix(244, 165, night), mix(244, 215, night)), alpha = Math.min(1, pack * 2) * 0.92;
@@ -183,6 +221,11 @@ export class Sky {
     if (!this.calm) for (const [k, colors, n, v] of [[wind, [0x38b764, 0xef7d57], 5, 26], [petals, [0xffcd75, 0xf4f4f4, 0xef7d57], 9, 9]] as const) if (k > 0.05) for (let i = 0; i < n; i++) {
       const x = Math.round(wrap(i * 71 + t * (v + i * (v / 6)))), y = Math.round(y0 - 12 - ((i * 23) % 60) + Math.sin(t * 1.7 + i * 2) * 7);
       if (near(x)) g.rect(x, y, 2, 1).rect(x + 1, y + (Math.floor(t * 4 + i) % 2 ? 1 : -1), 1, 1).fill({ color: colors[i % colors.length], alpha: k });
+    }
+    // Ar tremendo: faixas claras que ondulam perto do chão. À noite, viram brasas que sobem.
+    if (haze > 0.02) {
+      for (let i = 0; i < 4; i++) { const y = y0 - 5 - i * 5; g.moveTo(0, y); for (let x = 0; x <= this.w; x += 8) g.lineTo(x, y + Math.sin(x * 0.11 + i * 1.7 + (this.calm ? 0 : t * 1.6)) * 1.5); g.stroke({ width: 2, color: 0xffcd75, alpha: haze * 0.14 * (1 - night) }); }
+      if (night > 0.3 && !this.calm) for (let i = 0; i < 8; i++) g.rect(Math.round(wrap(i * 53 + Math.sin(t + i) * 5)), Math.round(y0 - ((i * 31 + t * 9) % 60)), 1, 1).fill({ color: 0xef7d57, alpha: haze * night });
     }
     if (fog > 0.02) for (let i = 0; i < 4; i++) g.ellipse(wrap(i * 77 + t * (1.5 + i * 0.5) * slow), y0 - 12 - i * 9, 70, 9).fill({ color: 0xf4f4f4, alpha: fog * 0.16 * (1 - night * 0.5) });
   }

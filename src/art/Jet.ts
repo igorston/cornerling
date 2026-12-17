@@ -19,15 +19,15 @@ export class Jet {
 
   constructor(private layer: Container) { layer.addChild(this.arc); }
 
-  /** `k`: tamanho de quem sopra (1 = filhote). `ceiling`: altura em que o que sobe entra na nuvem. */
-  update(dt: number, pet: Pet, mouth: Point, k: number, ceiling: number, calm: boolean): void {
+  /** `k`: tamanho de quem sopra (1 = filhote). `wind`: empurra o que foi soprado. */
+  update(dt: number, pet: Pet, mouth: Point, k: number, wind: number, calm: boolean): void {
     this.t += dt;
     this.arc.clear();
     const { jet } = pet;
     this.start = jet ? mouth : null;
     if (jet) {
       const { aim, power } = jet, to = jet.to && { x: jet.to.x, y: -jet.to.y };
-      const way = to ? { x: to.x - mouth.x, y: to.y - mouth.y } : { front: { x: pet.facing, y: 0.02 }, ground: { x: pet.facing * 0.8, y: 0.6 }, bar: { x: pet.facing * 0.35, y: 1 }, sky: { x: pet.facing * 0.12, y: -1 } }[aim];
+      const way = to ? { x: to.x - mouth.x, y: to.y - mouth.y } : { front: { x: pet.facing, y: 0.02 }, ground: { x: pet.facing * 0.8, y: 0.6 }, bar: { x: pet.facing * 0.35, y: 1 } }[aim];
       const far = Math.hypot(way.x, way.y), dir = { x: way.x / far, y: way.y / far }, range = (to ? far * 1.08 : 34 + 24 * k) * power ** 0.4;
       if (pet.breath === 'zap') this.bolt(mouth, to ?? { x: mouth.x + dir.x * range, y: mouth.y + dir.y * range }, k * power ** 0.5, calm);
       const speed = 46 + 22 * k, wide = aim === 'bar' ? 0.55 : 0.06 + 0.07 * k;
@@ -50,7 +50,8 @@ export class Jet {
       if (b.kind === 'flame') b.s.texture = tex(`fx/flame-${1 + (Math.floor(b.max * 9 + Math.max(0, b.life) * 12) % 2)}`);
       // Ao bater no chão, espalha para os lados. O sopro na barra passa direto.
       if (b.vy > 0 && b.s.y > -2 && pet.act !== 'scorch') { b.vy = -5; b.vx = (Math.random() - 0.5) * 60 + b.vx * 0.3; }
-      if (b.vy < 0 && b.s.y < -ceiling) b.life -= dt * 7;
+      b.vx += wind * 70 * dt;
+      b.vy -= wind * 30 * dt;
       if (b.life <= 0) b.s.destroy();
       return b.life > 0;
     });

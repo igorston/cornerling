@@ -8,14 +8,18 @@
 - **Não pode distrair:** sem som, sem tela piscando, sem notificação. Pausas longas entre ações.
 - **Ele não fala.** Nada de balões ou frases dele na tela; tudo é expressão e animação. Os textos `did`, `events` e `mood` são a interface narrando para leitores de tela.
 - **Todo dragão é imortal.** Adulto é o último estágio; ele parte, não morre. Ele bota o ovo sozinho ("o pai", nunca "os pais").
-- **O sopro vai para onde a mudança acontece** (`aim`): normal e fogo, para a frente; gelo e trovão, para o céu, onde nasce a nuvem; terra, para o chão. Normal, fogo e trovão acendem a fogueira direto na lenha (`lights`); não complique com nuvem. Cada um tem a sua comida (`meal`).
-- **Sopro:** as regras só dizem para onde (`pet.blow(aim, alvo)`, que vale para aquele passo). A cena pergunta a boca à montagem (`Rig.mouth()`); nunca calcule a posição dela nas regras. O tamanho vem de `force`, na espécie.
-- **O tempo do sopro toma o lugar do de fora**, com céu, nuvens e paisagem próprios; não some os dois.
+- **Ninguém fica sem a sua versão:** cada elemento tem sopro (`breath`), poder do clima (`power`), o que faz ao anoitecer (`night`), comida (`meal`) e uma reação a cada um dos nove climas (`feels`). Os campos são obrigatórios de propósito; não os torne opcionais.
+- **Sopro e clima são separados.** O sopro é sempre para a frente, deixa uma marca no chão e não mexe no tempo. O clima muda só pelo ritual das asas (`ritual`). Normal, fogo e trovão acendem a fogueira direto na lenha; não complique com nuvem.
+- **Clima detestado provoca o poder**, mas só alivia por uns 3 minutos, com pelo menos 2 horas entre rituais (`powerAgain`). Clima ruim nunca conta como falta de cuidado. Na chuva, o de fogo fica sem chama (`doused`).
+- **Sopro:** as regras só dizem para onde (`pet.blow(aim, alvo)`: frente, chão ou barra; vale para aquele passo). A cena pergunta a boca à montagem (`Rig.mouth()`); nunca calcule a posição dela nas regras. O tamanho vem de `force`, na espécie.
+- **O tempo do poder toma o lugar do de fora**, com céu, nuvens e paisagem próprios; não some os dois.
 - **Raios:** quem decide quando é `Pet.strike()`, com intervalo mínimo (`boltAgain`). O brilho da cena não pode saltar: há um teste e2e que mede.
 - **No foco, só fome e sede o tiram do livro**, e ele volta para o mesmo. Sono e diversão esperam; no foco sem hora para acabar (`end: 0`), o sono também vale. É o único modo de silêncio: não crie outro.
 - **Nada fora de `src/species/` conhece o dragão.** Há um teste para isso.
 - **Mexeu em `balance.ts`?** Rode `npm run balance`. Com 2 cuidados por dia, ele deve passar 60% do tempo bem e menos de 10% carente.
 - **Nada importante acontece escondido:** o ovo só abre, e o adulto só parte, com um clique do usuário.
+- **Nada de chão acontece no ar:** `begin()` pousa antes, venha o pedido de onde vier.
+- **A boca encosta no que ele come:** a cena diz onde (`View.bite`), e a montagem move a cabeça até lá. Não use alturas fixas.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
 - **Moeda no chão vem antes de qualquer pedido.**
 - **`src/core/` não importa Pixi nem toca no navegador**; `src/data/` só importa tipos.
@@ -44,7 +48,7 @@
 | `src/species/{index,arts,rigs}.ts` | Registros: dados, arte (sem Pixi) e montagem (com Pixi) |
 | `src/art/draw.ts`, `px.ts`, `manifest.ts` | Desenho por código do que é comum, paleta, lista de artes |
 | `src/art/Scene.ts` | Monta tudo: casa, pets, livro, partículas, escala |
-| `src/art/Sky.ts` | Céu, nuvens, montanhas, chuva, neve, raios. Um `Look` por tempo, de fora ou trazido pelo sopro |
+| `src/art/Sky.ts` | Céu, nuvens, montanhas, chuva, neve, raios. Sol, lua, aurora e ar quente. Um `Look` por tempo, de fora ou trazido pelo poder |
 | `src/art/Jet.ts` | O sopro de todos os elementos, a partir da boca, no tamanho de quem sopra |
 | `src/window/pip.ts` | Janelinha e laço |
 | `src/ui/` | Barra, lista do menu e telas. `state.svelte.ts` é a ponte com o jogo |
@@ -68,7 +72,8 @@ Pontos que não são óbvios:
 - **Novo pet:** pasta em `src/species/`, com dados, arte e montagem, e uma linha em cada registro. A opção de trocar aparece sozinha em Ajustes.
 - **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`.
 - **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
-- **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png`.
+- **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png`. Batida de asa, quadro a quadro: `node scripts/flight.mjs saida.png`.
+- **Asas:** cinco formas em `parts.ts` (`fold`, em repouso sobre as costas; `wrap`, enrolada no corpo; `half`, `up` e `down`, no voo). Parado, nunca penduradas para baixo.
 - **Nova arte:** entrada em `manifest.ts`, desenho, `npm run art:kit`. Para ver tudo: `npx tsx scripts/sheet.ts saida.png`.
 
 Com `?debug=1`, `window.__pet`, `__scene`, `__ui` e `__speed(n)` ficam disponíveis; `&speed=60` acelera o tempo. Cuidado: usa o mesmo salvamento do uso normal.

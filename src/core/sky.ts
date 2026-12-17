@@ -1,7 +1,17 @@
+import type { Climate, Weather } from '../species/species';
+
 /** O tempo lá fora. Sem rede: é sorteado pela data e pela estação, e o mesmo dia dá sempre o mesmo tempo. */
-export type Sky = 'clear' | 'cloudy' | 'drizzle' | 'rain' | 'storm' | 'wind' | 'fog';
-export const SKIES: Sky[] = ['clear', 'cloudy', 'drizzle', 'rain', 'storm', 'wind', 'fog'];
+export type Sky = 'clear' | 'cloudy' | 'drizzle' | 'rain' | 'storm' | 'wind' | 'fog' | 'hot' | 'cold' | 'snow';
+export const SKIES: Sky[] = ['clear', 'cloudy', 'drizzle', 'rain', 'storm', 'wind', 'fog', 'hot', 'cold', 'snow'];
 export const isWet = (s: Sky): boolean => s === 'drizzle' || s === 'rain' || s === 'storm';
+
+const OUTSIDE: Record<Sky, Climate | null> = { clear: 'sun', cloudy: null, drizzle: 'rain', rain: 'rain', storm: 'storm', wind: 'wind', fog: 'fog', hot: 'heat', cold: 'cold', snow: 'snow' };
+const POWER: Record<Weather, Climate> = { sun: 'sun', heat: 'heat', snow: 'snow', bloom: 'spring', rain: 'storm' };
+/** O clima a que ele reage. O poder toma o lugar do tempo de fora; à noite não há sol. */
+export function climateOf(sky: Sky, power: Weather | undefined, night: boolean): Climate | null {
+  const c = power ? POWER[power] : OUTSIDE[sky];
+  return c === 'sun' && night ? null : c;
+}
 
 /** Sorteio fixo de 0 a 1 para cada número. */
 function roll(n: number): number {
@@ -14,8 +24,13 @@ export const seasonOf = (month: number): number => Math.floor(((month + 1) % 12)
 
 export function imagined(d: Date): Sky {
   const day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000), season = seasonOf(d.getMonth()), hour = d.getHours();
-  const r = roll(day * 31 + Math.floor(hour / 2)), wet = roll(day * 7 + 1) < [0.5, 0.3, 0.15, 0.4][season];
+  const r = roll(day * 31 + Math.floor(hour / 2)), wet = roll(day * 7 + 1) < [0.5, 0.3, 0.15, 0.4][season], other = roll(day * 13 + 5);
+  // No inverno, uma neve de vez em quando.
+  if (wet && season === 2 && other < 0.3) return 'snow';
   if (wet) return r < 0.28 ? (season === 0 && hour >= 14 ? 'storm' : 'rain') : r < 0.5 ? 'drizzle' : r < 0.75 ? 'cloudy' : 'clear';
   if (season === 2 && hour < 9 && r < 0.35) return 'fog';
+  // Dias inteiros mais quentes ou mais frios, conforme a estação.
+  if (season === 0 && other < 0.45 && hour >= 11 && hour < 17) return 'hot';
+  if (season === 2 && other < 0.45 && (hour < 11 || hour >= 17)) return 'cold';
   return r < (season === 2 || season === 3 ? 0.22 : 0.1) ? 'wind' : r < 0.45 ? 'cloudy' : 'clear';
 }

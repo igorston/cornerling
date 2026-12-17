@@ -76,6 +76,9 @@ function nextGeneration(p: Pet, e: Egg): void {
   p.sulkT = 0;
   p.joyT = BAL.joy;
   p.puffy = null;
+  p.fire = 0;
+  p.ashes = false;
+  p.powerWait = BAL.powerAgain / 4;
   p.worn = Object.fromEntries(Object.entries(p.worn).filter(([, id]) => p.house.includes(id)));
   p.events.push('left');
   p.begin('look');

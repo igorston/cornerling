@@ -1,6 +1,7 @@
 import type { Event } from '../core/pet';
 import type { Mood } from '../core/mood';
 import type { Req, Verdict } from '../core/requests';
+import type { Sky } from '../core/sky';
 import type { Season } from './calendar';
 
 /**
@@ -41,7 +42,7 @@ export const TXT = {
   events: {
     scorch: 'Ele perdeu a paciência e soprou na barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: 'Ele cresceu!',
     egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: 'O adulto voou para o horizonte. Dê um nome ao filhote em Ajustes.',
-    fire: 'Ele acendeu uma fogueira.', weather: 'O sopro dele mudou o tempo.', pause: 'Ele se espreguiça e vai beber água.', coin: 'Ele juntou todas as moedas.',
+    fire: 'Ele acendeu uma fogueira.', crystal: 'Ele ergueu um cristal de gelo que brilha.', glow: 'Ele fez nascer cogumelos que brilham.', weather: 'Ele abriu as asas e mudou o tempo.', pause: 'Ele se espreguiça e vai beber água.', coin: 'Ele juntou todas as moedas.',
     rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: 'Ele abriu um livro e começou a ler.', focusDone: 'O período de foco terminou.', focusOff: 'Ele fechou o livro.',
   } as Record<Event, string>,
   mood: {
@@ -60,8 +61,9 @@ export const TXT = {
   },
   sky: {
     label: 'Tempo lá fora', off: 'Imaginário, sem internet',
-    note: 'Ao escolher uma cidade, o jogo passa a consultar o tempo dela uma vez por hora pela internet. Só a localização aproximada da cidade é enviada. No trabalho, confirme antes com a TI. Dados:',
+    note: 'Ao escolher uma cidade, o jogo passa a consultar o tempo e a temperatura dela uma vez por hora pela internet. Só a localização aproximada da cidade é enviada. No trabalho, confirme antes com a TI. Dados:',
   },
+  skies: { clear: 'Céu limpo', cloudy: 'Nublado', drizzle: 'Garoa', rain: 'Chuva', storm: 'Tempestade', wind: 'Vento', fog: 'Neblina', hot: 'Calor', cold: 'Frio', snow: 'Neve' } as Record<Sky, string>,
   backup: 'Cópia de segurança',
   save: 'Baixar cópia',
   load: 'Abrir cópia',

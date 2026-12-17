@@ -137,14 +137,53 @@ export function tail(stage: Stage): Px {
   p.poly([[7 * k, 10 * k], [1, 8 * k], [3 * k, 1.2 * k], [9 * k, 7 * k]], 'orange').line(2 * k, 7 * k, 7 * k, 8 * k, 'red');
   return p.outline();
 }
-export function wing(stage: Stage): Px {
-  const k = stage === 'adult' ? 1.6 : GROW[stage], p = new Px(Math.round(26 * k), Math.round(24 * k));
-  const at = (pts: P[]) => pts.map(([x, y]) => [x * k, y * k] as P);
-  const line = (x0: number, y0: number, x1: number, y1: number, c: Color) => p.line(x0 * k, y0 * k, x1 * k, y1 * k, c);
-  p.poly(at([[23, 21], [19, 4], [10, 1.4], [1.4, 7], [5, 11], [4, 16], [10, 15], [12, 21], [17, 18]]), 'orange');
-  p.poly(at([[23, 21], [12, 12], [4, 16], [10, 15], [12, 21], [17, 18]]), 'red');
-  line(22, 20, 19, 4, 'teal'); line(21, 20, 18, 4, 'green'); line(18, 4, 10, 1.6, 'green'); line(9, 2, 2, 7, 'green');
-  line(18, 5, 5, 11, 'red'); line(19, 8, 12, 20, 'plum');
+export type WingForm = 'fold' | 'wrap' | 'half' | 'up' | 'down';
+/** Cada forma: tamanho no filhote, ombro, membrana, sombra e ossos. A asa do adulto cresce mais que o corpo. */
+const WINGS: Record<WingForm, { w: number; h: number; at: P; skin: P[]; dark: P[]; bones: [number, number, number, number, Color][] }> = {
+  // Em repouso: dobrada sobre as costas, com a junta para cima e as pontas para trás.
+  fold: {
+    w: 28, h: 18, at: [22, 14],
+    skin: [[23.5, 14.5], [21, 4], [18, 1.4], [10, 3], [1.2, 8.5], [7, 9], [4.2, 12.6], [10, 11.6], [9, 15.4], [14.5, 13.4], [16, 16.4], [20, 14.6]],
+    dark: [[22, 14.5], [16, 9], [7, 9], [4.2, 12.6], [10, 11.6], [9, 15.4], [14.5, 13.4], [16, 16.4], [20, 14.6]],
+    bones: [[22, 14, 19, 2, 'teal'], [21, 14, 18, 2, 'green'], [18, 2, 10, 3, 'green'], [10, 3, 2, 8, 'green'], [18, 4, 5, 12, 'plum'], [18, 5, 10, 14, 'plum'], [19, 6, 16, 15, 'plum']],
+  },
+  // Enrolada em volta do corpo: no ritual e ao se esconder.
+  wrap: {
+    w: 15, h: 23, at: [11, 4],
+    skin: [[13, 3], [9, 1.2], [4, 6], [1.2, 14], [1.6, 21], [5, 18], [7.5, 21], [9.5, 16], [12.5, 17], [13.6, 9]],
+    dark: [[12.5, 5], [7, 10], [5, 18], [7.5, 21], [9.5, 16], [12.5, 17], [13.6, 9]],
+    bones: [[12, 3, 8, 2, 'green'], [8, 2, 3, 8, 'green'], [3, 8, 2, 18, 'teal'], [9, 5, 7, 18, 'plum'], [11, 5, 11, 14, 'plum']],
+  },
+  half: {
+    w: 26, h: 24, at: [22, 20],
+    skin: [[23, 21], [19, 4], [10, 1.4], [1.4, 7], [5, 11], [4, 16], [10, 15], [12, 21], [17, 18]],
+    dark: [[23, 21], [12, 12], [4, 16], [10, 15], [12, 21], [17, 18]],
+    bones: [[22, 20, 19, 4, 'teal'], [21, 20, 18, 4, 'green'], [18, 4, 10, 1.6, 'green'], [9, 2, 2, 7, 'green'], [18, 5, 5, 11, 'red'], [19, 8, 12, 20, 'plum']],
+  },
+  up: {
+    w: 31, h: 35, at: [27, 31],
+    skin: [[28, 32], [23, 9], [15, 1.3], [11, 8], [3.5, 6], [5.5, 14], [1.3, 19], [8, 21], [8, 27], [16, 25.5], [22, 30]],
+    dark: [[28, 32], [17, 18], [8, 21], [8, 27], [16, 25.5], [22, 30]],
+    bones: [[27, 31, 23, 9, 'teal'], [26, 31, 22, 9, 'green'], [22, 9, 15, 2, 'green'], [22, 10, 4, 7, 'red'], [23, 13, 2, 19, 'red'], [24, 18, 8, 26, 'plum']],
+  },
+  down: {
+    w: 30, h: 26, at: [26, 4],
+    skin: [[28, 4], [22, 1.3], [12, 2], [1.4, 10], [6.5, 12], [4, 19], [11, 17], [13, 24], [18.5, 17], [25, 14]],
+    dark: [[27, 6], [15, 10], [11, 17], [13, 24], [18.5, 17], [25, 14]],
+    bones: [[27, 3, 13, 2, 'green'], [13, 2, 2, 9, 'green'], [22, 3, 5, 18, 'red'], [24, 4, 13, 23, 'plum'], [26, 5, 19, 16, 'plum']],
+  },
+};
+export const WING_FORMS = Object.keys(WINGS) as WingForm[];
+const wingScale = (stage: Stage, form: WingForm) => (stage === 'adult' ? (form === 'fold' ? 1.4 : 1.6) : GROW[stage]);
+/** Tamanho e ombro de uma forma, para a lista de artes. */
+export function wingBox(stage: Stage, form: WingForm): { w: number; h: number; ox: number; oy: number } {
+  const g = WINGS[form], k = wingScale(stage, form);
+  return { w: Math.round(g.w * k), h: Math.round(g.h * k), ox: g.at[0] / g.w, oy: g.at[1] / g.h };
+}
+export function wing(stage: Stage, form: WingForm = 'half'): Px {
+  const g = WINGS[form], k = wingScale(stage, form), { w, h } = wingBox(stage, form), p = new Px(w, h), at = (pts: P[]) => pts.map(([x, y]) => [x * k, y * k] as P);
+  p.poly(at(g.skin), 'orange').poly(at(g.dark), 'red');
+  for (const [x0, y0, x1, y1, c] of g.bones) p.line(x0 * k, y0 * k, x1 * k, y1 * k, c);
   return p.outline();
 }
 export function arm(stage: Stage): Px {

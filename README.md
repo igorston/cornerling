@@ -33,9 +33,11 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Tem paciência, mas não muita.** Insista demais no mesmo botão, e ele sopra na barra. Os botões se recuperam aos poucos.
 
-**Cada um nasce com um elemento e um temperamento.** O de gelo e o elétrico sopram para o céu: forma-se uma nuvem, e dela vem a neve ou a chuva. O de terra sopra o chão, e brotam flores. Cada um também prepara a comida e aproveita o tempo do seu jeito.
+**Cada um nasce com um elemento e um temperamento.** Todos têm o próprio sopro, a própria comida e um poder sobre o clima, que começa com um ritual das asas: o normal abre o sol, o de fogo traz calor, o de gelo, neve, o de terra, primavera, e o elétrico, tempestade. Ao anoitecer, uns acendem a fogueira, e outros fazem crescer um cristal de gelo ou cogumelos de luz.
 
-<img src="docs/img/elementos.png" alt="O dragão em cinco versões: normal e fogo sopram chamas para a frente, gelo e trovão sopram para o céu, e terra sopra o chão.">
+**Cada um sente o tempo do seu jeito.** O de terra adora brincar na lama, e o de fogo fica emburrado e sem chama na chuva. Se o tempo lá fora incomoda demais, ele usa o poder, e o alívio dura alguns minutos.
+
+<img src="docs/img/elementos.png" alt="O dragão em cinco versões: cada uma solta o próprio sopro para a frente: chamas, chamas mais fortes, ar gelado, poeira e raio.">
 
 **Cresce pelo relógio,** com a janela aberta ou fechada: filhote, jovem em 2 dias, adulto em 7.
 

@@ -3,14 +3,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Pet } from '../src/core/pet';
 import { pack, Save, unpack, type Store } from '../src/core/save';
-import { imagined, isWet, SKIES } from '../src/core/sky';
+import { imagined, isWet, SKIES, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
 import { CityWeather, fromCode, HOUR } from '../src/net/weather';
-import type { Species } from '../src/species/species';
+import { dragon } from '../src/species/dragon';
+import { CLIMATES, type Climate, type Species, type Variant, type Weather } from '../src/species/species';
 import { GOOD, rng, share, still, week } from '../scripts/sim';
 
+const ELEMENTS = Object.keys(dragon.variants);
 const T0 = new Date(2026, 11, 17, 10).getTime();
 const make = (v = 70, seed = 1, sp?: Species) => {
   const p = new Pet(210, rng(seed), T0, sp);
@@ -38,7 +40,7 @@ describe('equilíbrio de uma semana de trabalho', () => {
     for (const temper of ['playful', 'greedy', 'sleepy', 'hot']) expect(share(week({ temper, days: 3 }), GOOD)).toBeGreaterThan(0.6);
     const ice = week({ element: 'ice', days: 3 });
     expect(share(ice, GOOD)).toBeGreaterThan(0.6);
-    expect(ice.starts.campfire).toBeUndefined();
+    expect(ice.starts.campfire).toBeGreaterThan(0.6);
     for (const element of ['thunder', 'earth']) { const w = week({ element, days: 3 }); expect(share(w, GOOD)).toBeGreaterThan(0.6); expect(w.scenes).toBeLessThan(5.2); }
   });
   it('sem nenhum cuidado, só fica carente depois de um dia útil', () => {
@@ -140,39 +142,107 @@ describe('foco sem hora para acabar', () => {
 
 describe('sopro e clima', () => {
   const as = (element: string, v = 80, seed = 1) => { const p = make(v, seed); p.life.element = element; return p; };
-  it('gelo e trovão sopram para o céu, e o tempo só muda depois que a nuvem se forma', () => {
-    for (const el of ['ice', 'thunder']) {
-      const p = as(el);
+  it('todos sopram para a frente, sem mexer no tempo, e deixam uma marca que some', () => {
+    for (const el of ELEMENTS) {
+      const p = as(el), aims = new Set<string>();
       p.begin('breathe');
-      const aims = new Set<string>();
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < 38; i++) { p.update(0.1); if (p.jet) aims.add(p.jet.aim); }
+      expect([el, [...aims], p.weather, p.cloud, p.mark?.kind]).toEqual([el, ['front'], null, null, p.variant.breath]);
+      expect(Math.abs(p.mark!.x - p.x)).toBeGreaterThan(p.reach);
+      run(p, BAL.markFor + 1, 0.1);
+      expect(p.mark).toBeNull();
+    }
+  });
+  it('o ritual muda o tempo de todos, por alguns minutos, e a nuvem vem antes da neve e da chuva', () => {
+    for (const el of ELEMENTS) {
+      const p = as(el), poses = new Set<string>();
+      p.begin('ritual');
+      for (let i = 0; i < 68; i++) {
         p.update(0.1);
-        if (p.jet) aims.add(p.jet.aim);
-        if (p.weather && p.weather.age < 0.15) expect(p.cloud!.size).toBeGreaterThan(0.6);
+        poses.add(p.pose);
+        expect(p.jet).toBeNull();
+        if (p.weather && p.weather.age < 0.15 && ['snow', 'rain'].includes(p.weather.kind)) expect(p.cloud!.size).toBeGreaterThan(0.5);
       }
-      expect([...aims]).toEqual(['sky']);
-      expect(p.weather?.kind).toBe(el === 'ice' ? 'snow' : 'rain');
+      for (const a of ['gather', 'summon', 'gaze']) expect(poses).toContain(a);
+      expect(p.weather?.kind).toBe(p.variant.power);
       run(p, BAL.weatherFor + 20, 0.1);
       expect([p.weather, p.cloud]).toEqual([null, null]);
     }
   });
-  it('fogo sopra para a frente, e terra, para o chão, onde nasce a primeira flor', () => {
-    const aim = (el: string) => { const p = as(el); p.begin('breathe'); run(p, 1.5); return [p.jet?.aim, p] as const; };
-    expect([aim('fire')[0], aim('normal')[0], aim('earth')[0]]).toEqual(['front', 'front', 'ground']);
-    const p = aim('earth')[1];
-    run(p, 1);
-    expect(Math.abs(p.weather!.x - p.x)).toBeGreaterThan(20);
-  });
-  it('com a pimenta, o tempo dura mais', () => {
+  it('a pimenta reforça só o sopro', () => {
     const p = as('ice');
     p.coins = 20;
     p.giveTreat('chili');
-    until(p, () => !!p.weather, 30);
-    expect(p.weather!.t).toBeGreaterThan(BAL.weatherFor * 1.4);
+    until(p, () => !!p.jet && p.act === 'breathe', 30);
+    expect(p.jet!.power).toBeGreaterThan(p.variant.might * 1.5);
+    until(p, () => p.act !== 'breathe', 20);
+    expect(p.weather).toBeNull();
+  });
+  it('cada um reage a cada um dos nove climas até o fim', () => {
+    const how: [Climate, Partial<Pet>, Weather?][] = [['sun', {}], ['heat', { sky: 'hot' }], ['cold', { sky: 'cold' }], ['rain', { sky: 'rain' }], ['storm', { sky: 'storm' }], ['snow', { sky: 'snow' }], ['wind', { sky: 'wind' }], ['fog', { sky: 'fog' }], ['spring', {}, 'bloom']];
+    for (const el of ELEMENTS) for (const [climate, set, power] of how) {
+      const p = as(el), want = p.variant.feels[climate].steps.map(([pose]) => pose), seen = new Set<string>();
+      Object.assign(p, set);
+      if (power) p.weather = { kind: power, t: 170, age: 10, x: 120 };
+      expect(p.climate).toBe(climate);
+      p.begin('feel');
+      for (let i = 0; i < 1200 && p.act === 'feel'; i++) { p.update(0.05); p.fx.length = 0; if (p.act === 'feel') seen.add(p.pose); }
+      expect(p.act, `${el} no clima ${climate}`).not.toBe('feel');
+      for (const a of want) expect([...seen], `${el} no clima ${climate}`).toContain(a);
+    }
+    for (const c of CLIMATES) expect(how.map(([x]) => x)).toContain(c);
+  });
+  it('o clima detestado provoca o poder, que só alivia por um tempo e nunca se repete em menos de 2 horas', () => {
+    const first = (sky: Sky) => { let sum = 0; for (const seed of [1, 2, 3]) { const p = as('fire', 80, seed); p.sky = sky; p.sceneWait = 4000; p.powerWait = 0; let t = 0; for (; !p.weather && t < 5 * 3600; t += 0.25) { p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.update(0.25); p.fx.length = 0; } sum += t / 3; } return sum; };
+    expect(first('rain') * 2).toBeLessThan(first('hot'));
+    for (const [el, sky] of [['fire', 'rain'], ['ice', 'hot'], ['earth', 'wind'], ['thunder', 'fog'], ['normal', 'storm']] as const) {
+      const p = as(el), at: number[] = [], acts = new Set<string>();
+      p.sky = sky;
+      for (let i = 0; i < 9 * 3600 * 4; i++) { p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; const was = p.weather; p.update(0.25); p.fx.length = 0; acts.add(p.act); if (p.weather && !was) at.push(i / 4); }
+      expect(at.length).toBeGreaterThan(1);
+      for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(BAL.powerAgain);
+      expect(acts).toContain('sigh');
+    }
+  });
+  it('uma semana de qualquer clima não deixa ninguém mal', () => {
+    for (const element of ELEMENTS) for (const sky of SKIES) {
+      const w = week({ element, sky, days: 2 });
+      expect(share(w, GOOD), `${element} em ${sky}`).toBeGreaterThan(0.6);
+      expect(w.mood.needy ?? 0).toBeLessThan(0.1);
+    }
+  }, 120_000);
+  it('na chuva, o de fogo só solta fumaça, não acende nada e come sem assar; no seco, tudo volta', () => {
+    const p = as('fire', 50);
+    p.sky = 'rain';
+    p.hour = 20;
+    p.begin('breathe');
+    let smoke = 0;
+    for (let i = 0; i < 60; i++) { p.update(0.05); expect(p.jet).toBeNull(); smoke += p.fx.splice(0).filter((f) => f.kind === 'smoke').length; }
+    expect([smoke > 0, p.mark]).toEqual([true, null]);
+    until(p, () => p.casual, 10);
+    const { food } = p.needs;
+    let prep = '', angry = false;
+    p.ask('feed');
+    until(p, () => { prep = p.meat?.prep || prep; angry ||= p.react?.kind === 'angry'; return p.act === 'lick'; }, 30);
+    expect([prep, angry, Math.round(p.needs.food - food)]).toEqual(['', true, BAL.care.food]);
+    run(p, 400, 0.1);
+    expect(p.fire).toBe(0);
+    p.sky = 'clear';
+    until(p, () => p.fire > 0, 600);
+    expect(p.fire).toBeGreaterThan(0);
+  });
+  it('um elemento incompleto não compila', () => {
+    const { feels, ...rest } = as('ice').variant, { fog, ...eight } = feels;
+    // @ts-expect-error falta a reação à neblina
+    const missing: Variant = { ...rest, feels: eight };
+    const { night, ...noNight } = as('ice').variant;
+    // @ts-expect-error falta o que ele faz ao anoitecer
+    const dull: Variant = noNight;
+    expect([!!fog, night, !!missing, !!dull]).toEqual([true, 'crystal', true, true]);
   });
   it('cada um prepara a carne do seu jeito, com o mesmo ganho', () => {
     const gain: number[] = [];
-    for (const [el, prep] of [['normal', 'roast'], ['fire', 'roast'], ['ice', 'freeze'], ['thunder', 'toast'], ['earth', '']]) {
+    for (const [el, prep] of [['normal', 'roast'], ['fire', 'roast'], ['ice', 'freeze'], ['thunder', 'toast'], ['earth', 'herbs']]) {
       const p = as(el, 50);
       p.ask('feed');
       let seen = '';
@@ -188,11 +258,10 @@ describe('sopro e clima', () => {
     until(p, () => p.fire > 0, 30);
     expect(p.fire).toBeGreaterThan(0);
     expect([p.cloud, p.weather, p.bolt]).toEqual([null, null, null]);
-    for (const el of ['ice', 'earth']) { const q = as(el); q.hour = 21; run(q, 400, 0.1); expect(q.fire).toBe(0); }
   });
   it('a neve congela o pote, e ele quebra o gelo antes de beber', () => {
     const p = as('ice', 60);
-    p.begin('breathe');
+    p.begin('ritual');
     until(p, () => p.iced, 60);
     expect(p.iced).toBe(true);
     const { water } = p.needs;
@@ -224,24 +293,24 @@ describe('sopro e clima', () => {
     for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(BAL.boltAgain - 0.2);
   });
   it('aproveita o tempo que trouxe, mas nunca durante o foco', () => {
-    for (const [el, acts] of [['ice', ['taste', 'wallow', 'shake']], ['thunder', ['splash', 'shake']], ['earth', ['sniff', 'sneeze']]] as const) {
-      const seen = new Set<string>();
-      for (const seed of [1, 2, 3, 4]) { const p = as(el, 90, seed); p.begin('breathe'); for (let i = 0; i < 1700; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); } }
-      for (const a of acts) expect(seen).toContain(a);
+    for (const el of ELEMENTS) {
+      const p = as(el, 90), seen = new Set<string>();
+      p.begin('ritual');
+      for (let i = 0; i < 1700; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); }
+      expect(seen).toContain('feel');
     }
-    const p = as('ice', 90);
-    p.begin('breathe');
+    const p = as('ice', 90), seen = new Set<string>();
+    p.begin('ritual');
     run(p, 8);
     p.startFocus(0);
-    const seen = new Set<string>();
     run(p, 8);
     for (let i = 0; i < 1500; i++) { p.update(0.1); seen.add(p.act); }
-    for (const a of ['taste', 'wallow', 'shake']) expect(seen).not.toContain(a);
+    for (const a of ['feel', 'sigh', 'ritual']) expect(seen).not.toContain(a);
   });
-  it('recarrega no meio do sopro, com a nuvem e com o pote congelado', () => {
+  it('recarrega no meio do ritual, com a nuvem e com o pote congelado', () => {
     for (const s of [1, 3, 4.5, 30]) {
       const p = as('ice');
-      p.begin('breathe');
+      p.begin('ritual');
       run(p, s);
       const q = new Pet(210, rng(5), T0), copy = JSON.parse(JSON.stringify(p.save()));
       q.load(copy);
@@ -252,6 +321,15 @@ describe('sopro e clima', () => {
     old.load({ ...JSON.parse(JSON.stringify(old.save())), weather: { kind: 'snow', t: 50 }, meat: { x: 50, y: 0, vx: 0, vy: 0, cooked: true }, act: 'meat' });
     expect([old.weather!.age, old.meat!.prep]).toEqual([0, 'roast']);
     run(old, 60);
+    // Salvo antes desta versão: fogueira acesa, ou no meio de um sopro para o céu.
+    for (const was of [{ fire: 300, act: 'cozy', step: 1, pose: 'lie' }, { act: 'breathe', t: 1.5, pose: 'skyward', cloud: { x: 90, size: 0.4, want: 0.8, kind: 'snow' } }, { act: 'splash', pose: 'hop' }]) {
+      const p = make(), data = JSON.parse(JSON.stringify(p.save()));
+      for (const k of ['lit', 'mark', 'feeling', 'powerWait', 'irked']) delete data[k];
+      p.load({ ...data, coins: 9, ...was });
+      expect([p.coins, p.lit, p.fire]).toEqual([9, 'fire', was.fire ?? 0]);
+      run(p, 60);
+      expect(p.cloud).toBeNull();
+    }
   });
 });
 
@@ -391,6 +469,7 @@ describe('tempo lá fora', () => {
     expect([w.now(c, HOUR + 1), calls]).toEqual([null, 2]);
     expect([0, 3, 45, 53, 63, 81, 95].map((k) => fromCode(k, 5))).toEqual(['clear', 'cloudy', 'fog', 'drizzle', 'rain', 'rain', 'storm']);
     expect(fromCode(1, 40)).toBe('wind');
+    expect([[0, 33], [0, 31], [1, 22], [0, 9], [73, -2], [61, 33]].map(([k, c]) => fromCode(k, 5, c))).toEqual(['hot', 'hot', 'clear', 'cold', 'snow', 'rain']);
     for (const x of CITIES) expect(x.lat > -34 && x.lat < 6 && x.lon > -75 && x.lon < -34 && !!x.name).toBe(true);
     expect(new Set(CITIES.map((x) => x.id)).size).toBe(CITIES.length);
   });
@@ -401,14 +480,14 @@ describe('outras espécies', () => {
   const blob: Species = {
     id: 'blob', name: 'Bolota', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
     build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
-    variants: { azul: { name: 'Azul', breath: 'frost', aim: 'front', swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
+    variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
   };
   it('vive um dia, cresce e deixa filhote sem nada de dragão', () => {
     const p = make(60, 4, blob), seen = new Set<string>();
     for (let i = 0; i < 9 * 3600 * 5; i++) { p.hour = 9 + i / 5 / 3600; p.update(0.2); p.fx.length = 0; seen.add(p.act); }
-    for (const a of ['hunt', 'drink', 'express', 'sit']) expect(seen).toContain(a);
-    expect(seen).not.toContain('campfire');
+    for (const a of ['hunt', 'drink', 'express', 'sit', 'feel', 'campfire']) expect(seen).toContain(a);
+    expect(p.lit).toBe('glow');
     p.life.bornAt = p.now - 16 * DAY;
     p.away(4 * 3600);
     p.touchEgg();

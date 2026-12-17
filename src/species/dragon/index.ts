@@ -1,4 +1,5 @@
 import type { Species } from '../species';
+import * as feels from './feels';
 
 export const dragon: Species = {
   id: 'dragon',
@@ -11,11 +12,23 @@ export const dragon: Species = {
   },
   force: { baby: 1, teen: 1.4, adult: 2 },
   variants: {
-    normal: { name: 'Normal', breath: 'flame', aim: 'front', meal: 'roast', lights: true, swap: {} },
-    fire: { name: 'Fogo', breath: 'flame', aim: 'front', meal: 'roast', lights: true, big: true, swap: { teal: 'plum', green: 'red', lime: 'orange', orange: 'yellow', red: 'orange' } },
-    ice: { name: 'Gelo', breath: 'frost', aim: 'sky', meal: 'freeze', weather: 'snow', swap: { teal: 'blue', green: 'sky', lime: 'cyan', orange: 'silver', red: 'slate', yellow: 'white' } },
-    earth: { name: 'Terra', breath: 'dust', aim: 'ground', weather: 'bloom', swap: { teal: 'dusk', green: 'slate', lime: 'silver', orange: 'green', red: 'teal' } },
-    thunder: { name: 'Trovão', breath: 'zap', aim: 'sky', meal: 'toast', lights: true, weather: 'rain', swap: { teal: 'orange', green: 'yellow', lime: 'white', orange: 'blue', red: 'navy', yellow: 'silver' } },
+    normal: { name: 'Normal', breath: 'flame', might: 1, needsDry: false, power: 'sun', night: 'fire', meal: 'roast', feels: feels.normal, swap: {} },
+    fire: {
+      name: 'Fogo', breath: 'flame', might: 1.35, needsDry: true, power: 'heat', night: 'fire', meal: 'roast', feels: feels.fire,
+      swap: { teal: 'plum', green: 'red', lime: 'orange', orange: 'yellow', red: 'orange' },
+    },
+    ice: {
+      name: 'Gelo', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'crystal', meal: 'freeze', feels: feels.ice,
+      swap: { teal: 'blue', green: 'sky', lime: 'cyan', orange: 'silver', red: 'slate', yellow: 'white' },
+    },
+    earth: {
+      name: 'Terra', breath: 'dust', might: 1, needsDry: false, power: 'bloom', night: 'glow', meal: 'herbs', feels: feels.earth,
+      swap: { teal: 'dusk', green: 'slate', lime: 'silver', orange: 'green', red: 'teal' },
+    },
+    thunder: {
+      name: 'Trovão', breath: 'zap', might: 1, needsDry: false, power: 'rain', night: 'fire', meal: 'toast', feels: feels.thunder,
+      swap: { teal: 'orange', green: 'yellow', lime: 'white', orange: 'blue', red: 'navy', yellow: 'silver' },
+    },
   },
   tempers: {
     calm: { name: 'calmo', food: 1, energy: 1, fun: 0.85, patience: 1.25, likes: { sit: 1.6, look: 1.3 } },

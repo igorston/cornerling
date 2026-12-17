@@ -1,49 +1,62 @@
+import { BAL } from '../../data/balance';
+import type { Touch } from '../../species/species';
 import type { Pet } from '../pet';
+import { SPOT_AT } from '../shop';
 
-/** Como ele aproveita a neve, a chuva e as flores. */
+/** Como ele vive o clima. O que cada um faz está na espécie (`feels`); aqui está só como executar. */
 
-/** Olha para cima e pega um floco, ou uma gota, com a língua. */
-export function taste(p: Pet): void {
-  p.pose = p.t < 1 ? 'gaze' : p.t < 4.2 ? 'taste' : 'lick';
-  if (p.t > 5.6) p.finish(p.wet > 0.2 ? 'shake' : 'rest');
+const near = (p: Pet, list: number[]): number => list.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a));
+function place(p: Pet): number | null {
+  switch (p.variant.feels[p.feeling!].at) {
+    case 'bowl': return p.bowlX - p.reach - 8;
+    case 'puddle': return p.wet > 0.15 ? near(p, p.puddles) : null;
+    case 'flower': return p.weather?.kind === 'bloom' ? p.weather.x - (p.weather.x > p.x ? 1 : -1) * (p.reach + 2) : null;
+    case 'shade': return p.width * SPOT_AT.back - 8;
+    default: return null;
+  }
 }
-/** Se esfrega de barriga para cima na neve, e depois se sacode. */
-export function wallow(p: Pet, dt: number): void {
-  if (p.pack < 0.15) return p.finish();
-  p.pose = p.t < 0.8 ? 'bow' : 'wallow';
-  if (p.t > 0.8) p.every(0.3, dt, () => p.emit('flake', p.x + (p.rnd() - 0.5) * 30, 5, (p.rnd() - 0.5) * 40, 20 + p.rnd() * 18));
-  if (p.t > 4.4) p.finish('shake');
+function touch(p: Pet, kind: Touch, dt: number): void {
+  const r = () => p.rnd() - 0.5, f = p.facing;
+  switch (kind) {
+    case 'smoke': return p.every(0.35, dt, () => p.puff());
+    case 'sweat': return p.every(0.45, dt, () => p.emit('drop', p.x + f * 8 + r() * 14, p.top, r() * 24, 10));
+    case 'spark': return p.every(0.16, dt, () => p.emit('spark', p.x + r() * 34, p.rnd() * p.top, r() * 40, 20));
+    case 'splash': return p.every(0.1, dt, () => p.emit('drop', p.x + r() * 24, 3 + p.rnd() * 12, r() * 80, 28 + p.rnd() * 22));
+    case 'mud': return p.every(0.12, dt, () => p.emit('dirt', p.x + r() * 24, 3, r() * 70, 26 + p.rnd() * 22));
+    case 'flake': return p.every(0.14, dt, () => p.emit('flake', p.x + r() * 30, 4 + p.rnd() * 18, r() * 60, 18 + p.rnd() * 16));
+    case 'chip': return p.every(0.5, dt, () => p.emit('chip', p.x + f * (p.reach + 6) + r() * 6, 26, r() * 12, 0));
+    case 'heart': return p.every(0.9, dt, () => p.emit('heart', p.x + r() * 24, p.top * 0.7));
+    case 'snooze': return p.every(3, dt, () => p.emit('zzz', p.x + f * 18, 18));
+    case 'breathe': return p.blow('front');
+    case 'hover': { const left = p.variant.feels[p.feeling!].steps[p.step - 1][1] - p.t; p.y = left < 0.9 ? Math.max(0, p.y - 14 * dt) : Math.min(8, p.y + 12 * dt); return; }
+    case 'bolt': return;
+  }
 }
-export function shake(p: Pet, dt: number): void {
-  p.pose = 'shake';
-  const kind = p.pack > 0.1 ? 'flake' : 'drop';
-  if (p.t < 1.1) p.every(0.07, dt, () => p.emit(kind, p.x + (p.rnd() - 0.5) * 26, 14 + p.rnd() * 20, (p.rnd() - 0.5) * 90, 24 + p.rnd() * 20));
-  if (p.t > 1.5) p.finish('sit');
-}
-/** Espera um raio ao longe e comemora, de asas abertas. */
-export function awe(p: Pet): void {
+/** Etapa 0 é ir até o lugar; as outras são os gestos, na ordem. */
+export function feel(p: Pet, dt: number): void {
+  const list = p.feeling && p.variant.feels[p.feeling].steps;
+  // O tempo mudou no meio: encerra com calma.
+  if (!list || p.climate !== p.feeling) return p.y > 0 ? p.leave() : p.finish();
   if (p.step === 0) {
-    p.pose = 'gaze';
-    if (p.bolt && p.bolt.t > 0.4) { p.step = 1; p.t = 0; p.prideT = 30; }
-    else if (p.t > 14) p.finish();
+    const to = place(p);
+    if (to === null) { p.step = 1; p.t = 0; } else { const { facing } = p; p.settle(to, facing, dt); }
     return;
   }
-  p.pose = p.t < 1.6 ? 'hop' : 'proud';
-  if (p.t > 4) p.finish();
+  const [pose, long, with_] = list[p.step - 1] ?? list[0];
+  p.pose = pose;
+  if (pose === 'run') { if (p.go(p.target, BAL.speed.run * 0.8, dt)) p.target = p.somewhere(); }
+  if (with_) touch(p, with_, dt);
+  const done = with_ === 'bolt' ? (p.bolt && p.bolt.t > 0.35) || p.t > long : p.t > long;
+  if (!done) return;
+  // Esperou um raio que não veio: sem susto nem festa.
+  if (with_ === 'bolt' && !p.bolt) return p.finish();
+  if (p.step >= list.length) return p.y > 0 ? p.leave() : p.finish();
+  p.step++;
+  p.t = 0;
 }
-/** Vai até a poça mais próxima e pula nela. */
-export function splash(p: Pet, dt: number): void {
-  if (p.wet < 0.2) return p.finish();
-  if (p.step === 0) return p.settle(p.puddles.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a)), p.facing, dt);
-  p.pose = 'hop';
-  p.every(0.12, dt, () => p.emit('drop', p.x + (p.rnd() - 0.5) * 20, 2, (p.rnd() - 0.5) * 70, 34 + p.rnd() * 22));
-  if (p.t > 2.6) p.finish('shake');
-}
-/** Cheira uma flor e espirra. */
-export function sniff(p: Pet, dt: number): void {
-  if (p.weather?.kind !== 'bloom') return p.finish();
-  const side = p.weather.x > p.x ? 1 : -1;
-  if (p.step === 0) return p.settle(p.weather.x - side * (p.reach + 2), side, dt);
-  p.pose = 'tidy';
-  if (p.t > 2.8) p.finish('sneeze');
+/** O alívio acabou, e o clima de que ele não gosta voltou. Olha para cima, suspira e se conforma. */
+export function sigh(p: Pet): void {
+  p.pose = p.t < 1.6 ? 'gaze' : p.t < 2.6 ? 'tidy' : 'sit';
+  if (p.t > 1.7 && p.step === 0) { p.step = 1; p.puff(); }
+  if (p.t > 4.4) p.finish();
 }

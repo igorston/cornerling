@@ -232,9 +232,12 @@ test('capturas: ações, humores, idades, elementos e climas', async ({ page }) 
     await set({ stage, act: 'sleep', x: 28 }); await snap(`idade-${stage}-dorme`, 1500);
     await set({ stage, act: 'drink', x: 160 }); await snap(`idade-${stage}-bebe`, 1900);
   }
-  for (const element of ['fire', 'ice', 'earth', 'thunder']) {
-    await set({ element, stage: element === 'ice' ? 'teen' : 'adult', act: 'breathe', x: 70 }); await snap(`elemento-${element}`, 2800);
-    await snap(`elemento-${element}-clima`, 12000);
+  for (const element of ['normal', 'fire', 'ice', 'earth', 'thunder']) {
+    const stage = element === 'ice' ? 'teen' : element === 'normal' ? 'baby' : 'adult';
+    await set({ element, stage, act: 'breathe', x: 70 }); await snap(`elemento-${element}`, 2200); await snap(`elemento-${element}-marca`, 2500);
+    await set({ element, stage, act: 'ritual', x: 70 }); await snap(`ritual-${element}-1`, 1300); await snap(`ritual-${element}-2`, 1200);
+    await snap(`ritual-${element}-clima`, 12000);
+    await set({ element, stage, act: 'campfire', hour: 21, x: 70 }); await page.waitForFunction(() => (window as any).__pet.fire > 0 && (window as any).__pet.pose === 'lie'); await snap(`noite-${element}`, 2500);
   }
   await pet(page, (p) => { p.boltWait = 0; p.strike(150); }); await snap('raio', 300);
   await set({ worn: { hat: 'santa', neck: 'scarf', eyes: 'glasses' } }); await snap('enfeites-filhote', 600);
@@ -338,7 +341,7 @@ test('colo, chamado e foco na janelinha', async ({ page }) => {
 test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ page, context }) => {
   const asked: string[] = [];
   let reply: 'ok' | 'fail' = 'ok';
-  await context.route(/^https?:/, (route) => { asked.push(route.request().url()); return reply === 'ok' ? route.fulfill({ json: { current: { weather_code: 63, wind_speed_10m: 4 } }, headers: { 'access-control-allow-origin': '*' } }) : route.abort(); });
+  await context.route(/^https?:/, (route) => { asked.push(route.request().url()); return reply === 'ok' ? route.fulfill({ json: { current: { weather_code: 63, wind_speed_10m: 4, temperature_2m: 19 } }, headers: { 'access-control-allow-origin': '*' } }) : route.abort(); });
   await page.goto(`${FILE}?debug=1`);
   await ready(page);
   await page.waitForTimeout(800);
@@ -351,7 +354,7 @@ test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ p
   await page.locator('.stage').screenshot({ path: shot('25-ajustes') });
   await page.waitForTimeout(1500);
   expect(asked.length).toBe(1);
-  expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m$/);
+  expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m,temperature_2m$/);
   reply = 'fail';
   await page.getByLabel('Tempo lá fora').selectOption({ label: 'Recife (PE)' });
   await page.waitForTimeout(600);
@@ -389,7 +392,7 @@ test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {
   await snap('visita', 4500);
   await set({ act: 'butterfly' }); await snap('borboleta', 5000);
   await set({ act: 'rainbow' }); await snap('arco-iris', 6000);
-  for (const sky of ['cloudy', 'rain', 'wind', 'fog']) { await set({ sky, decor: { back: 'windmill' } }); await snap(`ceu-${sky}`, 7500); }
+  for (const sky of ['cloudy', 'rain', 'wind', 'fog', 'hot', 'cold', 'snow']) { await set({ sky, decor: { back: 'windmill' } }); await snap(`ceu-${sky}`, 7500); }
   for (const act of ['scratch', 'dig', 'mirror']) { await set({ act, x: act === 'mirror' ? 160 : 120 }); await snap(`gesto-${act}`, 1500); }
   expect(errors).toEqual([]);
 });
@@ -437,11 +440,11 @@ test('demonstração: não toca no pet salvo', async ({ page }) => {
   const before = await keep();
   await page.getByLabel('Tipo').selectOption('thunder');
   await page.getByLabel('Idade').selectOption('adult');
-  await page.getByRole('button', { name: 'Acender a fogueira' }).click();
+  await page.getByRole('button', { name: 'Anoitecer' }).click();
   await page.waitForFunction(() => (window as any).__pet.act === 'campfire' && (window as any).__pet.step === 1 && (window as any).__pet.t > 1.2);
   await page.locator('.stage').screenshot({ path: shot('30-raio-na-lenha') });
   await page.getByLabel('Tipo').selectOption('ice');
-  await page.getByRole('button', { name: 'Brincar no clima' }).click();
+  await page.getByRole('button', { name: 'Reagir ao clima' }).click();
   await page.waitForTimeout(3500);
   expect(await keep()).toBe(before);
   await page.goto('about:blank');
@@ -460,12 +463,12 @@ test('sopro: sai da boca desenhada, em toda idade, lado e pose', async ({ page }
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
     c.width = s.app.canvas.width; c.height = s.app.canvas.height;
     p.x = 100; p.y = 0; p.act = 'rest';
-    for (const stage of ['baby', 'teen', 'adult']) for (const facing of [1, -1]) for (const [pose, aim] of [['breathe', 'front'], ['spit', 'ground'], ['skyward', 'sky']]) {
+    for (const stage of ['baby', 'teen', 'adult']) for (const facing of [1, -1]) for (const [pose, aim] of [['breathe', 'front'], ['spit', 'ground']]) {
       p.life = { ...p.life, stage, element: 'normal', size: 1 };
       Object.assign(p, { facing, pose, jet: null });
       for (let i = 0; i < 12; i++) s.update(0.05);
       // Só a montagem na tela, sem a asa: o roxo que sobra é o da boca.
-      const hidden = [...s.app.stage.children.filter((x: any) => x !== s.world), ...s.world.children.filter((x: any) => x !== s.rig.root), s.rig.spots.wing], was = hidden.map((x: any) => x.visible);
+      const hidden = [...s.app.stage.children.filter((x: any) => x !== s.world), ...s.world.children.filter((x: any) => x !== s.rig.root), s.rig.spots.wing, s.rig.spots.wingR], was = hidden.map((x: any) => x.visible);
       hidden.forEach((x: any) => { x.visible = false; });
       s.app.render();
       g.clearRect(0, 0, c.width, c.height);
@@ -489,6 +492,42 @@ test('sopro: sai da boca desenhada, em toda idade, lado e pose', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('comer e beber: a boca encosta no que está à frente, em toda idade e lado', async ({ page }) => {
+  const { errors } = await boot(page);
+  const far = await page.evaluate(() => {
+    const w = window as any, p = w.__pet, s = w.__scene, out: string[] = [], act: [string, () => void, number[]][] = [
+      ['carne', () => { p.needs.food = 50; p.ask('feed'); }, [1, -1]],
+      ['lanche', () => { p.startFocus(0); p.needs.food = 20; }, [1]],
+      ['água', () => { p.needs.water = 50; p.ask('water'); }, [1]],
+      ['petisco', () => { p.coins = 50; p.giveTreat('cheesebread'); }, [1, -1]],
+    ];
+    w.__speed(0);
+    for (const stage of ['baby', 'teen', 'adult']) for (const size of [0.9, 1.1]) for (const [name, start, sides] of act) for (const side of sides) {
+      p.life = { ...p.life, stage, element: 'normal', size, bornAt: p.now - ({ baby: 0.1, teen: 3, adult: 9 } as any)[stage] * 864e5 };
+      Object.assign(p, { x: side > 0 ? 60 : 150, y: 0, facing: side, traveler: true, queue: null, meat: null, focus: null, treatWait: 0, must: [], egg: null, weather: null });
+      p.needs = { food: 80, water: 80, energy: 80, fun: 80 };
+      p.patience.stress = 0; p.patience.extra = {};
+      p.begin('rest');
+      start();
+      let worst = 0, n = 0, held = 0;
+      for (let i = 0; i < 20 * 25; i++) {
+        p.update(0.05); s.update(0.05);
+        const b = s.bite();
+        held = b ? held + 1 : 0;
+        // Meio segundo para a cabeça descer.
+        if (held < 12) continue;
+        const m = s.rig.mouth();
+        n++;
+        worst = Math.max(worst, Math.hypot(m.x - b.x, m.y - b.y));
+      }
+      if (!n || worst > 2) out.push(`${stage} ${size} ${name} ${side}: ${worst.toFixed(1)} px em ${n} quadros`);
+    }
+    return out;
+  });
+  expect(far).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo volta', async ({ page }) => {
   const { errors } = await boot(page);
   const got = await page.evaluate(() => {
@@ -506,7 +545,7 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
     };
     const pose = s.rig.update.bind(s.rig);
     s.rig.update = (...a: unknown[]) => { pose(...a); s.rig.root.alpha = 0; };
-    for (const hour of [12, 18, 23]) for (const element of ['ice', 'thunder', 'earth']) {
+    for (const hour of [12, 18, 23]) for (const element of ['normal', 'fire', 'ice', 'thunder', 'earth']) {
       s.hour = p.hour = hour; p.sky = 'clear'; p.traveler = true; s.calm = true;
       p.life = { ...p.life, element }; p.weather = p.cloud = null; p.pack = p.wet = 0; p.fire = 0; s.sky.first = true;
       p.begin('sit');
@@ -515,7 +554,7 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
       const before = read();
       let last = before.light, jump = 0;
       const go = (n: number) => { for (let i = 0; i < n; i++) { step(); const r = read(); jump = Math.max(jump, Math.abs(r.light - last)); last = r.light; } };
-      p.begin('breathe');
+      p.begin('ritual');
       go(20 * 22);
       const during = read();
       p.weather.t = 0.1;
@@ -527,7 +566,7 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
     return out;
   });
   for (const x of got) {
-    expect(x.changed, `${x.name}: o céu muda`).toBeGreaterThan(x.name.startsWith('earth') ? 2 : 12);
+    expect(x.changed, `${x.name}: o céu muda`).toBeGreaterThan(/^(earth|normal)/.test(x.name) ? 2 : /^fire 23/.test(x.name) ? 4 : 12);
     expect(x.back, `${x.name}: o céu volta`).toBeLessThan(6);
     expect(x.jump, `${x.name}: sem salto`).toBeLessThan(0.01);
   }

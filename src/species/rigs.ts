@@ -12,6 +12,8 @@ export interface View {
   life: { stage: Stage; element: string; size: number };
   /** Distância da presa, se houver. */
   prey?: number;
+  /** O que ele está comendo ou bebendo: a boca vai até lá. */
+  bite?: { x: number; y: number } | null;
   /** Rosto vermelho. */
   flush?: boolean;
 }

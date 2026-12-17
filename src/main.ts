@@ -225,7 +225,7 @@ async function start(): Promise<void> {
   button.hidden = !floating.supported;
   hint.textContent = floating.supported ? TXT.hint : TXT.noPip;
   loop.attach(window);
-  if (trial) demo(pet, scene, hint);
+  if (trial) { fixedSky = 'clear'; demo(pet, scene, hint, (s) => { fixedSky = s; }); }
   if (debug) Object.assign(window, { __pet: pet, __scene: scene, __floating: floating, __ui: ui, __prefs: prefs, __sky: (s: Sky | null) => { fixedSky = s; }, __speed: (v: number) => { speed = v; } });
 }
 

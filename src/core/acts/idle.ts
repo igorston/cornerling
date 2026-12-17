@@ -35,7 +35,7 @@ export function smoke(p: Pet, dt: number): void {
 }
 export function glide(p: Pet, dt: number): void {
   p.pose = 'glide';
-  const top = clamp(p.headroom - p.build.tall - 4, 3, 14);
+  const top = clamp(p.headroom - p.build.tall - 11, 3, 14);
   if (p.step === 0 && p.go(p.target, 24, dt)) p.step = 1;
   p.y = p.step ? Math.max(0, p.y - 14 * dt) : Math.min(top, p.y + 12 * dt);
   if (p.step && p.y <= 0) p.finish();
@@ -48,11 +48,10 @@ export function land(p: Pet, dt: number): void {
 export const stretch = (p: Pet): void => p.hold('stretch', 1.8);
 
 export const scratch = (p: Pet): void => p.hold('scratch', 2.6);
-/** Um espirro com um pouco do sopro, na direção de cada um. */
+/** Um espirro com um pouco do sopro. */
 export function sneeze(p: Pet): void {
-  const up = p.variant.aim === 'sky';
-  p.pose = p.t < 1.1 ? 'inhale' : up && p.t < 1.6 ? 'skyward' : 'sneeze';
-  if (p.t > 1.1 && p.t < 1.25) p.blow(p.variant.aim);
+  p.pose = p.t < 1.1 ? 'inhale' : 'sneeze';
+  if (p.t > 1.1 && p.t < 1.25) p.blow('front');
   if (p.t > 2.4) p.finish('look');
 }
 export function dig(p: Pet, dt: number): void {

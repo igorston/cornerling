@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { BED_X, type Body, type Fx, type FxKind, type Pet } from '../core/pet';
 import { SPOT_AT } from '../core/shop';
+import { BAL } from '../data/balance';
 import { RIGS, type Rig } from '../species/rigs';
 import { Jet } from './Jet';
 import { artDef } from './manifest';
@@ -107,17 +108,56 @@ export class Scene {
     this.ground.tint = this.soil.tint = this.backs.tint = this.sky.ground;
     this.bloom += Math.max(-dt / 8, Math.min(dt / 4, (this.pet.weather?.kind === 'bloom' ? 1 : 0) - this.bloom));
 
+    this.water.clear();
     this.furniture(dt);
     this.pets(dt);
     this.lights(night);
     this.book(night);
     this.particles(dt);
     this.puddles();
+    this.aura();
     this.overhead();
     const p = this.pet;
-    this.jet.update(dt, p, this.rig.mouth(), p.force * p.life.size * this.puff, this.cloudY - 4, this.calm);
+    this.jet.update(dt, p, this.rig.mouth(), p.force * p.life.size * this.puff, this.sky.amount.wind, this.calm);
   }
 
+  /** O canto da noite: fogueira, cristal ou cogumelos, e o que sobra de manhã. */
+  private corner(): void {
+    const p = this.pet, lit = p.fire > 0, k = p.hearth, making = p.act === 'campfire' && p.step === 1, kind = making ? p.variant.night : p.lit;
+    // Cresce ao surgir e encolhe no fim.
+    const life = lit ? Math.min(1, p.fire / 40 + 0.3) : 0, age = lit ? BAL.campfireFor - p.fire : 0;
+    const fire = kind === 'fire', wood = fire && (lit || making);
+    const logs = this.show('logs', wood ? 'thing/logs' : 'thing/ashes', fire && (wood || p.ashes) ? { x: p.fireX, y: -2 } : null);
+    logs?.scale.set(k);
+    const flame = this.show('fire', `thing/fire-${1 + (Math.floor(this.t * (this.calm ? 3 : 7)) % 3)}`, fire && lit ? { x: p.fireX, y: 2 } : null);
+    flame?.scale.set(k, k * life * (1 - 0.4 * Math.max(this.sky.amount.rain, this.sky.amount.snow)));
+    const ice = this.show('crystal', `thing/crystal-${age < 0.5 ? 1 : age < 1.2 ? 2 : 3}`, kind === 'crystal' && lit ? { x: p.fireX, y: -2 } : null);
+    ice?.scale.set(k * 0.9 * life);
+    this.show('melt', 'thing/puddle', kind === 'crystal' && !lit && p.ashes ? { x: p.fireX, y: -3 } : null);
+    const many = 3 + Math.round((k - 1) * 4);
+    for (let i = 0; i < 5; i++) {
+      const on = kind === 'glow' && i < many && (lit || p.ashes), side = (i % 2 ? 1 : -1) * Math.ceil(i / 2);
+      const s = this.show(`shroom${i}`, lit ? 'thing/shroom' : 'thing/shroom-off', on ? { x: p.fireX + side * 9 * k, y: -2 - (i % 2) } : null);
+      s?.scale.set(k * (1 - Math.abs(side) * 0.18) * (lit ? Math.min(1, Math.max(0, (age - i * 0.25) * 2)) : 0.8));
+    }
+    const m = p.mark, g = this.water;
+    if (!m) return;
+    const a = Math.min(1, m.t / 12), w = 9 + 6 * p.force;
+    if (m.kind === 'flame') g.ellipse(m.x, 1, w, 2).fill({ color: 0x1a1c2c, alpha: a * 0.5 });
+    if (m.kind === 'frost') { g.ellipse(m.x, 1, w, 2).fill({ color: 0xf4f4f4, alpha: a * 0.8 }); for (let i = -1; i < 2; i++) g.rect(m.x + i * w * 0.5, -1, 1, 2).fill({ color: 0x73eff7, alpha: a }); }
+    if (m.kind === 'dust') { g.ellipse(m.x, 1, w, 2).fill({ color: 0x5d275d, alpha: a * 0.8 }); for (let i = -2; i < 3; i++) g.rect(m.x + i * w * 0.35, (i % 2) - 1, 2, 2).fill({ color: 0x94b0c2, alpha: a }); }
+    if (m.kind === 'zap') for (let i = -1; i < 2; i++) { const x = m.x + i * w * 0.6, y = this.calm ? 0 : Math.floor(this.t * 2 + i * 3) % 2; g.moveTo(x - 3, 1 + y).lineTo(x, -1 - y).lineTo(x + 3, 1).stroke({ width: 1, color: 0xffcd75, alpha: a * 0.8 }); }
+  }
+  /** Brilho do ritual: sobe dos pés e se abre com as asas, na cor do poder. */
+  private aura(): void {
+    const p = this.pet;
+    if (p.act !== 'ritual' || p.t > 5) return;
+    const color = { sun: 0xffcd75, heat: 0xef7d57, snow: 0x73eff7, bloom: 0xa7f070, rain: 0x41a6f6 }[p.variant.power], g = this.glow, tall = p.build.tall * p.life.size;
+    const up = Math.min(1, p.t / 1.7), open = Math.max(0, Math.min(1, (p.t - 1.7) / 0.8)), fade = Math.max(0, Math.min(1, (5 - p.t) / 1.6));
+    for (const [r, a] of [[0.9, 0.06], [0.65, 0.09], [0.42, 0.13]]) g.circle(p.x, -tall * 0.45, tall * r * (0.6 + up * 0.25 + open * 0.45)).fill({ color, alpha: a * up * fade });
+    for (let i = 0; i < 4; i++) { const h = (this.t * 0.5 + i / 4) % 1; g.ellipse(p.x, -h * tall * up, (16 + open * 16) * (tall / 48), 2.5).stroke({ width: 1, color, alpha: (1 - h) * up * fade * 0.8 }); }
+    if (open > 0 && !this.calm) for (let i = 0; i < 10; i++) { const h = (this.t * 0.8 + i * 0.1) % 1, q = i * 2.4; g.rect(Math.round(p.x + Math.cos(q) * (10 + h * 26)), Math.round(-tall * 0.4 - h * tall * 1.1), 2, 2).fill({ color, alpha: (1 - h) * fade }); }
+  }
   /** Neve acumulada em cima de um objeto já mostrado. */
   private snowOn(key: string, id: string, layer = this.things): void {
     const under = this.sprites.get(key), name = `${key}-neve`;
@@ -132,7 +172,7 @@ export class Scene {
   }
   /** Poças, que tremem enquanto chove. */
   private puddles(): void {
-    const p = this.pet, g = this.water.clear(), k = Math.min(1, p.wet * 1.3);
+    const p = this.pet, g = this.water, k = Math.min(1, p.wet * 1.3);
     if (k < 0.08) return;
     p.puddles.forEach((x, i) => {
       const w = (11 + (i % 2) * 5) * k;
@@ -141,7 +181,7 @@ export class Scene {
       if (p.raining) g.ellipse(x + (i - 1) * 3, 3, 1 + ring * w * 0.6, 0.6 + ring * 1.4).stroke({ width: 1, color: 0x73eff7, alpha: (1 - ring) * 0.7 });
     });
   }
-  /** A nuvem do sopro, no alto da cena. A da tempestade brilha por dentro, devagar. */
+  /** A nuvem do ritual, no alto da cena. A da tempestade brilha por dentro, devagar. */
   private overhead(): void {
     const c = this.pet.cloud, dark = c?.kind !== 'snow';
     const s = this.show('cloud', dark ? 'thing/cloud-dark' : 'thing/cloud-light', c ? { x: c.x + (this.calm ? 0 : Math.sin(this.t * 0.4) * 2), y: this.cloudY } : null, 1, '', this.front);
@@ -176,13 +216,8 @@ export class Scene {
     this.snowOn('hoard', `thing/hoard-${Math.max(1, p.hoard)}`);
     this.show('bowl', p.bowl > 0 ? 'thing/bowl-full' : 'thing/bowl-empty', { x: p.bowlX, y: -1 });
     this.show('ice', 'thing/bowl-ice', p.iced ? { x: p.bowlX, y: 0 } : null);
-    const lit = p.fire > 0, wood = lit || (p.act === 'campfire' && p.step === 1);
-    this.show('logs', wood ? 'thing/logs' : 'thing/ashes', wood || p.ashes ? { x: p.fireX, y: -2 } : null);
-    const flame = this.show('fire', `thing/fire-${1 + (Math.floor(this.t * (this.calm ? 3 : 7)) % 3)}`, lit ? { x: p.fireX, y: 2 } : null);
-    const wood2 = this.sprites.get('logs');
-    if (wood2) wood2.scale.set(p.hearth);
-    if (flame) flame.scale.set(p.hearth, p.hearth * Math.min(1, p.fire / 40 + 0.3) * (1 - 0.4 * Math.max(this.sky.amount.rain, this.sky.amount.snow)));
-    // A primeira flor nasce onde o sopro tocou o chão, e as outras em onda, para os dois lados.
+    this.corner();
+    // A primeira flor nasce onde o poder surgiu, e as outras em onda, para os dois lados.
     if (p.weather?.kind === 'bloom') this.bloomAt = { x: p.weather.x, age: p.weather.age };
     for (let i = 0; i < 8; i++) {
       const x = i ? 14 + ((i * 61 + 23) % Math.max(40, this.w - 28)) : Math.round(this.bloomAt.x);
@@ -198,7 +233,7 @@ export class Scene {
     this.show('mouse', Math.floor(this.t * 9) % 2 ? 'thing/mouse-1' : 'thing/mouse-2', m, m && m.vx < 0 ? -1 : 1);
     const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6 });
     if (ball && p.ball) ball.rotation += (p.ball.vx * dt) / 6;
-    this.show('meat', { '': 'thing/meat-raw', roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast' }[p.meat?.prep ?? ''], p.meat);
+    this.show('meat', { '': 'thing/meat-raw', roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs' }[p.meat?.prep ?? ''], p.meat);
     this.show('treat', `treat/${p.treat || 'chili'}`, p.act === 'treat' && p.step === 0 && p.t < 1.5 ? { x: p.x + p.facing * (p.reach + 2), y: 3 } : null);
     for (let i = 0; i < 8; i++) this.show(`coin${i}`, 'thing/coin', p.drops[i] ?? null);
     for (let i = 0; i < 2; i++) {
@@ -208,12 +243,21 @@ export class Scene {
     this.show('bug', Math.floor(this.t * (this.calm ? 3 : 8)) % 2 ? 'thing/bug-1' : 'thing/bug-2', p.bug, 1, '', this.front);
   }
 
+  /** Onde a boca precisa chegar: na carne, no petisco ou na água. */
+  private bite(): { x: number; y: number } | null {
+    const p = this.pet, f = p.facing;
+    if (p.pose === 'drink') return { x: p.bowlX - f * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) };
+    if (p.pose !== 'eat') return null;
+    const chew = Math.sin(this.t * 11) > 0 ? 1.5 : 0;
+    return p.meat ? { x: p.meat.x - f * 6, y: -6 - chew } : p.act === 'treat' ? { x: p.x + f * (p.reach + 1), y: -8 - chew } : { x: p.x + f * p.reach, y: -5 - chew };
+  }
+
   private pets(dt: number): void {
     const p = this.pet, f = p.farness, root = this.rig.root;
     // Ao partir, encolhe rumo às montanhas, por trás delas.
     const parent = f > 0.35 ? this.horizon : this.world;
     if (root.parent !== parent) parent.addChildAt(root, parent === this.world ? this.world.getChildIndex(this.front) : 0);
-    this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0 }, dt);
+    this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite() }, dt);
     const ease = f * f * (3 - 2 * f), x = p.x + (this.w * 0.82 - p.x) * ease, y = p.y + ease * 52;
     root.position.set(Math.round(x), Math.round(-y + (parent === this.horizon ? this.world.y : 0)));
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
@@ -241,11 +285,13 @@ export class Scene {
 
   private lights(night: number): void {
     const p = this.pet, g = this.glow.clear();
-    const halo = (x: number, y: number, size: number, k: number) => { for (const [r, a] of [[48, 0.035], [40, 0.04], [32, 0.05], [24, 0.06], [15, 0.08]]) g.circle(x, y, r * size + Math.sin(this.t * 2) * 1.5).fill({ color: 0xffcd75, alpha: a * k }); };
-    if (p.fire > 0) halo(p.fireX, -8 * p.hearth, p.hearth, 0.4 + Math.max(night, this.sky.gloom * 0.6) * 0.6);
+    const halo = (x: number, y: number, size: number, k: number, color = 0xffcd75) => { for (const [r, a] of [[48, 0.035], [40, 0.04], [32, 0.05], [24, 0.06], [15, 0.08]]) g.circle(x, y, r * size + Math.sin(this.t * 2) * 1.5).fill({ color, alpha: a * k }); };
+    const shine = 0.4 + Math.max(night, this.sky.gloom * 0.6) * 0.6, color = { fire: 0xffcd75, crystal: 0x73eff7, glow: 0xa7f070 }[p.lit];
+    // O cristal respira devagar.
+    if (p.fire > 0) halo(p.fireX, -8 * p.hearth, p.hearth, shine * (p.lit === 'crystal' ? 0.8 + 0.2 * Math.sin(this.t * 0.9) : 1), color);
     if (p.decor.side === 'lantern' && Math.max(night, this.sky.gloom) > 0.1) halo(Math.round(this.w * SPOT_AT.side), -24, 0.75, Math.max(night, this.sky.gloom * 0.8));
-    // Vaga-lumes fazem companhia à noite a quem não acende fogueira.
-    if (night > 0.5 && !p.variant.lights) for (let i = 0; i < 6; i++) {
+    // Vaga-lumes fazem companhia à noite a quem faz cogumelos de luz.
+    if (night > 0.5 && p.variant.night === 'glow') for (let i = 0; i < 6; i++) {
       const a = Math.max(0, Math.sin(this.t * 0.7 + i * 1.9));
       const fx = (i * 47 + Math.sin(this.t * 0.23 + i) * 18 + 30) % this.w, fy = -16 - i * 6 - Math.sin(this.t * 0.4 + i * 2) * 7;
       g.circle(fx, fy, 3).fill({ color: 0xa7f070, alpha: a * 0.18 }).rect(Math.round(fx), Math.round(fy), 1, 1).fill({ color: 0xffcd75, alpha: a });

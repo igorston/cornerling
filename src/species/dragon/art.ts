@@ -1,7 +1,7 @@
 import type { ArtDef } from '../../art/manifest';
 import type { Px } from '../../art/px';
 import type { Stage } from '../species';
-import { arm, body, GROW, head, headBack, leg, legBack, tail, tailBack, wing, type Face } from './parts';
+import { arm, body, GROW, head, headBack, leg, legBack, tail, tailBack, wing, WING_FORMS, wingBox, type Face, type WingForm } from './parts';
 
 /** Lista e desenho das peças do dragão. Não importa Pixi. */
 const LOOK: Record<Stage, [prompt: string, note: string]> = {
@@ -27,6 +27,13 @@ const EXPRESSIONS: [id: string, prompt: string, note: string][] = [
   ['side', 'eye glancing back over the shoulder', 'olhar de lado'],
 ];
 
+const WING_TEXT: Record<WingForm, { prompt: string; note: string }> = {
+  fold: { prompt: 'only one dragon wing neatly folded along the back, wrist joint pointing up, wing tips pointing back to the left, orange membrane with red shading, green bones, shoulder joint at the bottom right', note: 'asa em repouso, dobrada sobre as costas; a junta fica embaixo, à direita' },
+  wrap: { prompt: 'only one dragon wing folded and closed, narrow, hanging down, orange membrane with red shading, green bones, shoulder joint at the top right', note: 'asa enrolada no corpo; a junta fica em cima, à direita' },
+  half: { prompt: 'only one dragon wing half open, orange membrane with red shading, green bones, shoulder joint at the bottom right', note: 'asa meio aberta; a junta fica embaixo, à direita' },
+  up: { prompt: 'only one dragon wing fully open and raised, tall, orange membrane with red shading, green bones, shoulder joint at the bottom right', note: 'asa aberta para cima; a junta fica embaixo, à direita' },
+  down: { prompt: 'only one dragon wing fully open on the downstroke, wide, orange membrane with red shading, green bones, shoulder joint at the top right', note: 'asa aberta para baixo; a junta fica em cima, à direita' },
+};
 function pieces(stage: Stage): ArtDef[] {
   const f = `dragon/${stage}`, [look, who] = LOOK[stage], { w, h, area } = HEADS[stage], k = GROW[stage];
   const head = `only the head of a ${look}, round head, short snout, one big eye`;
@@ -40,7 +47,7 @@ function pieces(stage: Stage): ArtDef[] {
     part('body-back', 26, 24, 0.5, 0.9, `only the torso of a ${look}, seen from behind, orange spikes down the middle, no belly, no head, no arms, no legs, no wings`, 'tronco de costas'),
     part('tail', 26, 18, 0.8, 0.72, `only the tail of a ${look}, thick base at the right, thin at the left, orange leaf shaped tip`, 'cauda; a base fica à direita'),
     part('tail-back', 19, 14, 0.5, 0.15, `only the tail of a ${look}, seen from behind, starting at the top center, hanging down and curling to the right, orange leaf shaped tip`, 'cauda de costas; a base fica no alto, no meio'),
-    part('wing', 26, 24, 0.85, 0.85, 'only one dragon wing, orange membrane with red shading, green bones, shoulder joint at the bottom right', 'asa; a junta fica embaixo, à direita', stage === 'adult' ? 1.6 : k),
+    ...WING_FORMS.map((form): ArtDef => ({ id: `${f}/wing-${form}`, ...wingBox(stage, form), ...WING_TEXT[form], note: `${WING_TEXT[form].note} (${who})` })),
     part('arm', 11, 11, 0.3, 0.3, `only one short arm of a ${look}, shoulder at the top left, small white claws at the bottom right`, 'braço; usado duas vezes'),
     part('leg', 15, 13, 0.4, 0.3, `only one short chubby leg of a ${look}, round thigh at the top, foot pointing right, small white claws`, 'perna; usada duas vezes'),
     part('leg-back', 13, 12, 0.45, 0.3, `only one short chubby leg of a ${look}, seen from behind, foot pointing slightly right, no claws`, 'perna de costas; usada duas vezes, uma espelhada'),
@@ -58,9 +65,10 @@ export function draw(path: string): Px {
     case 'tail': return tail(stage);
     case 'tail-back': return tailBack(stage);
     case 'leg-back': return legBack(stage);
-    case 'wing': return wing(stage);
     case 'arm': return arm(stage);
     case 'leg': return leg(stage);
-    default: return head(stage, (name === 'head' ? '' : name.slice(5)) as Face);
+    default:
+      if (name.startsWith('wing-')) return wing(stage, name.slice(5) as WingForm);
+      return head(stage, (name === 'head' ? '' : name.slice(5)) as Face);
   }
 }

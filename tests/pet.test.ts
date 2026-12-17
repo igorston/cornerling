@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RUN } from '../src/core/acts';
 import { Pet, type Act } from '../src/core/pet';
 import { REQS } from '../src/core/requests';
 import { Save, type Store } from '../src/core/save';
@@ -155,19 +156,37 @@ describe('autonomia', () => {
       expect(p.mouse).toBeNull();
     }
   });
-  it('cada um prepara a carne e acende a fogueira do seu jeito, ou não; e cada elemento muda o ambiente', () => {
+  it('cada elemento tem a sua versão de tudo, e cada uma funciona', () => {
     for (const el of Object.keys(dragon.variants)) {
-      const { meal, lights } = dragon.variants[el], p = make(60), q = make(80), b = make(80);
-      p.life.element = q.life.element = b.life.element = el;
-      let cooked = false, lit = false;
+      const { meal, night, power, breath } = dragon.variants[el], p = make(60), q = make(80), b = make(80), r = make(80);
+      for (const x of [p, q, b, r]) x.life.element = el;
+      let cooked = '';
       p.ask('feed');
-      until(p, () => { cooked ||= !!p.meat?.prep; return p.act === 'lick'; });
+      until(p, () => { cooked = p.meat?.prep || cooked; return p.act === 'lick'; });
       q.hour = 21;
-      until(q, () => (lit ||= q.fire > 0), 400);
-      expect([el, cooked, lit]).toEqual([el, !!meal, !!lights]);
+      until(q, () => q.fire > 0, 400);
       b.begin('breathe');
-      run(b, 7);
-      expect(b.weather?.kind).toBe(dragon.variants[el].weather);
+      run(b, 3.5);
+      r.begin('ritual');
+      run(r, 6);
+      expect([el, cooked, q.fire > 0, q.lit, b.mark?.kind, b.weather, r.weather?.kind]).toEqual([el, meal, true, night, breath, null, power]);
+    }
+  });
+  it('pousa antes de qualquer ação de chão, venha de onde vier', () => {
+    for (const stage of ['baby', 'teen', 'adult'] as const) for (const act of Object.keys(RUN) as Act[]) {
+      if (['glide', 'land', 'held', 'farewell', 'hatch'].includes(act)) continue;
+      const p = make(70, 3);
+      p.life.stage = stage;
+      p.life.bornAt = T0 - { baby: 0, teen: 3, adult: 8 }[stage] * DAY;
+      p.begin('glide');
+      until(p, () => p.y > 2.5, 20);
+      expect(p.y).toBeGreaterThan(2.5);
+      p.begin(act);
+      for (let i = 0; i < 200; i++) {
+        run(p, 0.05);
+        // Só quem brinca no vento sai do chão por conta própria.
+        if (p.y > 0.5 && !['glide', 'land', 'feel'].includes(p.act)) throw new Error(`${act} a ${p.y} px do chão em ${p.act}`);
+      }
     }
   });
   it('um dia inteiro sozinho: se mantém, varia e demonstra', () => {
@@ -284,7 +303,7 @@ describe('salvamento', () => {
   };
   const coins = (s: Store) => (new Save(s).read()?.pets.dragon as { coins: number } | undefined)?.coins;
   it('recarrega no meio de cada ação e continua igual', () => {
-    for (const act of ['walk', 'glide', 'sleep', 'drink', 'hunt', 'coins', 'ball', 'campfire', 'scorch', 'greet', 'breathe', 'farewell'] as Act[]) {
+    for (const act of ['walk', 'glide', 'sleep', 'drink', 'hunt', 'coins', 'ball', 'campfire', 'scorch', 'greet', 'breathe', 'ritual', 'feel', 'farewell'] as Act[]) {
       const p = make(40);
       if (act === 'farewell') { p.life.bornAt = T0 - 20 * DAY; p.away(1); p.away(1); }
       p.begin(act);

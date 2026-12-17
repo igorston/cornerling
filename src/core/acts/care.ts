@@ -54,7 +54,7 @@ export function meat(p: Pet, dt: number): void {
   if (!m) return p.finish();
   const side = m.x >= p.x ? 1 : -1;
   // Para preparar, para um pouco antes: quanto maior ele for, mais longe o sopro alcança.
-  const { meal } = p.variant, raw = !!meal && !m.prep, far = p.reach + (raw ? p.gap : 0);
+  const { meal } = p.variant, raw = !m.prep && !p.doused, far = p.reach + (raw ? p.gap : 0);
   if (p.step === 0) {
     p.pose = 'run';
     if (!p.go(clamp(m.x - side * far, 16, p.width - 16), BAL.speed.run * 0.8, dt)) return;
@@ -66,7 +66,7 @@ export function meat(p: Pet, dt: number): void {
   p.pose = p.t < 0.5 ? 'inhale' : 'spit';
   if (p.t > 0.5) p.blow('ground', { x: m.x, y: 5 });
   if (p.t > 1.8) {
-    m.prep = meal!;
+    m.prep = meal;
     p.step = 0;
     p.t = 0;
     if (meal !== 'freeze') for (let i = 0; i < 3; i++) p.emit('smoke', m.x, 12 + i * 3, 0, 8);
@@ -75,6 +75,8 @@ export function meat(p: Pet, dt: number): void {
 /** Mastiga por uns segundos e recebe o ganho. */
 function chew(p: Pet, love: number, dt: number): void {
   p.pose = 'eat';
+  // Sem fogo na chuva, come sem assar, e de cara feia.
+  if (p.doused && !p.meat?.prep && p.t < 0.1) p.react = { kind: 'angry', t: 1.5 };
   const frozen = p.meat?.prep === 'freeze';
   p.every(frozen ? 0.2 : 0.35, dt, () => p.emit(frozen ? 'chip' : 'crumb', p.x + p.facing * p.reach, 5));
   if (p.t > 2.8) { p.meat = null; p.reward('food', love, 'lick'); }

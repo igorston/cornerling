@@ -18,9 +18,10 @@ O Cornerling é um bichinho virtual que roda em uma página do navegador. Esta n
 Em Ajustes, "Tempo lá fora" vem em **Imaginário, sem internet**. Se a pessoa escolher uma cidade da lista, o jogo passa a fazer, uma vez por hora, uma consulta como esta:
 
 ```
-GET https://api.open-meteo.com/v1/forecast?latitude=-15.8&longitude=-47.9&current=weather_code,wind_speed_10m
+GET https://api.open-meteo.com/v1/forecast?latitude=-15.8&longitude=-47.9&current=weather_code,wind_speed_10m,temperature_2m
 ```
 
+- Pede três informações: o tempo, o vento e a temperatura.
 - A coordenada é a da cidade escolhida, arredondada em cerca de 10 km. Não usa GPS nem a localização do computador.
 - Vai sem cookies e sem a página de origem (`no-referrer`). Como em qualquer acesso, o serviço vê o endereço IP da rede.
 - Nada sobre a pessoa, o computador ou o pet é enviado.

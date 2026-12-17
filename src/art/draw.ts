@@ -40,6 +40,20 @@ function cloudArt(dark: boolean): Px {
   p.blob(16, 17, 14, 7, r).blob(55, 17, 15, 7, r).blob(28, 12, 14, 10.5, r).blob(45, 11, 13, 9.5, r).blob(36, 18, 24, 7, r);
   return p;
 }
+/** Cristal de gelo, em três etapas de crescimento. */
+function crystal(n: number): Px {
+  const p = new Px(24, 30), up = [12, 20, 28][n - 1];
+  const spike = (x: number, high: number, w: number, lean: number) => { const b = 28; p.poly([[x - w, b], [x - w * 0.7 + lean, b - high * 0.75], [x + lean * 1.4, b - high], [x + w * 0.7 + lean, b - high * 0.75], [x + w, b]], 'sky').poly([[x, b], [x + lean * 1.4, b - high], [x + w * 0.7 + lean, b - high * 0.75], [x + w, b]], 'blue').line(x - w * 0.5 + lean * 0.5, b - 2, x - w * 0.4 + lean, b - high * 0.7, 'cyan'); };
+  if (n > 1) { spike(6, up * 0.55, 3, -2); spike(18, up * 0.62, 3, 2); }
+  spike(12, up, 4, 0);
+  return p.outline().line(11, 27 - up * 0.2, 11, 27 - up * 0.6, 'white');
+}
+/** Cogumelo de luz; apagado, de manhã. */
+function shroom(on: boolean): Px {
+  const p = new Px(13, 14);
+  p.rect(5, 7, 3, 6, on ? 'white' : 'silver').blob(6, 5.5, 5.4, 4.2, on ? ['teal', 'green', 'lime'] : ['dusk', 'slate', 'slate']).outline();
+  return on ? p.rect(3, 4, 2, 2, 'white').rect(7, 3, 2, 1, 'white').set(9, 6, 'white') : p;
+}
 /** Carne dentro de um bloco de gelo. */
 function iceMeat(): Px {
   const p = meat(true), q = new Px(18, 14).rect(1, 1, 16, 12, 'sky');
@@ -257,6 +271,13 @@ export function draw(id: string): Px {
     case 'thing/meat-ice': return iceMeat();
     case 'thing/meat-toast': return meat(false).line(3, 4, 6, 10, 'ink').line(6, 3, 9, 9, 'ink').set(4, 3, 'yellow').set(9, 4, 'yellow');
     case 'thing/bowl-ice': return new Px(24, 12).rect(2, 1, 19, 2, 'cyan').rect(4, 1, 6, 1, 'white').rect(15, 2, 3, 1, 'white').rect(4, 3, 1, 3, 'cyan').rect(9, 3, 1, 2, 'white').rect(17, 3, 1, 4, 'cyan').outline();
+    case 'thing/meat-herbs': { const p = meat(false); for (const [x, y] of [[4, 4], [7, 3], [9, 6], [5, 8], [8, 9]]) p.rect(x, y, 2, 1, 'green').set(x, y, 'lime'); return p; }
+    case 'thing/crystal-1': return crystal(1);
+    case 'thing/crystal-2': return crystal(2);
+    case 'thing/crystal-3': return crystal(3);
+    case 'thing/shroom': return shroom(true);
+    case 'thing/shroom-off': return shroom(false);
+    case 'thing/puddle': return new Px(24, 9).blob(11.5, 7, 9, 1.6, ['blue', 'sky', 'cyan']);
     case 'thing/cloud-light': return cloudArt(false);
     case 'thing/cloud-dark': return cloudArt(true);
     case 'thing/egg': return egg(false);
@@ -277,6 +298,7 @@ export function draw(id: string): Px {
     case 'bg/sky-day': return sky(['sky', 'sky', 'cyan', 'white']);
     case 'bg/sky-pale': return sky(['slate', 'silver', 'silver', 'white']);
     case 'bg/sky-lead': return sky(['dusk', 'dusk', 'slate', 'slate', 'silver']);
+    case 'bg/sky-hot': return sky(['sky', 'yellow', 'orange', 'yellow', 'white']);
     case 'bg/sky-warm': return sky(['sky', 'cyan', 'cyan', 'yellow', 'white']);
     case 'bg/sky-dusk': return sky(['navy', 'plum', 'red', 'orange', 'yellow']);
     case 'bg/sky-night': return sky(['ink', 'ink', 'navy', 'navy', 'blue'], 46);

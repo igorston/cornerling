@@ -53,6 +53,11 @@ export const BAL = {
   firstScene: 2400,
   scene: [8400, 5400],
   weatherFor: 180,
+  /** Poder do clima: o intervalo mínimo entre dois, e quanto ele aguenta um clima que detesta antes de usar. */
+  powerAgain: 7200,
+  powerSpread: 3600,
+  endure: 900,
+  markFor: 45,
   /** Neve e poças: segundos para juntar e para sumir. */
   pack: [40, 60],
   wet: [50, 90],

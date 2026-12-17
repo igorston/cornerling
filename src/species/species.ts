@@ -1,27 +1,45 @@
 import type { Color } from '../art/px';
+import type { Pose } from '../core/pet';
 
 /**
  * O contrato de uma espécie. Tudo o que é próprio de um pet mora em `src/species/<nome>/`:
- * os dados aqui descritos (sem Pixi, para testar sem navegador) e a parte visual (ver `views.ts`).
+ * os dados aqui descritos (sem Pixi, para testar sem navegador), a arte (`arts.ts`) e a montagem (`rigs.ts`).
  */
 export type Stage = 'baby' | 'teen' | 'adult';
-/** O efeito especial da espécie. No dragão, o sopro. */
+/** O sopro: sempre para a frente, com a cara de cada elemento. */
 export type Breath = 'flame' | 'frost' | 'dust' | 'zap';
-export type Weather = 'snow' | 'bloom' | 'rain';
+/** O tempo que o poder de cada um traz, por alguns minutos. */
+export type Weather = 'sun' | 'heat' | 'snow' | 'bloom' | 'rain';
+/** O que ele prepara ao anoitecer para descansar perto. */
+export type Night = 'fire' | 'crystal' | 'glow';
+export type Meal = 'roast' | 'freeze' | 'toast' | 'herbs';
 
+/** Climas a que todos reagem, venham de fora ou de um poder. */
+export type Climate = 'sun' | 'heat' | 'cold' | 'rain' | 'storm' | 'snow' | 'wind' | 'fog' | 'spring';
+export const CLIMATES: Climate[] = ['sun', 'heat', 'cold', 'rain', 'storm', 'snow', 'wind', 'fog', 'spring'];
+/** O que acompanha um gesto. `bolt` espera um raio ao longe; `hover` tira os pés do chão; `breathe` sopra. */
+export type Touch = 'smoke' | 'sweat' | 'spark' | 'splash' | 'mud' | 'flake' | 'chip' | 'heart' | 'snooze' | 'breathe' | 'bolt' | 'hover';
+export interface Reaction {
+  /** 1 ama, 0 tanto faz, -1 detesta: quem detesta usa o próprio poder mais cedo. */
+  like: 1 | 0 | -1;
+  /** Onde: no lugar em que estiver, perto do pote, na poça ou na flor mais próxima, ou na sombra. */
+  at?: 'bowl' | 'puddle' | 'flower' | 'shade';
+  /** Gestos em sequência: postura, segundos e o que a acompanha. */
+  steps: [Pose, number, Touch?][];
+}
+
+/** Uma variação (no dragão, o elemento). Nenhum campo é opcional de propósito: ninguém fica sem a sua versão. */
 export interface Variant {
   name: string;
   breath: Breath;
-  /** Sopro mais forte. */
-  big?: true;
-  /** Muda o tempo em volta por alguns minutos. */
-  weather?: Weather;
-  /** Para onde o sopro vai: é lá que a mudança acontece. */
-  aim: 'front' | 'sky' | 'ground';
-  /** Como prepara a carne; sem isto, come crua. */
-  meal?: 'roast' | 'freeze' | 'toast';
-  /** O sopro acende a fogueira? */
-  lights?: true;
+  /** Intensidade do sopro. */
+  might: number;
+  /** A chuva apaga o sopro? */
+  needsDry: boolean;
+  power: Weather;
+  night: Night;
+  meal: Meal;
+  feels: Record<Climate, Reaction>;
   /** Trocas de cor em relação à variação básica; valem também para imagens de IA, que usam a mesma paleta. */
   swap: Partial<Record<Color, Color>>;
 }
