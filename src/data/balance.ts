@@ -53,6 +53,12 @@ export const BAL = {
   firstScene: 2400,
   scene: [8400, 5400],
   weatherFor: 180,
+  /** Neve e poças: segundos para juntar e para sumir. */
+  pack: [40, 60],
+  wet: [50, 90],
+  /** Segurança visual: nunca dois raios com menos que isto entre eles. */
+  boltAgain: 9,
+  boltSpread: 14,
   campfireFor: 600,
   campfireAgain: 14400,
   campfireFrom: 17,

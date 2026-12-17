@@ -155,18 +155,18 @@ describe('autonomia', () => {
       expect(p.mouse).toBeNull();
     }
   });
-  it('só normal e fogo assam e acendem a fogueira; cada elemento muda o ambiente', () => {
+  it('cada um prepara a carne e acende a fogueira do seu jeito, ou não; e cada elemento muda o ambiente', () => {
     for (const el of Object.keys(dragon.variants)) {
-      const fiery = el === 'normal' || el === 'fire', p = make(60), q = make(80), b = make(80);
+      const { meal, lights } = dragon.variants[el], p = make(60), q = make(80), b = make(80);
       p.life.element = q.life.element = b.life.element = el;
       let cooked = false, lit = false;
       p.ask('feed');
-      until(p, () => { cooked ||= !!p.meat?.cooked; return p.act === 'lick'; });
+      until(p, () => { cooked ||= !!p.meat?.prep; return p.act === 'lick'; });
       q.hour = 21;
       until(q, () => (lit ||= q.fire > 0), 400);
-      expect([el, cooked, lit]).toEqual([el, fiery, fiery]);
+      expect([el, cooked, lit]).toEqual([el, !!meal, !!lights]);
       b.begin('breathe');
-      run(b, 4);
+      run(b, 7);
       expect(b.weather?.kind).toBe(dragon.variants[el].weather);
     }
   });

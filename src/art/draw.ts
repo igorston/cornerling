@@ -34,6 +34,18 @@ function bed(): Px {
   for (let x = 6; x < 46; x += 8) p.set(x, 12, 'yellow').set(x + 1, 12, 'yellow');
   return p.outline();
 }
+/** Nuvem: clara para a neve, escura para a chuva. */
+function cloudArt(dark: boolean): Px {
+  const p = new Px(72, 26), r: Ramp = dark ? ['ink', 'dusk', 'slate'] : ['silver', 'white', 'white'];
+  p.blob(16, 17, 14, 7, r).blob(55, 17, 15, 7, r).blob(28, 12, 14, 10.5, r).blob(45, 11, 13, 9.5, r).blob(36, 18, 24, 7, r);
+  return p;
+}
+/** Carne dentro de um bloco de gelo. */
+function iceMeat(): Px {
+  const p = meat(true), q = new Px(18, 14).rect(1, 1, 16, 12, 'sky');
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 18; x++) if (p.get(x, y) && (x + y) % 2) q.set(x, y, p.get(x, y));
+  return q.outline().line(2, 2, 2, 7, 'white').line(2, 2, 7, 2, 'white').set(14, 10, 'cyan').set(13, 11, 'cyan').set(12, 3, 'cyan');
+}
 function meat(raw: boolean): Px {
   const p = new Px(18, 14);
   p.rect(11, 6, 5, 2, 'white').rect(15, 4, 2, 2, 'white').rect(15, 8, 2, 2, 'white');
@@ -209,9 +221,6 @@ function sky(stops: Color[], stars = 0): Px {
   for (let i = 0; i < stars; i++) p.set((i * 89) % 256, (i * 37) % 70, i % 3 ? 'silver' : 'white');
   return p;
 }
-function cloud(p: Px, x: number, y: number, s: number, r: Ramp): Px {
-  return p.blob(x, y, 9 * s, 4 * s, r).blob(x + 8 * s, y - 3 * s, 7 * s, 5 * s, r).blob(x + 17 * s, y, 8 * s, 3.5 * s, r);
-}
 function hills(): Px {
   const p = new Px(256, 48), w = (x: number, k: number) => Math.sin((x / 256) * Math.PI * 2 * k);
   for (let x = 0; x < 256; x++) {
@@ -245,6 +254,11 @@ export function draw(id: string): Px {
     case 'thing/ball': return ball();
     case 'thing/meat': return meat(false);
     case 'thing/meat-raw': return meat(true);
+    case 'thing/meat-ice': return iceMeat();
+    case 'thing/meat-toast': return meat(false).line(3, 4, 6, 10, 'ink').line(6, 3, 9, 9, 'ink').set(4, 3, 'yellow').set(9, 4, 'yellow');
+    case 'thing/bowl-ice': return new Px(24, 12).rect(2, 1, 19, 2, 'cyan').rect(4, 1, 6, 1, 'white').rect(15, 2, 3, 1, 'white').rect(4, 3, 1, 3, 'cyan').rect(9, 3, 1, 2, 'white').rect(17, 3, 1, 4, 'cyan').outline();
+    case 'thing/cloud-light': return cloudArt(false);
+    case 'thing/cloud-dark': return cloudArt(true);
     case 'thing/egg': return egg(false);
     case 'thing/egg-cracked': return egg(true);
     case 'thing/logs': return logs(false);
@@ -260,7 +274,10 @@ export function draw(id: string): Px {
     case 'thing/bowl-full': return bowl(true);
     case 'thing/bowl-empty': return bowl(false);
     case 'thing/bed': return bed();
-    case 'bg/sky-day': { const p = sky(['sky', 'sky', 'cyan', 'white']); cloud(p, 40, 34, 1, ['silver', 'white', 'white']); return cloud(p, 170, 46, 1.2, ['silver', 'white', 'white']); }
+    case 'bg/sky-day': return sky(['sky', 'sky', 'cyan', 'white']);
+    case 'bg/sky-pale': return sky(['slate', 'silver', 'silver', 'white']);
+    case 'bg/sky-lead': return sky(['dusk', 'dusk', 'slate', 'slate', 'silver']);
+    case 'bg/sky-warm': return sky(['sky', 'cyan', 'cyan', 'yellow', 'white']);
     case 'bg/sky-dusk': return sky(['navy', 'plum', 'red', 'orange', 'yellow']);
     case 'bg/sky-night': return sky(['ink', 'ink', 'navy', 'navy', 'blue'], 46);
     case 'bg/hills': return hills();

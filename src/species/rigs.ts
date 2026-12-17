@@ -15,6 +15,6 @@ export interface View {
   /** Rosto vermelho. */
   flush?: boolean;
 }
-export interface Rig { readonly root: Container; calm: boolean; update(v: View, dt: number): void; }
+export interface Rig { readonly root: Container; calm: boolean; update(v: View, dt: number): void; /** Onde está a boca agora, nas coordenadas de quem contém a montagem. */ mouth(): { x: number; y: number }; }
 /** A montagem animada de cada espécie. */
 export const RIGS: Record<string, new (calm: boolean) => Rig> = { dragon: Dragon };

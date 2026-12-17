@@ -16,8 +16,12 @@ export interface Variant {
   big?: true;
   /** Muda o tempo em volta por alguns minutos. */
   weather?: Weather;
-  /** Assa a comida e acende a fogueira. */
-  cooks?: true;
+  /** Para onde o sopro vai: é lá que a mudança acontece. */
+  aim: 'front' | 'sky' | 'ground';
+  /** Como prepara a carne; sem isto, come crua. */
+  meal?: 'roast' | 'freeze' | 'toast';
+  /** O sopro acende a fogueira? */
+  lights?: true;
   /** Trocas de cor em relação à variação básica; valem também para imagens de IA, que usam a mesma paleta. */
   swap: Partial<Record<Color, Color>>;
 }
@@ -29,6 +33,8 @@ export interface Species {
   stages: Record<Stage, string>;
   /** Medidas de cada idade, em pixels: onde fica a boca em relação aos pés, e a altura. */
   build: Record<Stage, { reach: number; mouth: number; tall: number }>;
+  /** Tamanho do sopro em cada idade. */
+  force: Record<Stage, number>;
   variants: Record<string, Variant>;
   tempers: Record<string, Temper>;
   /** Variação e temperamento do primeiro da família. */

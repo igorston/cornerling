@@ -8,7 +8,10 @@
 - **Não pode distrair:** sem som, sem tela piscando, sem notificação. Pausas longas entre ações.
 - **Ele não fala.** Nada de balões ou frases dele na tela; tudo é expressão e animação. Os textos `did`, `events` e `mood` são a interface narrando para leitores de tela.
 - **Todo dragão é imortal.** Adulto é o último estágio; ele parte, não morre. Ele bota o ovo sozinho ("o pai", nunca "os pais").
-- **Só normal e fogo cospem fogo**, assam e acendem a fogueira (`cooks`).
+- **O sopro vai para onde a mudança acontece** (`aim`): normal e fogo, para a frente; gelo e trovão, para o céu, onde nasce a nuvem; terra, para o chão. Normal, fogo e trovão acendem a fogueira direto na lenha (`lights`); não complique com nuvem. Cada um tem a sua comida (`meal`).
+- **Sopro:** as regras só dizem para onde (`pet.blow(aim, alvo)`, que vale para aquele passo). A cena pergunta a boca à montagem (`Rig.mouth()`); nunca calcule a posição dela nas regras. O tamanho vem de `force`, na espécie.
+- **O tempo do sopro toma o lugar do de fora**, com céu, nuvens e paisagem próprios; não some os dois.
+- **Raios:** quem decide quando é `Pet.strike()`, com intervalo mínimo (`boltAgain`). O brilho da cena não pode saltar: há um teste e2e que mede.
 - **No foco, só fome e sede o tiram do livro**, e ele volta para o mesmo. Sono e diversão esperam; no foco sem hora para acabar (`end: 0`), o sono também vale. É o único modo de silêncio: não crie outro.
 - **Nada fora de `src/species/` conhece o dragão.** Há um teste para isso.
 - **Mexeu em `balance.ts`?** Rode `npm run balance`. Com 2 cuidados por dia, ele deve passar 60% do tempo bem e menos de 10% carente.
@@ -27,7 +30,8 @@
 | Arquivo | Conteúdo |
 |---|---|
 | `src/core/pet.ts` | Estado, pedidos, passagem do tempo, `decide()`, troca de ações e salvamento |
-| `src/core/acts/` | Uma função por ação, por tema: `idle`, `care`, `scenes`, `family`, `together` |
+| `src/core/acts/` | Uma função por ação, por tema: `idle`, `care`, `scenes`, `weather`, `family`, `together` |
+| `src/demo.ts` | `?demo`: escolhe elemento, idade e cena sem ler nem gravar o pet |
 | `src/core/requests.ts` | Paciência e barra estragada |
 | `src/core/mood.ts` | Humor, pose de cada um, e sinais de necessidade leve (`hintOf`) |
 | `src/core/life.ts`, `visit.ts` | Idade, ovo, herança, álbum; visitas |
@@ -39,7 +43,9 @@
 | `src/species/dragon/` | `index.ts` (dados), `parts.ts` e `art.ts` (desenho), `Rig.ts` (poses) |
 | `src/species/{index,arts,rigs}.ts` | Registros: dados, arte (sem Pixi) e montagem (com Pixi) |
 | `src/art/draw.ts`, `px.ts`, `manifest.ts` | Desenho por código do que é comum, paleta, lista de artes |
-| `src/art/Scene.ts` | Cenário, hora, clima, casa, livro, visitas, partículas, escala |
+| `src/art/Scene.ts` | Monta tudo: casa, pets, livro, partículas, escala |
+| `src/art/Sky.ts` | Céu, nuvens, montanhas, chuva, neve, raios. Um `Look` por tempo, de fora ou trazido pelo sopro |
+| `src/art/Jet.ts` | O sopro de todos os elementos, a partir da boca, no tamanho de quem sopra |
 | `src/window/pip.ts` | Janelinha e laço |
 | `src/ui/` | Barra, lista do menu e telas. `state.svelte.ts` é a ponte com o jogo |
 | `scripts/sim.ts` | Simulação de semanas de trabalho, usada por `npm run balance` e pelos testes |

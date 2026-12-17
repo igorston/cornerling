@@ -38,6 +38,8 @@ const HEAD: Record<Stage, HeadShape> = {
   },
 };
 
+/** Abertura da boca na imagem da cabeça. */
+export const mouthOf = (stage: Stage): [number, number] => [26 + Math.round(HEAD[stage].mouth[0]), 24 + Math.round(HEAD[stage].mouth[1])];
 export function head(stage: Stage, face: Face): Px {
   const s = HEAD[stage], p = new Px(s.w, s.h), [ex, ey] = s.eye, mx = Math.round(s.mouth[0]), my = Math.round(s.mouth[1]);
   for (const h of s.horns) p.poly(h, 'yellow').line(h[1][0] + 1, h[1][1] + 1, h[0][0], h[0][1] - 1, 'orange');

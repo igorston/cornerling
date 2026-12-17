@@ -11,4 +11,10 @@ body.away #home { display: none; }
 .stage.big { --fs: 17px; --btn: 38px; }
 .stage canvas { display: block; image-rendering: pixelated; }
 .floating .stage { height: 100vh; }
+.demo { display: grid; gap: 10px; justify-items: center; padding: 12px 16px; background: #333c57; border-radius: 6px; }
+.demo p { margin: 0; }
+.demo div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.demo button, .demo select { min-height: 32px; padding: 4px 12px; font: inherit; color: #f4f4f4; background: #3b5dc9; border: 0; border-radius: 4px; cursor: pointer; }
+.demo select { background: #1a1c2c; }
+.demo :focus-visible { outline: 2px solid #ffcd75; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .stage * { transition: none !important; } }

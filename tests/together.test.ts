@@ -39,6 +39,7 @@ describe('equilíbrio de uma semana de trabalho', () => {
     const ice = week({ element: 'ice', days: 3 });
     expect(share(ice, GOOD)).toBeGreaterThan(0.6);
     expect(ice.starts.campfire).toBeUndefined();
+    for (const element of ['thunder', 'earth']) { const w = week({ element, days: 3 }); expect(share(w, GOOD)).toBeGreaterThan(0.6); expect(w.scenes).toBeLessThan(5.2); }
   });
   it('sem nenhum cuidado, só fica carente depois de um dia útil', () => {
     expect(week({ care: 0, days: 1 }).mood.needy ?? 0).toBeLessThan(0.12);
@@ -134,6 +135,123 @@ describe('foco sem hora para acabar', () => {
     expect(p.focus?.end).toBe(0);
     until(p, () => p.act === 'read' && p.step === 1, 30);
     expect(p.act).toBe('read');
+  });
+});
+
+describe('sopro e clima', () => {
+  const as = (element: string, v = 80, seed = 1) => { const p = make(v, seed); p.life.element = element; return p; };
+  it('gelo e trovão sopram para o céu, e o tempo só muda depois que a nuvem se forma', () => {
+    for (const el of ['ice', 'thunder']) {
+      const p = as(el);
+      p.begin('breathe');
+      const aims = new Set<string>();
+      for (let i = 0; i < 70; i++) {
+        p.update(0.1);
+        if (p.jet) aims.add(p.jet.aim);
+        if (p.weather && p.weather.age < 0.15) expect(p.cloud!.size).toBeGreaterThan(0.6);
+      }
+      expect([...aims]).toEqual(['sky']);
+      expect(p.weather?.kind).toBe(el === 'ice' ? 'snow' : 'rain');
+      run(p, BAL.weatherFor + 20, 0.1);
+      expect([p.weather, p.cloud]).toEqual([null, null]);
+    }
+  });
+  it('fogo sopra para a frente, e terra, para o chão, onde nasce a primeira flor', () => {
+    const aim = (el: string) => { const p = as(el); p.begin('breathe'); run(p, 1.5); return [p.jet?.aim, p] as const; };
+    expect([aim('fire')[0], aim('normal')[0], aim('earth')[0]]).toEqual(['front', 'front', 'ground']);
+    const p = aim('earth')[1];
+    run(p, 1);
+    expect(Math.abs(p.weather!.x - p.x)).toBeGreaterThan(20);
+  });
+  it('com a pimenta, o tempo dura mais', () => {
+    const p = as('ice');
+    p.coins = 20;
+    p.giveTreat('chili');
+    until(p, () => !!p.weather, 30);
+    expect(p.weather!.t).toBeGreaterThan(BAL.weatherFor * 1.4);
+  });
+  it('cada um prepara a carne do seu jeito, com o mesmo ganho', () => {
+    const gain: number[] = [];
+    for (const [el, prep] of [['normal', 'roast'], ['fire', 'roast'], ['ice', 'freeze'], ['thunder', 'toast'], ['earth', '']]) {
+      const p = as(el, 50);
+      p.ask('feed');
+      let seen = '';
+      until(p, () => { seen = p.meat?.prep || seen; return p.act === 'lick'; }, 30);
+      expect([el, seen]).toEqual([el, prep]);
+      gain.push(Math.round(p.needs.food));
+    }
+    expect(new Set(gain).size).toBe(1);
+  });
+  it('o elétrico acende a fogueira direto na lenha, sem nuvem nem chuva', () => {
+    const p = as('thunder');
+    p.begin('campfire');
+    until(p, () => p.fire > 0, 30);
+    expect(p.fire).toBeGreaterThan(0);
+    expect([p.cloud, p.weather, p.bolt]).toEqual([null, null, null]);
+    for (const el of ['ice', 'earth']) { const q = as(el); q.hour = 21; run(q, 400, 0.1); expect(q.fire).toBe(0); }
+  });
+  it('a neve congela o pote, e ele quebra o gelo antes de beber', () => {
+    const p = as('ice', 60);
+    p.begin('breathe');
+    until(p, () => p.iced, 60);
+    expect(p.iced).toBe(true);
+    const { water } = p.needs;
+    p.ask('water');
+    until(p, () => !p.iced, 60);
+    until(p, () => p.act === 'sit', 20);
+    expect(p.needs.water).toBeGreaterThan(water + 30);
+    run(p, 20);
+    expect(p.iced).toBe(false);
+    run(p, 300, 0.1);
+    expect([p.pack, p.thawed]).toEqual([0, false]);
+  });
+  it('a chuva de fora também faz poças e enche o pote', () => {
+    const p = make(90);
+    p.sky = 'rain';
+    p.bowl = 0;
+    run(p, 180, 0.1);
+    expect([p.wet, p.bowl > 0]).toEqual([1, true]);
+    p.sky = 'clear';
+    run(p, 120, 0.1);
+    expect(p.wet).toBe(0);
+  });
+  it('raios nunca vêm perto um do outro', () => {
+    const p = as('thunder', 90), at: number[] = [];
+    p.sky = 'storm';
+    let last: unknown = null;
+    for (let i = 0; i < 20_000; i++) { p.update(0.1); p.fx.length = 0; if (p.bolt && p.bolt !== last) at.push(i / 10); last = p.bolt ?? last; }
+    expect(at.length).toBeGreaterThan(50);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(BAL.boltAgain - 0.2);
+  });
+  it('aproveita o tempo que trouxe, mas nunca durante o foco', () => {
+    for (const [el, acts] of [['ice', ['taste', 'wallow', 'shake']], ['thunder', ['splash', 'shake']], ['earth', ['sniff', 'sneeze']]] as const) {
+      const seen = new Set<string>();
+      for (const seed of [1, 2, 3, 4]) { const p = as(el, 90, seed); p.begin('breathe'); for (let i = 0; i < 1700; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); } }
+      for (const a of acts) expect(seen).toContain(a);
+    }
+    const p = as('ice', 90);
+    p.begin('breathe');
+    run(p, 8);
+    p.startFocus(0);
+    const seen = new Set<string>();
+    run(p, 8);
+    for (let i = 0; i < 1500; i++) { p.update(0.1); seen.add(p.act); }
+    for (const a of ['taste', 'wallow', 'shake']) expect(seen).not.toContain(a);
+  });
+  it('recarrega no meio do sopro, com a nuvem e com o pote congelado', () => {
+    for (const s of [1, 3, 4.5, 30]) {
+      const p = as('ice');
+      p.begin('breathe');
+      run(p, s);
+      const q = new Pet(210, rng(5), T0), copy = JSON.parse(JSON.stringify(p.save()));
+      q.load(copy);
+      expect([q.cloud, q.weather, q.pack, q.iced, q.act]).toEqual([p.cloud, p.weather, p.pack, p.iced, p.act]);
+      run(q, 30);
+    }
+    const old = make();
+    old.load({ ...JSON.parse(JSON.stringify(old.save())), weather: { kind: 'snow', t: 50 }, meat: { x: 50, y: 0, vx: 0, vy: 0, cooked: true }, act: 'meat' });
+    expect([old.weather!.age, old.meat!.prep]).toEqual([0, 'roast']);
+    run(old, 60);
   });
 });
 
@@ -283,8 +401,8 @@ describe('outras espécies', () => {
   const blob: Species = {
     id: 'blob', name: 'Bolota', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
     build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
-    variants: { azul: { name: 'Azul', breath: 'frost', swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
-    first: { element: 'azul', temper: 'zen' }, sizes: [1],
+    variants: { azul: { name: 'Azul', breath: 'frost', aim: 'front', swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
+    force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
   };
   it('vive um dia, cresce e deixa filhote sem nada de dragão', () => {
     const p = make(60, 4, blob), seen = new Set<string>();

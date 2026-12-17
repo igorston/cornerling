@@ -26,8 +26,9 @@ await p.evaluate(() => {
     return { w: o.width, h: o.height, data: btoa(t) };
   };
   w.pose = (o: any) => {
+    s.sky.first = true;
     const life = { ...q.life, element: o.element ?? 'normal', stage: o.stage ?? 'baby', bornAt: q.now - ({ baby: 0.1, teen: 3, adult: 9 } as any)[o.stage ?? 'baby'] * 864e5 };
-    Object.assign(q, { life, x: 100, y: 0, facing: 1, needs: { food: 80, water: 80, energy: 70, fun: 70, ...o.need }, love: o.love ?? 60, sinceCare: 0, sulkT: o.sulk ?? 0, prideT: o.pride ?? 0, weather: null, worn: {}, ball: null, meat: null });
+    Object.assign(q, { life, x: 100, y: 0, facing: 1, needs: { food: 80, water: 80, energy: 70, fun: 70, ...o.need }, love: o.love ?? 60, sinceCare: 0, sulkT: o.sulk ?? 0, prideT: o.pride ?? 0, weather: null, cloud: null, jet: null, pack: 0, wet: 0, worn: {}, ball: null, meat: null });
     q.patience.stress = o.stress ?? 0;
     q.begin(o.act ?? 'rest');
   };
@@ -60,7 +61,7 @@ async function strip(name: string, list: { o: object; steps: number }[], cw = 84
 }
 const N = (food: number, water: number, energy: number, fun: number) => ({ food, water, energy, fun });
 await strip('idades', [{ o: { stage: 'baby' }, steps: 6 }, { o: { stage: 'teen' }, steps: 6 }, { o: { stage: 'adult' }, steps: 6 }], 110);
-await strip('elementos', ['normal', 'fire', 'ice', 'earth', 'thunder'].map((element) => ({ o: { element, act: 'breathe' }, steps: 18 })), 112);
+await strip('elementos', ['normal', 'fire', 'ice', 'earth', 'thunder'].map((element) => ({ o: { element, act: 'breathe' }, steps: { ice: 34, thunder: 36, earth: 19 }[element] ?? 18 })), 112);
 await strip('humores', [
   { o: { act: 'express', love: 90 }, steps: 8 }, { o: { act: 'express', need: N(80, 45, 70, 70) }, steps: 8 }, { o: { act: 'express', need: N(80, 80, 30, 70) }, steps: 12 },
   { o: { act: 'express', stress: 70 }, steps: 8 }, { o: { act: 'express', sulk: 60 }, steps: 8 }, { o: { act: 'express', pride: 60 }, steps: 8 },

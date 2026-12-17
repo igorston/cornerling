@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
-const POSES = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver'];
+const POSES = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'skyward', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver'];
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' });
 const p = await b.newPage({ viewport: { width: 900, height: 620 } });
 await p.goto(`${pathToFileURL(resolve('Cornerling.html')).href}?debug=1`);
@@ -18,6 +18,7 @@ for (const stage of ['baby', 'teen', 'adult']) for (const pose of POSES) {
     Object.assign(q, { x: 105, y: 0, pose: name, facing: Number(facing), act: 'rest', worn: hat ? { hat, neck: 'scarf', eyes: 'glasses' } : {} });
     q.life = { ...q.life, stage, element, size: 1 };
     s.hour = 12;
+    window.__sky('clear');
     // O tempo da pose define se ele está espiando por cima do ombro.
     s.rig.t = peek ? 3.9 : 0.5;
   }, [stage, pose, element, hat, facing]);

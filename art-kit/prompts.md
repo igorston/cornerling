@@ -130,6 +130,11 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/ball.png` | bolinha | 12x12 | 0.5, 0.5 | transparente | one red rubber ball with a yellow stripe |
 | `assets/thing/meat.png` | carne assada | 18x14 | 0.5, 1 | transparente | cartoon roasted meat on a bone, bone at the right |
 | `assets/thing/meat-raw.png` | carne crua | 18x14 | 0.5, 1 | transparente | cartoon raw pink meat on a bone, bone at the right |
+| `assets/thing/meat-ice.png` | carne congelada | 18x14 | 0.5, 1 | transparente | cartoon raw meat frozen inside a light blue ice block |
+| `assets/thing/meat-toast.png` | carne tostada pelo choque | 18x14 | 0.5, 1 | transparente | cartoon very toasted dark meat on a bone, bone at the right |
+| `assets/thing/bowl-ice.png` | gelo por cima do pote | 24x12 | 0.5, 1 | transparente | thin sheet of light blue ice with small icicles, no bowl |
+| `assets/thing/cloud-light.png` | nuvem de neve | 72x26 | 0.5, 0.5 | transparente | one fluffy white cloud |
+| `assets/thing/cloud-dark.png` | nuvem de chuva | 72x26 | 0.5, 0.5 | transparente | one dark grey storm cloud |
 | `assets/thing/bowl-full.png` | pote cheio | 24x12 | 0.5, 1 | transparente | blue pet bowl full of water, side view, no text |
 | `assets/thing/bowl-empty.png` | pote vazio | 24x12 | 0.5, 1 | transparente | (a partir de `thing/bowl-full`) blue pet bowl, empty, side view, no text |
 | `assets/thing/bed.png` | caminha | 50x16 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide |
@@ -174,7 +179,10 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 
 | Arquivo | O que é | Tamanho final | Apoio | Fundo | Prompt |
 |---|---|---|---|---|---|
-| `assets/bg/sky-day.png` | céu de dia | 256x112 | 0, 0 | opaco | clear blue sky with two small fluffy clouds, empty, no ground, seamless horizontally |
+| `assets/bg/sky-day.png` | céu de dia | 256x112 | 0, 0 | opaco | clear blue sky gradient, no clouds, empty, no ground, seamless horizontally |
+| `assets/bg/sky-pale.png` | céu de neve e de neblina | 256x112 | 0, 0 | opaco | pale white blue winter sky gradient, no clouds, empty, no ground, seamless horizontally |
+| `assets/bg/sky-lead.png` | céu de chuva e de tempestade | 256x112 | 0, 0 | opaco | dark lead grey stormy sky gradient, no clouds, empty, no ground, seamless horizontally |
+| `assets/bg/sky-warm.png` | céu de primavera | 256x112 | 0, 0 | opaco | warm spring sky gradient from light blue to pale yellow, no clouds, empty, no ground, seamless horizontally |
 | `assets/bg/sky-dusk.png` | céu do amanhecer e do entardecer | 256x112 | 0, 0 | opaco | sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally |
 | `assets/bg/sky-night.png` | céu da noite | 256x112 | 0, 0 | opaco | dark blue night sky with small stars, empty, no moon, no ground, seamless horizontally |
 | `assets/bg/hills.png` | montanhas; fundo transparente no alto | 256x48 | 0, 0 | transparente | distant rolling hills, grey blue mountains behind green hills, seamless horizontally, plain empty sky above |

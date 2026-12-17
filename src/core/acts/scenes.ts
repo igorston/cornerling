@@ -1,12 +1,12 @@
 import { BAL } from '../../data/balance';
-import type { Pet } from '../pet';
+import { clamp, type Pet } from '../pet';
 
 /** Cenas especiais, algumas por dia, e o sopro de raiva na barra. */
 
-export function scorch(p: Pet, dt: number): void {
+export function scorch(p: Pet): void {
   const { t } = p;
   p.pose = t < 0.5 ? 'angry' : t < 1.2 ? 'inhale' : t < 3 ? 'spit' : 'angry';
-  if (t > 1.2 && t < 2.9) p.blow(dt, 2);
+  if (t > 1.2 && t < 2.9) p.blow('bar');
   if (t > 1.8 && p.step === 0) {
     p.step = 1;
     p.queue = null;
@@ -15,33 +15,51 @@ export function scorch(p: Pet, dt: number): void {
   }
   if (t > 3.8) { p.sulkT = BAL.sulk; p.finish('express'); }
 }
-export function breathe(p: Pet, dt: number): void {
-  const { t } = p;
-  p.pose = t < 0.9 ? 'inhale' : t < 2.6 ? 'breathe' : 'proud';
-  if (t > 0.9 && t < 2.5) p.blow(dt, 0);
-  if (t > 2.6 && p.step === 0) {
+/** O sopro vai para onde a mudança acontece: à frente, ao céu ou ao chão. */
+export function breathe(p: Pet): void {
+  if (p.variant.aim === 'sky') return skyward(p);
+  const { t } = p, ground = p.variant.aim === 'ground';
+  p.pose = t < 0.9 ? 'inhale' : t < 2.6 ? (ground ? 'spit' : 'breathe') : ground && t < 4 ? 'look' : 'proud';
+  if (t > 0.9 && t < 2.5) p.blow(ground ? 'ground' : 'front', ground ? { x: p.x + p.facing * (p.reach + p.gap), y: 0 } : null);
+  if (t > (ground ? 2 : 2.6) && p.step === 0) { p.step = 1; change(p, p.x + p.facing * (p.reach + p.gap)); }
+  if (t > (ground ? 5.5 : 4)) p.finish();
+}
+/** Conclui o sopro: orgulho, cansaço e, se for o caso, o novo tempo, que parte de `x`. */
+function change(p: Pet, x: number): void {
+  const { weather } = p.variant;
+  if (weather) { p.weather = { kind: weather, t: BAL.weatherFor * (p.mega ? 1.6 : 1), age: 0, x: clamp(x, 14, p.width - 14) }; p.events.push('weather'); }
+  p.mega = false;
+  p.prideT = 20;
+  p.add('energy', -3);
+}
+/** Olha para cima, sopra uma coluna, e a nuvem nasce onde ela chega. Só então o tempo muda. */
+function skyward(p: Pet): void {
+  const { t } = p, stormy = p.variant.weather === 'rain';
+  p.pose = t < 1.1 ? 'gaze' : t < 1.8 ? 'inhale' : t < 4 ? 'skyward' : t < 5.2 ? 'gaze' : 'proud';
+  if (t > 1.8 && t < 3.9) p.blow('sky', p.cloud ? { x: p.cloud.x, y: p.headroom - 13 } : null);
+  if (t > 2.4 && p.step === 0) {
     p.step = 1;
-    p.mega = false;
-    p.prideT = 20;
-    p.add('energy', -3);
-    if (p.variant.weather) { p.weather = { kind: p.variant.weather, t: BAL.weatherFor }; p.events.push('weather'); }
+    p.cloud = { x: clamp(p.x + p.facing * (p.reach * 0.6 + 8), 34, p.width - 34), size: p.cloud?.size ?? 0.05, want: (0.55 + 0.23 * p.force) * (p.mega ? 1.35 : 1), kind: stormy ? 'rain' : 'snow' };
   }
-  if (t > 4) p.finish();
+  // O primeiro raio vem antes da chuva.
+  if (t > 4 && p.step === 1) { p.step = 2; if (stormy) p.strike(p.cloud?.x ?? p.x); }
+  if (t > (stormy ? 5 : 4.1) && p.step === 2) { p.step = 3; change(p, p.cloud?.x ?? p.x); }
+  if (t > 7) p.finish();
 }
 export function campfire(p: Pet, dt: number): void {
   if (p.step === 0) {
-    p.settle(p.fireX - p.reach - 14, 1, dt);
+    p.settle(p.fireX - p.reach - p.gap - Math.round(5 * p.hearth), 1, dt);
     if ((p.step as number) === 1) { p.ashes = false; p.fireWait = BAL.campfireAgain; }
     return;
   }
   p.pose = p.t < 0.8 ? 'inhale' : 'spit';
-  if (p.t > 0.8) p.blow(dt, 1);
-  if (p.t > 1.8) { p.fire = BAL.campfireFor; p.events.push('fire'); p.finish('cozy'); }
+  if (p.t > 0.8) p.blow('ground', { x: p.fireX, y: 4 });
+  if (p.t > 1.8) { p.fire = BAL.campfireFor; p.events.push('fire'); p.burst('spark', 3); p.finish('cozy'); }
 }
 /** Descansa perto do fogo. */
 export function cozy(p: Pet, dt: number): void {
   if (p.fire <= 0) return p.finish();
-  if (p.step === 0) return p.settle(p.fireX - p.reach - 16, 1, dt);
+  if (p.step === 0) return p.settle(p.fireX - Math.round(p.reach * 1.55 + 13 * p.hearth), 1, dt);
   p.hold('lie', 30);
 }
 /** Segue uma borboleta com os olhos e tenta alcançá-la, sem nunca conseguir. */

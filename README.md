@@ -33,9 +33,9 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Tem paciência, mas não muita.** Insista demais no mesmo botão, e ele sopra na barra. Os botões se recuperam aos poucos.
 
-**Cada um nasce com um elemento e um temperamento.** O sopro muda, e às vezes muda o tempo também: neve, flores ou chuva.
+**Cada um nasce com um elemento e um temperamento.** O de gelo e o elétrico sopram para o céu: forma-se uma nuvem, e dela vem a neve ou a chuva. O de terra sopra o chão, e brotam flores. Cada um também prepara a comida e aproveita o tempo do seu jeito.
 
-<img src="docs/img/elementos.png" alt="O dragão soprando em cinco versões: normal, fogo, gelo, terra e trovão.">
+<img src="docs/img/elementos.png" alt="O dragão em cinco versões: normal e fogo sopram chamas para a frente, gelo e trovão sopram para o céu, e terra sopra o chão.">
 
 **Cresce pelo relógio,** com a janela aberta ou fechada: filhote, jovem em 2 dias, adulto em 7.
 
@@ -88,6 +88,8 @@ npm run test:e2e     # testa o Cornerling.html no Edge
 ```
 
 Os testes de navegador abrem janelas na terceira tela. Em outra máquina, defina `PW_WINDOW=0,0`.
+
+Para ver cada elemento, idade e cena sem mexer no seu pet, abra o jogo com `?demo` no fim do endereço.
 
 Toda a arte é desenhada por código e pode ser trocada, imagem por imagem, por arte gerada por IA. O passo a passo está em [art-kit/README.md](art-kit/README.md).
 

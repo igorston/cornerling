@@ -48,9 +48,11 @@ export function land(p: Pet, dt: number): void {
 export const stretch = (p: Pet): void => p.hold('stretch', 1.8);
 
 export const scratch = (p: Pet): void => p.hold('scratch', 2.6);
-export function sneeze(p: Pet, dt: number): void {
-  p.pose = p.t < 1.1 ? 'inhale' : 'sneeze';
-  if (p.t > 1.1 && p.t < 1.25) p.blow(dt, 1);
+/** Um espirro com um pouco do sopro, na direção de cada um. */
+export function sneeze(p: Pet): void {
+  const up = p.variant.aim === 'sky';
+  p.pose = p.t < 1.1 ? 'inhale' : up && p.t < 1.6 ? 'skyward' : 'sneeze';
+  if (p.t > 1.1 && p.t < 1.25) p.blow(p.variant.aim);
   if (p.t > 2.4) p.finish('look');
 }
 export function dig(p: Pet, dt: number): void {

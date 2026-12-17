@@ -233,10 +233,10 @@ test('capturas: ações, humores, idades, elementos e climas', async ({ page }) 
     await set({ stage, act: 'drink', x: 160 }); await snap(`idade-${stage}-bebe`, 1900);
   }
   for (const element of ['fire', 'ice', 'earth', 'thunder']) {
-    await set({ element, stage: element === 'ice' ? 'teen' : 'adult', act: 'breathe', x: 70 }); await snap(`elemento-${element}`, 1900);
-    await snap(`elemento-${element}-clima`, 8500);
+    await set({ element, stage: element === 'ice' ? 'teen' : 'adult', act: 'breathe', x: 70 }); await snap(`elemento-${element}`, 2800);
+    await snap(`elemento-${element}-clima`, 12000);
   }
-  await pet(page, (_p, s) => { s.nextBolt = 0; }); await snap('raio', 550);
+  await pet(page, (p) => { p.boltWait = 0; p.strike(150); }); await snap('raio', 300);
   await set({ worn: { hat: 'santa', neck: 'scarf', eyes: 'glasses' } }); await snap('enfeites-filhote', 600);
   await set({ stage: 'adult', worn: { hat: 'straw', neck: 'scarf', eyes: 'mask' } }); await snap('enfeites-adulto', 600);
   await set({ stage: 'adult', x: 130 });
@@ -391,5 +391,145 @@ test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {
   await set({ act: 'rainbow' }); await snap('arco-iris', 6000);
   for (const sky of ['cloudy', 'rain', 'wind', 'fog']) { await set({ sky, decor: { back: 'windmill' } }); await snap(`ceu-${sky}`, 7500); }
   for (const act of ['scratch', 'dig', 'mirror']) { await set({ act, x: act === 'mirror' ? 160 : 120 }); await snap(`gesto-${act}`, 1500); }
+  expect(errors).toEqual([]);
+});
+
+test('raios: brilho sutil, sem salto de um quadro para o outro', async ({ page }) => {
+  const { errors } = await boot(page);
+  const light = await page.evaluate(() => {
+    const w = window as any, p = w.__pet, s = w.__scene;
+    w.__speed(0);
+    w.__sky('storm');
+    p.sky = 'storm';
+    s.hour = 22;
+    p.traveler = true;
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, out: { all: number; bolt: boolean }[] = [];
+    c.width = s.app.canvas.width; c.height = s.app.canvas.height;
+    // Só o ambiente: o dragão, claro, muda o brilho ao se virar, e isso não é clarão.
+    const look = s.rig.update.bind(s.rig);
+    s.rig.update = (...a: unknown[]) => { look(...a); s.rig.root.alpha = 0; };
+    for (let i = 0; i < 20 * 70; i++) {
+      p.update(0.05); s.update(0.05); s.app.render();
+      if (i < 20 * 15) continue;
+      g.drawImage(s.app.canvas, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let sum = 0;
+      for (let k = 0; k < d.length; k += 4) sum += 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+      out.push({ all: sum / (d.length / 4) / 255, bolt: !!p.bolt });
+    }
+    return out;
+  });
+  const steps = light.slice(1).map((x, i) => Math.abs(x.all - light[i].all));
+  expect(light.filter((x) => x.bolt).length).toBeGreaterThan(40);
+  // Um clarão perigoso muda pelo menos 10% do brilho; aqui, nem 1%.
+  expect(Math.max(...steps)).toBeLessThan(0.01);
+  expect(errors).toEqual([]);
+});
+
+test('demonstração: não toca no pet salvo', async ({ page }) => {
+  const { errors } = await boot(page);
+  await pet(page, (p) => { p.coins = 55; p.life.name = 'Brasa'; });
+  await page.waitForTimeout(3500);
+  const keep = () => page.evaluate(() => JSON.stringify([localStorage.getItem('work-companion:a'), localStorage.getItem('work-companion:b')]));
+  await page.goto('about:blank');
+  await page.goto(`${FILE}?demo&debug=1`);
+  await ready(page);
+  const before = await keep();
+  await page.getByLabel('Tipo').selectOption('thunder');
+  await page.getByLabel('Idade').selectOption('adult');
+  await page.getByRole('button', { name: 'Acender a fogueira' }).click();
+  await page.waitForFunction(() => (window as any).__pet.act === 'campfire' && (window as any).__pet.step === 1 && (window as any).__pet.t > 1.2);
+  await page.locator('.stage').screenshot({ path: shot('30-raio-na-lenha') });
+  await page.getByLabel('Tipo').selectOption('ice');
+  await page.getByRole('button', { name: 'Brincar no clima' }).click();
+  await page.waitForTimeout(3500);
+  expect(await keep()).toBe(before);
+  await page.goto('about:blank');
+  await page.goto(`${FILE}?debug=1`);
+  await ready(page);
+  expect(await pet(page, (p) => [p.coins, p.life.name, p.life.element])).toEqual([55, 'Brasa', 'normal']);
+  expect(errors).toEqual([]);
+});
+
+test('sopro: sai da boca desenhada, em toda idade, lado e pose', async ({ page }) => {
+  const { errors } = await boot(page);
+  const bad = await page.evaluate(() => {
+    const w = window as any, p = w.__pet, s = w.__scene, out: string[] = [];
+    w.__speed(0);
+    p.update = () => {};
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
+    c.width = s.app.canvas.width; c.height = s.app.canvas.height;
+    p.x = 100; p.y = 0; p.act = 'rest';
+    for (const stage of ['baby', 'teen', 'adult']) for (const facing of [1, -1]) for (const [pose, aim] of [['breathe', 'front'], ['spit', 'ground'], ['skyward', 'sky']]) {
+      p.life = { ...p.life, stage, element: 'normal', size: 1 };
+      Object.assign(p, { facing, pose, jet: null });
+      for (let i = 0; i < 12; i++) s.update(0.05);
+      // Só a montagem na tela, sem a asa: o roxo que sobra é o da boca.
+      const hidden = [...s.app.stage.children.filter((x: any) => x !== s.world), ...s.world.children.filter((x: any) => x !== s.rig.root), s.rig.spots.wing], was = hidden.map((x: any) => x.visible);
+      hidden.forEach((x: any) => { x.visible = false; });
+      s.app.render();
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(s.app.canvas, 0, 0);
+      hidden.forEach((x: any, i: number) => { x.visible = was[i]; });
+      const d = g.getImageData(0, 0, c.width, c.height).data, m = s.rig.mouth(), mx = m.x + s.world.x, my = m.y + s.world.y;
+      let near = 1e9;
+      for (let k = 0; k < d.length; k += 4) if (d[k] === 0x5d && d[k + 1] === 0x27 && d[k + 2] === 0x5d) near = Math.min(near, Math.hypot(((k / 4) % c.width) + 0.5 - mx, Math.floor(k / 4 / c.width) + 0.5 - my));
+      if (near > 3) out.push(`${stage} ${facing} ${pose}: ${near.toFixed(1)} px`);
+      for (const element of ['fire', 'ice', 'earth', 'thunder']) {
+        p.life = { ...p.life, element };
+        p.jet = { aim, power: 1, to: null };
+        s.update(0.05);
+        const now = s.rig.mouth(), at = s.jet.start;
+        if (!at || Math.hypot(at.x - now.x, at.y - now.y) > 0.5) out.push(`${element} ${stage} ${pose}: começou fora da boca`);
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo volta', async ({ page }) => {
+  const { errors } = await boot(page);
+  const got = await page.evaluate(() => {
+    const w = window as any, p = w.__pet, s = w.__scene, out: any[] = [];
+    w.__speed(0);
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
+    c.width = s.app.canvas.width; c.height = s.app.canvas.height;
+    const read = () => {
+      s.app.render();
+      g.drawImage(s.app.canvas, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data, sky = [0, 0, 0], top = c.width * 45 * 4;
+      let sum = 0;
+      for (let k = 0; k < d.length; k += 4) { sum += 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]; if (k < top) for (const j of [0, 1, 2]) sky[j] += d[k + j]; }
+      return { light: sum / (d.length / 4) / 255, sky: sky.map((v) => v / (top / 4)) };
+    };
+    const pose = s.rig.update.bind(s.rig);
+    s.rig.update = (...a: unknown[]) => { pose(...a); s.rig.root.alpha = 0; };
+    for (const hour of [12, 18, 23]) for (const element of ['ice', 'thunder', 'earth']) {
+      s.hour = p.hour = hour; p.sky = 'clear'; p.traveler = true; s.calm = true;
+      p.life = { ...p.life, element }; p.weather = p.cloud = null; p.pack = p.wet = 0; p.fire = 0; s.sky.first = true;
+      p.begin('sit');
+      const step = () => { p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.fireWait = p.sceneWait = 999; p.sky = 'clear'; p.update(0.05); s.update(0.05); };
+      for (let i = 0; i < 40; i++) step();
+      const before = read();
+      let last = before.light, jump = 0;
+      const go = (n: number) => { for (let i = 0; i < n; i++) { step(); const r = read(); jump = Math.max(jump, Math.abs(r.light - last)); last = r.light; } };
+      p.begin('breathe');
+      go(20 * 22);
+      const during = read();
+      p.weather.t = 0.1;
+      go(20 * 14);
+      for (let i = 0; i < 20 * 100; i++) step();
+      const after = read(), far = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+      out.push({ name: `${element} ${hour}h`, changed: far(before.sky, during.sky), back: far(before.sky, after.sky), jump });
+    }
+    return out;
+  });
+  for (const x of got) {
+    expect(x.changed, `${x.name}: o céu muda`).toBeGreaterThan(x.name.startsWith('earth') ? 2 : 12);
+    expect(x.back, `${x.name}: o céu volta`).toBeLessThan(6);
+    expect(x.jump, `${x.name}: sem salto`).toBeLessThan(0.01);
+  }
   expect(errors).toEqual([]);
 });

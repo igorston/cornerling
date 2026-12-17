@@ -28,5 +28,6 @@ A IA muda a aparência de um quadro para o outro. Com uma peça de cada, o jogo 
 - **Enfeites:** só o objeto, sem cabeça nem dragão.
 - **Tesouro:** os cinco tamanhos precisam parecer o mesmo monte crescendo.
 - **Catavento:** o mastro sem pás, e as pás sem mastro; o jogo junta os dois.
+- **Céus sem nuvens:** o jogo desenha as nuvens por cima, e troca o céu conforme o tempo.
 - **Cenário:** as laterais precisam emendar. Se aparecer uma linha vertical, gere outra semente.
 - **`fx/zzz` e ícones pequenos:** o desenho do jogo costuma ficar mais nítido do que o da IA.

@@ -9,6 +9,7 @@ import { imagined, type Sky } from './core/sky';
 import { BAL } from './data/balance';
 import { cityById } from './data/cities';
 import { TXT } from './data/strings';
+import { demo } from './demo';
 import { CityWeather } from './net/weather';
 import { speciesById } from './species';
 import App from './ui/App.svelte';
@@ -32,7 +33,8 @@ async function start(): Promise<void> {
   const q = new URLSearchParams(location.search), debug = q.has('debug');
   let store: Storage | null = null;
   try { store = localStorage; } catch { /* navegador sem armazenamento */ }
-  const save = new Save(store);
+  // A demonstração não lê nem grava nada, e por isso convive com o pet de verdade aberto em outra aba.
+  const trial = q.has('demo'), save = new Save(trial ? null : store);
   if (!save.claim(Date.now())) return waitTurn(save);
 
   await loadArt();
@@ -64,7 +66,7 @@ async function start(): Promise<void> {
   const options = () => JSON.parse(JSON.stringify(prefs));
   const all = () => ({ ...pets, [pet.sp.id]: pet.save() });
   const persist = (active = pet.sp.id) => {
-    if (!running) return;
+    if (!running || trial) return;
     if (!save.write(active, all(), options()) && !warned) { warned = true; hint.textContent = TXT.noSave; }
   };
 
@@ -223,6 +225,7 @@ async function start(): Promise<void> {
   button.hidden = !floating.supported;
   hint.textContent = floating.supported ? TXT.hint : TXT.noPip;
   loop.attach(window);
+  if (trial) demo(pet, scene, hint);
   if (debug) Object.assign(window, { __pet: pet, __scene: scene, __floating: floating, __ui: ui, __prefs: prefs, __sky: (s: Sky | null) => { fixedSky = s; }, __speed: (v: number) => { speed = v; } });
 }
 

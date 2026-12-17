@@ -17,6 +17,13 @@ export function sleep(p: Pet, dt: number): void {
 }
 export function drink(p: Pet, dt: number): void {
   if (p.step === 0) return p.settle(p.bowlX - p.reach - 2, 1, dt, BAL.speed.walk * 1.5);
+  if (p.iced) {
+    // Quebra o gelo com a pata antes de beber.
+    p.pose = 'dig';
+    p.every(0.14, dt, () => p.emit('chip', p.bowlX - 3 + (p.rnd() - 0.5) * 12, 8, (p.rnd() - 0.5) * 50, 26 + p.rnd() * 18));
+    if (p.t > 1.5) { p.iced = false; p.thawed = true; p.t = 0; }
+    return;
+  }
   p.pose = 'drink';
   p.every(0.7, dt, () => p.emit('drop', p.bowlX - 2, 7));
   if (p.t > 4.5) {
@@ -46,8 +53,8 @@ export function meat(p: Pet, dt: number): void {
   if (p.step === 2) return chew(p, BAL.careLove.feed, dt);
   if (!m) return p.finish();
   const side = m.x >= p.x ? 1 : -1;
-  // Quem cozinha para um pouco antes, para assar.
-  const raw = p.cooks && !m.cooked, far = p.reach + (raw ? 9 : 0);
+  // Para preparar, para um pouco antes: quanto maior ele for, mais longe o sopro alcança.
+  const { meal } = p.variant, raw = !!meal && !m.prep, far = p.reach + (raw ? p.gap : 0);
   if (p.step === 0) {
     p.pose = 'run';
     if (!p.go(clamp(m.x - side * far, 16, p.width - 16), BAL.speed.run * 0.8, dt)) return;
@@ -57,18 +64,19 @@ export function meat(p: Pet, dt: number): void {
     return;
   }
   p.pose = p.t < 0.5 ? 'inhale' : 'spit';
-  if (p.t > 0.5) p.blow(dt, 1);
+  if (p.t > 0.5) p.blow('ground', { x: m.x, y: 5 });
   if (p.t > 1.8) {
-    m.cooked = true;
+    m.prep = meal!;
     p.step = 0;
     p.t = 0;
-    for (let i = 0; i < 3; i++) p.emit('smoke', m.x, 12 + i * 3, 0, 8);
+    if (meal !== 'freeze') for (let i = 0; i < 3; i++) p.emit('smoke', m.x, 12 + i * 3, 0, 8);
   }
 }
 /** Mastiga por uns segundos e recebe o ganho. */
 function chew(p: Pet, love: number, dt: number): void {
   p.pose = 'eat';
-  p.every(0.35, dt, () => p.emit('crumb', p.x + p.facing * p.reach, 5));
+  const frozen = p.meat?.prep === 'freeze';
+  p.every(frozen ? 0.2 : 0.35, dt, () => p.emit(frozen ? 'chip' : 'crumb', p.x + p.facing * p.reach, 5));
   if (p.t > 2.8) { p.meat = null; p.reward('food', love, 'lick'); }
 }
 export function coins(p: Pet, dt: number): void {

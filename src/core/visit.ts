@@ -16,7 +16,9 @@ export const visitRate = (relatives: number): number => (relatives ? Math.min(BA
 function arrive(p: Pet, who: { name: string; element: string; size: number }, n: number): void {
   const from = p.x > p.width / 2 ? -1 : 1, gap = p.reach + 30 + n * 40;
   // Pousa do lado em que há mais espaço.
-  const at = Math.min(p.width - 24, Math.max(24, p.x + from * gap));
+  let at = Math.min(p.width - 24, Math.max(24, p.x + from * gap));
+  // Nunca em cima da fogueira.
+  if (p.fire > 0 && Math.abs(at - p.fireX) < 34) at = Math.min(p.width - 20, p.fireX + 40);
   p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.width + 30 : -30, y: 34, facing: -from as 1 | -1, pose: 'glide', from, at, left: BAL.visits.last, t: 0 });
 }
 export function startVisit(p: Pet): boolean {

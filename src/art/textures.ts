@@ -69,4 +69,29 @@ export function tex(id: string, el = ''): Texture {
   }
   return t;
 }
+/** Camada de neve sobre uma arte: cobre o topo de cada coluna de pixels. Serve também para imagens de IA. `extra` engrossa. */
+export function snowTex(id: string, extra = 0): Texture {
+  const key = `${id}@neve`;
+  let t = textures.get(key);
+  if (!t) {
+    const from = canvas(id, ''), c = document.createElement('canvas');
+    c.width = from.width;
+    c.height = from.height;
+    const g = c.getContext('2d')!, d = from.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) {
+      if (!d[(y * c.width + x) * 4 + 3]) continue;
+      const deep = 2 + Math.round(extra * (1 + Math.sin(x * 0.9) * 0.4 + Math.sin(x * 2.3) * 0.4)) + ((x * 7) % 5 === 0 ? 2 : (x * 3) % 4 === 0 ? 1 : 0);
+      g.fillStyle = '#f4f4f4';
+      g.fillRect(x, y, 1, deep);
+      g.fillStyle = '#94b0c2';
+      g.fillRect(x, y + deep, 1, 1);
+      break;
+    }
+    t = Texture.from(c);
+    t.source.scaleMode = 'nearest';
+    if (id.startsWith('bg/')) t.source.addressMode = 'repeat';
+    textures.set(key, t);
+  }
+  return t;
+}
 export const artUrl = (id: string, el = ''): string => canvas(id, el).toDataURL();
