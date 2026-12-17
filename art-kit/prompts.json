@@ -401,14 +401,14 @@
    960
   ],
   "anchor": [
-   0.48,
+   0.5,
    0.85
   ],
   "box": [
-   4,
-   1,
+   3,
+   0,
    26,
-   25
+   26
   ],
   "background": "transparent",
   "outline": true,
@@ -469,7 +469,7 @@
   "box": [
    3,
    1,
-   21,
+   20,
    23
   ],
   "background": "transparent",
@@ -515,6 +515,37 @@
   }
  },
  {
+  "name": "dragon/tail-back",
+  "kind": "dragon",
+  "note": "cauda de costas; a base fica no alto, no meio (filhote)",
+  "width": 19,
+  "height": 14,
+  "render": [
+   1216,
+   896
+  ],
+  "anchor": [
+   0.5,
+   0.15
+  ],
+  "box": [
+   5,
+   0,
+   14,
+   14
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 6500,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the tail of a cute chubby baby dragon, green scales, cream yellow belly, orange fins, small yellow horns, seen from behind, starting at the top center, hanging down and curling to the right, orange leaf shaped tip, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/dragon/tail-back.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
   "name": "dragon/wing",
   "kind": "dragon",
   "note": "asa; a junta fica embaixo, à direita (filhote)",
@@ -536,7 +567,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 6500,
+  "seed": 6600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one dragon wing, orange membrane with red shading, green bones, shoulder joint at the bottom right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -567,7 +598,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 6600,
+  "seed": 6700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short arm of a cute chubby baby dragon, green scales, cream yellow belly, orange fins, small yellow horns, shoulder at the top left, small white claws at the bottom right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -598,11 +629,42 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 6700,
+  "seed": 6800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short chubby leg of a cute chubby baby dragon, green scales, cream yellow belly, orange fins, small yellow horns, round thigh at the top, foot pointing right, small white claws, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/dragon/leg.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "dragon/leg-back",
+  "kind": "dragon",
+  "note": "perna de costas; usada duas vezes, uma espelhada (filhote)",
+  "width": 13,
+  "height": 12,
+  "render": [
+   1024,
+   960
+  ],
+  "anchor": [
+   0.45,
+   0.3
+  ],
+  "box": [
+   1,
+   0,
+   12,
+   12
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 6900,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short chubby leg of a cute chubby baby dragon, green scales, cream yellow belly, orange fins, small yellow horns, seen from behind, foot pointing slightly right, no claws, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/dragon/leg-back.png",
    "strength": 0.7,
    "until": 0.7
   }
@@ -629,7 +691,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 6800,
+  "seed": 7000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, calm closed mouth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -660,7 +722,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 6900,
+  "seed": 7100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, happy closed eye, big smile, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -696,7 +758,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7000,
+  "seed": 7200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, sad teary eye, drooping eyebrow, frown, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -732,7 +794,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7100,
+  "seed": 7300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, sleeping, closed eye, peaceful, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -768,7 +830,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7200,
+  "seed": 7400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, open eye, mouth wide open, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -804,7 +866,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7300,
+  "seed": 7500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, open eye, puckered lips blowing, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -840,7 +902,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7400,
+  "seed": 7600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, angry eye, slanted eyebrow, gritted teeth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -876,7 +938,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7500,
+  "seed": 7700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, half closed sleepy eye, small mouth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -912,7 +974,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7600,
+  "seed": 7800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, closed eye, wide open yawning mouth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -948,7 +1010,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7700,
+  "seed": 7900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, open eye, red tongue hanging out, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -984,7 +1046,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7800,
+  "seed": 8000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round head, short snout, one big eye, eye glancing back over the shoulder, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1009,18 +1071,18 @@
    960
   ],
   "anchor": [
-   0.48,
+   0.5,
    0.85
   ],
   "box": [
    6,
-   5,
+   4,
    26,
-   26
+   27
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 7900,
+  "seed": 8100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, seen from behind, no face visible, orange crest down the middle, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1051,7 +1113,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8000,
+  "seed": 8200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the torso of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, pear shaped, small orange spikes on the back at the left, belly at the right, no head, no arms, no legs, no tail, no wings, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1075,14 +1137,14 @@
    0.9
   ],
   "box": [
-   4,
+   3,
    1,
-   24,
+   25,
    27
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8100,
+  "seed": 8300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the torso of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, seen from behind, orange spikes down the middle, no belly, no head, no arms, no legs, no wings, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1113,11 +1175,42 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8200,
+  "seed": 8400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the tail of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, thick base at the right, thin at the left, orange leaf shaped tip, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/teen/tail.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "teen/tail-back",
+  "kind": "teen",
+  "note": "cauda de costas; a base fica no alto, no meio (jovem)",
+  "width": 22,
+  "height": 17,
+  "render": [
+   1152,
+   896
+  ],
+  "anchor": [
+   0.5,
+   0.15
+  ],
+  "box": [
+   6,
+   0,
+   16,
+   16
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 8500,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the tail of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, seen from behind, starting at the top center, hanging down and curling to the right, orange leaf shaped tip, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/teen/tail-back.png",
    "strength": 0.7,
    "until": 0.7
   }
@@ -1144,7 +1237,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8300,
+  "seed": 8600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one dragon wing, orange membrane with red shading, green bones, shoulder joint at the bottom right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1175,7 +1268,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8400,
+  "seed": 8700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short arm of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, shoulder at the top left, small white claws at the bottom right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1206,11 +1299,42 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8500,
+  "seed": 8800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short chubby leg of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, round thigh at the top, foot pointing right, small white claws, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/teen/leg.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "teen/leg-back",
+  "kind": "teen",
+  "note": "perna de costas; usada duas vezes, uma espelhada (jovem)",
+  "width": 15,
+  "height": 14,
+  "render": [
+   1024,
+   960
+  ],
+  "anchor": [
+   0.45,
+   0.3
+  ],
+  "box": [
+   1,
+   0,
+   14,
+   14
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 8900,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short chubby leg of a cute slender young dragon, green scales, cream yellow belly, orange fins, curved yellow horns, seen from behind, foot pointing slightly right, no claws, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/teen/leg-back.png",
    "strength": 0.7,
    "until": 0.7
   }
@@ -1237,7 +1361,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8600,
+  "seed": 9000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, calm closed mouth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1268,7 +1392,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8700,
+  "seed": 9100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, happy closed eye, big smile, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1304,7 +1428,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8800,
+  "seed": 9200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, sad teary eye, drooping eyebrow, frown, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1340,7 +1464,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 8900,
+  "seed": 9300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, sleeping, closed eye, peaceful, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1376,7 +1500,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9000,
+  "seed": 9400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, open eye, mouth wide open, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1412,7 +1536,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9100,
+  "seed": 9500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, open eye, puckered lips blowing, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1448,7 +1572,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9200,
+  "seed": 9600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, angry eye, slanted eyebrow, gritted teeth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1484,7 +1608,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9300,
+  "seed": 9700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, half closed sleepy eye, small mouth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1520,7 +1644,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9400,
+  "seed": 9800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, closed eye, wide open yawning mouth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1556,7 +1680,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9500,
+  "seed": 9900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, open eye, red tongue hanging out, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1592,7 +1716,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9600,
+  "seed": 10000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round head, short snout, one big eye, eye glancing back over the shoulder, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1617,18 +1741,18 @@
    960
   ],
   "anchor": [
-   0.48,
+   0.5,
    0.85
   ],
   "box": [
-   9,
-   11,
+   10,
+   10,
    26,
-   26
+   27
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9700,
+  "seed": 10100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the head of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, seen from behind, no face visible, orange crest down the middle, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1659,7 +1783,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9800,
+  "seed": 10200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the torso of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, pear shaped, small orange spikes on the back at the left, belly at the right, no head, no arms, no legs, no tail, no wings, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1683,14 +1807,14 @@
    0.9
   ],
   "box": [
-   5,
+   4,
    1,
-   28,
+   29,
    33
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 9900,
+  "seed": 10300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the torso of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, seen from behind, orange spikes down the middle, no belly, no head, no arms, no legs, no wings, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1721,11 +1845,42 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10000,
+  "seed": 10400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the tail of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, thick base at the right, thin at the left, orange leaf shaped tip, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/adult/tail.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "adult/tail-back",
+  "kind": "adult",
+  "note": "cauda de costas; a base fica no alto, no meio (adulto)",
+  "width": 27,
+  "height": 20,
+  "render": [
+   1216,
+   896
+  ],
+  "anchor": [
+   0.5,
+   0.15
+  ],
+  "box": [
+   7,
+   0,
+   20,
+   19
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 10500,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only the tail of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, seen from behind, starting at the top center, hanging down and curling to the right, orange leaf shaped tip, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/adult/tail-back.png",
    "strength": 0.7,
    "until": 0.7
   }
@@ -1752,7 +1907,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10100,
+  "seed": 10600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one dragon wing, orange membrane with red shading, green bones, shoulder joint at the bottom right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1783,7 +1938,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10200,
+  "seed": 10700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short arm of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, shoulder at the top left, small white claws at the bottom right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1814,11 +1969,42 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10300,
+  "seed": 10800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short chubby leg of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, round thigh at the top, foot pointing right, small white claws, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/adult/leg.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "adult/leg-back",
+  "kind": "adult",
+  "note": "perna de costas; usada duas vezes, uma espelhada (adulto)",
+  "width": 18,
+  "height": 17,
+  "render": [
+   1088,
+   1024
+  ],
+  "anchor": [
+   0.45,
+   0.3
+  ],
+  "box": [
+   2,
+   0,
+   16,
+   17
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 10900,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, only one short chubby leg of a friendly strong adult dragon, green scales, cream yellow belly, large orange fins, long curved yellow horns, seen from behind, foot pointing slightly right, no claws, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/adult/leg-back.png",
    "strength": 0.7,
    "until": 0.7
   }
@@ -1845,7 +2031,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10400,
+  "seed": 11000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, cute small grey mouse running to the right, side view, long pink tail, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1876,7 +2062,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10500,
+  "seed": 11100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, cute small grey mouse running to the right, side view, legs apart, long pink tail, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1912,7 +2098,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10600,
+  "seed": 11200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one shiny gold coin, front view, no text, no symbol, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1943,7 +2129,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10700,
+  "seed": 11300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red rubber ball with a yellow stripe, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -1974,7 +2160,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10800,
+  "seed": 11400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, cartoon roasted meat on a bone, bone at the right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2005,7 +2191,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 10900,
+  "seed": 11500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, cartoon raw pink meat on a bone, bone at the right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2036,7 +2222,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11000,
+  "seed": 11600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, blue pet bowl full of water, side view, no text, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2067,7 +2253,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11100,
+  "seed": 11700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, blue pet bowl, empty, side view, no text, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2103,7 +2289,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11200,
+  "seed": 11800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, round red pet bed with a cream cushion, side view, low and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2134,7 +2320,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11300,
+  "seed": 11900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one white dragon egg with green spots, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2165,7 +2351,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11400,
+  "seed": 12000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one white dragon egg with green spots, cracked across the middle, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2201,7 +2387,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11500,
+  "seed": 12100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, small pile of two crossed wooden logs for a campfire, no fire, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2232,7 +2418,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11600,
+  "seed": 12200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, small pile of grey ashes of a burnt out campfire, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2263,7 +2449,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11700,
+  "seed": 12300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one campfire flame, red orange and yellow, no logs, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2294,7 +2480,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11800,
+  "seed": 12400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one campfire flame leaning right, red orange and yellow, no logs, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2325,7 +2511,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 11900,
+  "seed": 12500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one campfire flame leaning left, red orange and yellow, no logs, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2356,7 +2542,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12000,
+  "seed": 12600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small orange flower with a green stem, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2387,7 +2573,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12100,
+  "seed": 12700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one dark grey top hat with a red band, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2418,7 +2604,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12200,
+  "seed": 12800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red winter scarf with yellow stripes, wrapped, one end hanging at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2449,7 +2635,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12300,
+  "seed": 12900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one pair of round glasses with light blue lenses, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2480,7 +2666,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12400,
+  "seed": 13000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one purple carnival eye mask with green and yellow feathers at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2511,7 +2697,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12500,
+  "seed": 13100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, headband with two white bunny ears, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2542,7 +2728,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12600,
+  "seed": 13200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one yellow straw hat with a red ribbon, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2573,7 +2759,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12700,
+  "seed": 13300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one colorful beanie with a propeller on top, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2604,7 +2790,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12800,
+  "seed": 13400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red santa hat with white trim, pompom at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2635,7 +2821,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 12900,
+  "seed": 13500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one blue cone party hat with colored stripes and a yellow pompom, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2666,7 +2852,7 @@
   ],
   "background": "transparent",
   "outline": false,
-  "seed": 13000,
+  "seed": 13600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one simple red heart, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2697,7 +2883,7 @@
   ],
   "background": "transparent",
   "outline": false,
-  "seed": 13100,
+  "seed": 13700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small round puff of white smoke, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2728,7 +2914,7 @@
   ],
   "background": "transparent",
   "outline": false,
-  "seed": 13200,
+  "seed": 13800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one white letter Z, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2759,7 +2945,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 13300,
+  "seed": 13900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, roasted meat on a bone, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2790,7 +2976,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 13400,
+  "seed": 14000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, one blue water drop, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2821,7 +3007,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 13500,
+  "seed": 14100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, red ball with a yellow stripe, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2852,7 +3038,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 13600,
+  "seed": 14200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, red heart, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2883,7 +3069,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 13700,
+  "seed": 14300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, yellow crescent moon, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2914,7 +3100,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 13800,
+  "seed": 14400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, grey loudspeaker muted with a red cross, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -2945,7 +3131,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 13900,
+  "seed": 14500,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, clear blue sky with two small fluffy clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -2971,7 +3157,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 14000,
+  "seed": 14600,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -2997,7 +3183,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 14100,
+  "seed": 14700,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, dark blue night sky with small stars, empty, no moon, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -3023,7 +3209,7 @@
   ],
   "background": "transparent-top",
   "outline": false,
-  "seed": 14200,
+  "seed": 14800,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, distant rolling hills, grey blue mountains behind green hills, seamless horizontally, plain empty sky above",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -3054,7 +3240,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 14300,
+  "seed": 14900,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, side view of a grass strip on top of dark purple soil, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {

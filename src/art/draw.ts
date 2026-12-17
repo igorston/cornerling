@@ -1,5 +1,5 @@
 import type { Stage } from '../data/traits';
-import { arm, body, head, headBack, leg, tail, wing, type Face } from './dragon';
+import { arm, body, head, headBack, leg, legBack, tail, tailBack, wing, type Face } from './dragon';
 import { Px, type Color, type Ramp } from './px';
 
 /** Desenho por código de cada arte. Um PNG em assets/ com o mesmo nome entra no lugar. */
@@ -170,6 +170,8 @@ export function draw(id: string): Px {
     case 'body-back': return body(stage, true);
     case 'head-back': return headBack(stage);
     case 'tail': return tail(stage);
+    case 'tail-back': return tailBack(stage);
+    case 'leg-back': return legBack(stage);
     case 'wing': return wing(stage);
     case 'arm': return arm(stage);
     case 'leg': return leg(stage);

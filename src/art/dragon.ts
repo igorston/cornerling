@@ -73,14 +73,37 @@ export function head(stage: Stage, face: Face): Px {
   return p;
 }
 
-/** De costas: só a nuca, os chifres e a crista. */
+/** De costas: só a nuca, os chifres e a crista. Simétrica em torno do meio da imagem. */
 export function headBack(stage: Stage): Px {
-  const s = HEAD[stage], p = new Px(s.w, s.h), [cx, cy, rx, ry] = s.skull, l = cx + 3;
-  const far = s.horns[0][1][1];
-  p.poly([[l - 8, cy - 5], [l - 12, far + 1], [l - 9, far + 1], [l - 2, cy - 7]], 'yellow').poly([[l + 8, cy - 5], [l + 12, far + 1], [l + 9, far + 1], [l + 2, cy - 7]], 'yellow');
-  p.blob(l, cy, rx, ry, SKIN);
-  p.outline();
-  for (let i = 0; i < 3; i++) p.poly([[l - 3, cy - 5 + i * 5], [l, cy - 9 + i * 5], [l + 4, cy - 5 + i * 5], [l, cy - 3 + i * 5]], 'orange');
+  const s = HEAD[stage], p = new Px(s.w, s.h), [, cy, rx, ry] = s.skull, l = (s.w - 1) / 2;
+  const tip = Math.max(1, s.horns[0][1][1]);
+  p.poly([[l - 8, cy - 5], [l - 12, tip], [l - 9.5, tip], [l - 2, cy - 7]], 'yellow').mirror();
+  p.blob(l, cy, rx, ry, SKIN).outline();
+  for (let k = 0; k < 3; k++) spike(p, l, cy - 6 + k * 5);
+  return p;
+}
+/** Losango da crista, centrado em `x`. */
+function spike(p: Px, x: number, y: number): void {
+  for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) if (Math.abs(i - x) + Math.abs(j - Math.round(y)) < 3) p.set(i, j, 'orange');
+}
+/** Posição de cada peça na vista de costas, nas medidas do filhote. Cada par espelha em torno de x = 0. */
+export const BACK = {
+  legL: [-5, -7], legR: [5, -7], body: [0, -5], neck: [0, -22], head: [0, -23], wingL: [-4, -17], wingR: [4, -17], tail: [0, -12],
+} as const;
+export function legBack(stage: Stage): Px {
+  const k = GROW[stage], p = new Px(Math.round(13 * k), Math.round(12 * k));
+  p.blob(5.5 * k, 4.5 * k, 4 * k, 4 * k, SKIN).blob(7 * k, 8.6 * k, 4.4 * k, 2.2 * k, SKIN);
+  return p.outline();
+}
+/** Cauda vista de trás: desce do meio do corpo e deita no chão. */
+export function tailBack(stage: Stage): Px {
+  const k = GROW[stage], p = new Px(Math.round(19 * k), Math.round(14 * k));
+  for (let n = 0; n <= 24; n++) {
+    const t = n / 24, r = (3.6 - t * 1.8) * k;
+    p.blob((9 + t * t * 5) * k, (3.8 + t * 5.6) * k, r, r, SKIN);
+  }
+  p.poly([[13 * k, 7.5 * k], [18 * k, 6 * k], [17.6 * k, 12.4 * k], [13 * k, 11.4 * k]], 'orange').outline();
+  for (let n = 0; n < 2; n++) spike(p, 9 * k, (3 + n * 4) * k);
   return p;
 }
 
@@ -91,10 +114,12 @@ export function body(stage: Stage, back = false): Px {
   const k = GROW[stage], p = new Px(Math.round(26 * k), Math.round(24 * k));
   const n = (v: number) => v * k;
   if (!back) for (const [x, y] of [[4, 6], [2, 11], [3, 16]]) p.poly([[n(x + 4), n(y - 2)], [n(x - 3), n(y)], [n(x + 4), n(y + 4)]], 'orange');
-  p.blob(n(13) - 0.4 * (k - 1), n(13.5), n(9.5), n(9.5), SKIN).blob(n(13), n(6), n(6.5), n(5), SKIN);
+  // De costas, o corpo fica exatamente no meio.
+  const cx = back ? (p.w - 1) / 2 : n(13) - 0.4 * (k - 1);
+  p.blob(cx, n(13.5), n(9.5), n(9.5), SKIN).blob(back ? cx : n(13), n(6), n(6.5), n(5), SKIN);
   if (back) {
     p.outline();
-    for (let i = 0; i < 4; i++) p.poly([[n(10.5), n(5 + i * 5)], [n(13), n(1.5 + i * 5)], [n(16), n(5 + i * 5)], [n(13), n(6.5 + i * 5)]], 'orange');
+    for (let i = 0; i < 4; i++) spike(p, (p.w - 1) / 2, n(4 + i * 5));
     return p;
   }
   p.blob(n(18), n(14), n(5.5), n(8), BELLY, true);

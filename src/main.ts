@@ -58,7 +58,7 @@ async function start(): Promise<void> {
     Object.assign(ui, { mood: pet.mood, quiet: pet.quiet, asleep: pet.asleep, queue: pet.queue, serving: pet.serving, breath: pet.breath, named: !!pet.life.name || pet.act === 'farewell' });
     if (ui.coins !== pet.coins) { ui.coins = pet.coins; ui.rev++; }
     ui.egg = !pet.egg || pet.act === 'farewell' ? null : pet.eggReady ? 'ready' : pet.now - pet.egg.warmedAt > BAL.warmAgainMin * 60_000 ? 'cold' : 'warm';
-    ui.open = prefs.pinned || hover || focused || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken;
+    ui.open = prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken;
     stage.classList.toggle('big', prefs.big);
     scene.calm = prefs.calm;
     scene.barHeight = ui.open ? (stage.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0) : 0;
@@ -137,13 +137,13 @@ async function start(): Promise<void> {
   stage.addEventListener('focusin', (e) => { focused = (e.target as HTMLElement).matches(':focus-visible'); queueMicrotask(sync); });
   stage.addEventListener('focusout', () => { focused = false; queueMicrotask(sync); });
   function keys(e: KeyboardEvent): void {
-    if (e.key === 'Escape' && ui.panel) { ui.panel = null; return; }
+    if (e.key === 'Escape' && (ui.screen || ui.menu)) { ui.screen = null; ui.menu = false; return; }
     const el = e.target as HTMLElement | null;
-    if (!prefs.keys || ui.panel || e.repeat || e.ctrlKey || e.altKey || e.metaKey || el?.closest?.('input, select')) return;
+    if (!prefs.keys || ui.screen || ui.menu || e.repeat || e.ctrlKey || e.altKey || e.metaKey || el?.closest?.('input, select')) return;
     const n = Number(e.key);
     if (n >= 1 && n <= REQS.length) act.ask(REQS[n - 1]);
     else if (n === 6) act.quiet();
-    else if (e.key.toLowerCase() === 'm') ui.panel = 'menu';
+    else if (e.key.toLowerCase() === 'm') ui.menu = true;
     else return;
     e.preventDefault();
   }
@@ -152,7 +152,7 @@ async function start(): Promise<void> {
   const release = async () => { if (!(await floating.open())) hint.textContent = TXT.noPip; };
   button.addEventListener('click', (e) => { e.stopPropagation(); void release(); });
   // Clicar na página também solta, menos em botões e painéis.
-  document.addEventListener('click', (e) => { if (running && !(e.target as HTMLElement).closest('button, input, select, label, .sheet')) void release(); });
+  document.addEventListener('click', (e) => { if (running && !(e.target as HTMLElement).closest('button, input, select, label, .sheet, .outside, .menu')) void release(); });
   addEventListener('pagehide', () => { persist(); if (running) save.release(); });
 
   button.hidden = !floating.supported;

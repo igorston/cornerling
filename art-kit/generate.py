@@ -1,4 +1,4 @@
-"""Gera as artes do WorkCompanion no ComfyUI, a partir do prompts.json, e deixa cada uma em pixel art pronta para o jogo.
+"""Gera as artes do Cornerling no ComfyUI, a partir do prompts.json, e deixa cada uma em pixel art pronta para o jogo.
 
 Uso (com o ComfyUI aberto):
     python generate.py

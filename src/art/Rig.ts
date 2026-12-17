@@ -3,7 +3,7 @@ import type { Act, Pose } from '../core/pet';
 import type { Mood } from '../core/mood';
 import type { Slot, Worn } from '../core/shop';
 import type { Element, Stage } from '../data/traits';
-import { GROW, type Face } from './dragon';
+import { BACK, GROW, type Face } from './dragon';
 import { artDef, FOLDER } from './manifest';
 import { tex } from './textures';
 
@@ -16,7 +16,7 @@ export interface View {
   prey?: number;
 }
 
-const PARTS = ['tail', 'armB', 'legB', 'body', 'legF', 'neck', 'head', 'wing', 'armF'] as const;
+const PARTS = ['tail', 'armB', 'legB', 'body', 'legF', 'neck', 'head', 'wing', 'armF', 'wingR'] as const;
 type Part = (typeof PARTS)[number];
 type Spot = [x: number, y: number, rot: number];
 /** Deslocamento e giro de uma peça em relação à posição de descanso, nas medidas do filhote. */
@@ -24,8 +24,15 @@ type Tweak = Partial<Record<Part, [dx: number, dy: number, rot?: number]>>;
 
 /** Posição de descanso das peças. A origem fica no chão, entre os pés; y negativo é para cima. */
 const BASE: Record<Part, [number, number]> = {
-  tail: [-7, -9], armB: [7, -19], legB: [4, -8], body: [0, -5], legF: [-3, -8], neck: [3, -22], head: [3, -23], wing: [-4, -18], armF: [4, -18],
+  tail: [-7, -9], armB: [7, -19], legB: [4, -8], body: [0, -5], legF: [-3, -8], neck: [3, -22], head: [3, -23], wing: [-4, -18], armF: [4, -18], wingR: [-4, -18],
 };
+/** Na vista de costas, cada peça vai para o lugar próprio, na ordem de trás para a frente (o rabo é o mais perto de quem vê). */
+const BEHIND: [Part, readonly [number, number], mirror: boolean][] = [
+  ['legB', BACK.legL, true], ['legF', BACK.legR, false], ['body', BACK.body, false], ['neck', BACK.neck, false], ['head', BACK.head, false],
+  ['wing', BACK.wingL, false], ['wingR', BACK.wingR, true], ['tail', BACK.tail, false],
+];
+/** Duração do giro rápido entre perfil e costas. */
+const SPIN = 0.22;
 /** Onde os enfeites ficam na cabeça de cada idade, a partir do pescoço. */
 const WEAR: Record<Stage, Record<Exclude<Slot, 'neck'>, [number, number]>> = {
   baby: { hat: [1, -18], eyes: [5, -13] },
@@ -49,6 +56,10 @@ export class Rig {
   private pose: Pose = 'idle';
   private turn = 1;
   private shown = new Map<Sprite, string>();
+  private back = false;
+  private spin = 1;
+  private peek = false;
+  private headSpin = 1;
 
   constructor(public calm: boolean) {
     for (const name of PARTS) {
@@ -66,6 +77,7 @@ export class Rig {
       this.spots[slot === 'neck' ? 'neck' : 'head'].addChild(this.extras[slot]);
     }
     this.art.neck.visible = false;
+    this.spots.wingR.visible = false;
   }
 
   update(v: View, dt: number): void {
@@ -77,9 +89,10 @@ export class Rig {
       for (const p of PARTS) this.from[p] = [...this.now[p]];
     }
     const { w, face, drop, back } = this.shape(v), { stage, element, size } = v.life, k = GROW[stage];
+    this.face(back, back && face === 'side', dt);
     const m = Math.min(1, this.poseT / BLEND), mix = m * m * (3 - 2 * m);
     for (const p of PARTS) {
-      const [bx, by] = BASE[p], [dx, dy, r = 0] = w[p] ?? (p === 'neck' ? w.head ?? [0, 0] : [0, 0]);
+      const [bx, by] = this.back ? BEHIND.find(([q]) => q === p)?.[1] ?? BASE[p] : BASE[p], [dx, dy, r = 0] = w[p] ?? (p === 'neck' ? w.head ?? [0, 0] : [0, 0]);
       const to: Spot = [(bx + dx) * k, (by + dy + drop) * k, p === 'neck' ? 0 : r], a = this.from[p], spot = this.spots[p];
       const cur = this.now[p] = [a[0] + (to[0] - a[0]) * mix, a[1] + (to[1] - a[1]) * mix, a[2] + (to[2] - a[2]) * mix];
       spot.position.set(Math.round(cur[0]), Math.round(cur[1]));
@@ -87,10 +100,9 @@ export class Rig {
     }
     const f = FOLDER[stage];
     for (const p of PARTS) if (p !== 'neck') {
-      const id = p === 'head' ? (back && face !== 'side' ? 'head-back' : face ? `head-${face}` : 'head') : p === 'body' && back ? 'body-back' : p.replace(/[BF]$/, '');
+      const id = p === 'head' ? (back && face !== 'side' ? 'head-back' : face ? `head-${face}` : 'head') : `${p.replace(/[BFR]$/, '')}${back && !p.startsWith('wing') && !p.startsWith('arm') ? '-back' : ''}`;
       this.put(this.art[p], `${f}/${id}`, element);
     }
-    this.spots.armF.visible = this.spots.armB.visible = !back;
     for (const slot of ['hat', 'eyes', 'neck'] as Slot[]) {
       const s = this.extras[slot], id = v.worn[slot];
       s.visible = !!id && !(back && slot === 'eyes' && face !== 'side');
@@ -98,12 +110,33 @@ export class Rig {
       this.put(s, `item/${id}`, 'normal');
       s.scale.set(slot === 'hat' ? Math.min(k, 1.2) : k);
       const at = slot === 'neck' ? [0, 0] : WEAR[stage][slot];
+      // De costas o chapéu fica no meio da nuca; espiando, acompanha o perfil.
+      if (back && slot === 'hat' && face !== 'side') { s.position.set(0, at[1]); continue; }
       s.position.set(at[0], at[1]);
     }
     // Vira de lado em vez de espelhar de uma vez.
     this.turn += (v.facing - this.turn) * Math.min(1, dt * 14);
     const side = abs(this.turn) < 0.45 ? 0.45 * Math.sign(this.turn || 1) : this.turn;
     this.root.scale.set((abs(side) > 0.95 ? Math.sign(side) : side) * size, size);
+    const turnIn = (v: number) => 0.3 + 0.7 * Math.sin((Math.min(1, v) * Math.PI) / 2);
+    this.root.scale.x *= turnIn(this.spin);
+    this.spots.head.scale.x = turnIn(this.headSpin);
+  }
+  /** Troca entre perfil e costas com um giro rápido: as peças já entram no lugar, sem atravessar o corpo. */
+  private face(back: boolean, peek: boolean, dt: number): void {
+    this.spin = Math.min(1, this.spin + dt / SPIN);
+    this.headSpin = Math.min(1, this.headSpin + dt / SPIN);
+    if (peek !== this.peek) { this.peek = peek; this.headSpin = 0; }
+    if (back === this.back) return;
+    this.back = back;
+    this.spin = 0;
+    this.poseT = BLEND;
+    this.spots.armF.visible = this.spots.armB.visible = !back;
+    this.spots.wingR.visible = back;
+    for (const p of PARTS) this.spots[p].scale.x = 1;
+    this.art.legB.tint = back ? 0xffffff : 0x9a9ab0;
+    for (const p of back ? BEHIND.map(([q]) => q) : PARTS) this.root.addChild(this.spots[p]);
+    if (back) for (const [p, , mirror] of BEHIND) this.spots[p].scale.x = mirror ? -1 : 1;
   }
   private put(s: Sprite, id: string, el: Element): void {
     const key = `${id}@${el}`;
@@ -184,7 +217,7 @@ export class Rig {
         drop = 3;
         // Espia por cima do ombro e vira de novo.
         face = t % 5 > 3.7 ? 'side' : '';
-        w = { head: [-2, 2 + breath * 0.5], wing: [0, 2, -0.1], tail: [0, 0, sin(t * 3) > 0.8 ? 0.2 : 0], legF: [0, 1], legB: [0, 1] };
+        w = { head: [0, breath * 0.5], wing: [0, 0, -0.12 + breath * 0.02], wingR: [0, 0, 0.12 - breath * 0.02], tail: [0, 0, sin(t * 3) > 0.8 ? 0.12 : 0], legF: [0, -2], legB: [0, -2] };
         break;
       case 'belly': w = { ...w, head: [0, -1 + breath, -0.16], armF: [3 + sin(t * 5) * 2, 6 + sin(t * 5 + 1.5), 0.5], body: [0, 0, -0.06] }; break;
       case 'pant': face = 'tongue'; w.head = [2, 2 + abs(sin(t * 7)) * 1.6 * k, 0.1]; w.body = [0, abs(sin(t * 7)) * 0.6 * k]; break;

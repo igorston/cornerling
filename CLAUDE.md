@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Bichinho virtual em PixiJS 8 + Svelte 5 + TypeScript, entregue como um único HTML aberto por `file://`.
+**Cornerling** (antes WorkCompanion): bichinho virtual em PixiJS 8 + Svelte 5 + TypeScript, entregue como um único HTML, no GitHub Pages e por `file://`. O dragão é o primeiro pet; outros virão, um por vez na janelinha.
 
 ## Regras do projeto
 
@@ -14,8 +14,10 @@ Bichinho virtual em PixiJS 8 + Svelte 5 + TypeScript, entregue como um único HT
 - **Moeda no chão vem antes de qualquer pedido.**
 - **`src/core/` não importa Pixi nem toca no navegador**; `src/data/` só importa tipos.
 - Números de ajuste ficam em `src/data/balance.ts`. Textos em pt-BR ficam em `src/data/strings.ts`.
+- **A `main` publica o site** (`.github/workflows/pages.yml`). Trabalho em andamento fica em outra branch. O repositório é público: nada pessoal em código, commits ou imagens.
+- **As chaves `work-companion` do `localStorage` não mudam**, para ninguém perder o pet.
 - Nada licenciado em código, arte ou prompts.
-- Depois de mudar código ou `assets/`, rode `npm run build`: o usuário abre o `WorkCompanion.html`.
+- Depois de mudar código ou `assets/`, rode `npm run build`: o usuário abre o `Cornerling.html`.
 
 ## Arquitetura
 
@@ -32,7 +34,7 @@ Bichinho virtual em PixiJS 8 + Svelte 5 + TypeScript, entregue como um único HT
 | `src/art/Rig.ts` | Dragão em peças: poses, expressões, enfeites |
 | `src/art/Scene.ts` | Cenário, hora, clima, partículas, escala |
 | `src/window/pip.ts` | Janelinha e laço |
-| `src/ui/` | Barra, menu, lojinha, álbum. `state.svelte.ts` é a ponte com o jogo |
+| `src/ui/` | Barra, lista suspensa do menu, lojinha, álbum, ajustes. `state.svelte.ts` é a ponte com o jogo |
 
 Pontos que não são óbvios:
 
@@ -50,6 +52,8 @@ Pontos que não são óbvios:
 
 - **Nova ação:** nome em `ACTS`, caso em `run()`, peso em `decide()`, pose em `Rig.ts`, teste em `tests/pet.test.ts`.
 - **Novo enfeite:** `src/core/shop.ts`, desenho em `item()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`.
+- **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
+- **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png`.
 - **Nova arte:** entrada em `manifest.ts`, desenho, `npm run art:kit`. Para ver tudo: `npx tsx scripts/sheet.ts saida.png`.
 
 Com `?debug=1`, `window.__pet`, `__scene`, `__ui` e `__speed(n)` ficam disponíveis; `&speed=60` acelera o tempo. Cuidado: usa o mesmo salvamento do uso normal.

@@ -6,6 +6,8 @@ import { BAL, DAY } from '../src/data/balance';
 import { carnival, easter, season } from '../src/data/calendar';
 import { ELEMENT_IDS } from '../src/data/traits';
 
+import { BACK, body, headBack } from '../src/art/dragon';
+
 const T0 = new Date(2026, 11, 17, 10).getTime(), H = 3_600_000;
 const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const make = (v = 70, seed = 1, w = 210) => {
@@ -332,6 +334,16 @@ describe('salvamento', () => {
       p.load(bad);
       run(p, 5);
       for (const v of Object.values(p.needs)) expect(v >= 0 && v <= 100).toBe(true);
+    }
+  });
+});
+
+describe('vista de costas', () => {
+  it('peças simétricas em torno do eixo do corpo, nas três idades', () => {
+    for (const [l, r] of [[BACK.legL, BACK.legR], [BACK.wingL, BACK.wingR]]) expect([-l[0], l[1]]).toEqual([...r]);
+    for (const k of ['body', 'neck', 'head', 'tail'] as const) expect(BACK[k][0]).toBe(0);
+    for (const stage of ['baby', 'teen', 'adult'] as const) for (const p of [body(stage, true), headBack(stage)]) {
+      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (!p.get(x, y) !== !p.get(p.w - 1 - x, y)) throw new Error(`${stage}: ${x},${y}`);
     }
   });
 });

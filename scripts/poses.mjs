@@ -1,0 +1,31 @@
+// Todas as poses, em todas as idades, lado a lado, para achar peças desalinhadas:
+// npm run build && node scripts/poses.mjs saida.png [normal|fire|ice|earth|thunder] [chapéu] [-1 para virado à esquerda]
+import { chromium } from '@playwright/test';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
+const POSES = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud'];
+const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' });
+const p = await b.newPage({ viewport: { width: 900, height: 620 } });
+await p.goto(`${pathToFileURL(resolve('Cornerling.html')).href}?debug=1`);
+await p.waitForFunction(() => window.__pet);
+const shots = [];
+for (const stage of ['baby', 'teen', 'adult']) for (const pose of POSES) {
+  await p.evaluate(([stage, pose, element, hat, facing]) => {
+    const q = window.__pet, s = window.__scene, [name, peek] = pose.split(':');
+    q.update = () => {};
+    Object.assign(q, { x: 105, y: 0, pose: name, facing: Number(facing), act: 'rest', worn: hat ? { hat, neck: 'scarf', eyes: 'glasses' } : {} });
+    q.life = { ...q.life, stage, element, size: 1 };
+    s.hour = 12;
+    // O tempo da pose define se ele está espiando por cima do ombro.
+    s.rig.t = peek ? 3.9 : 0.5;
+  }, [stage, pose, element, hat, facing]);
+  await p.waitForTimeout(380);
+  const box = await p.locator('.stage').boundingBox();
+  shots.push({ label: `${stage} ${pose}`, png: (await p.screenshot({ clip: { x: box.x + box.width * 0.5 - 190, y: box.y + 40, width: 380, height: box.height - 40 } })).toString('base64') });
+}
+await p.setViewportSize({ width: 14 * 142, height: 600 });
+await p.setContent(`<body style="margin:0;background:#222;color:#fff;font:11px sans-serif;display:grid;grid-template-columns:repeat(14,140px);gap:2px">${shots.map((s) => `<div>${s.label}<br><img width=140 src="data:image/png;base64,${s.png}"></div>`).join('')}`);
+await p.screenshot({ path: out, fullPage: true });
+await b.close();

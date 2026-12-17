@@ -4,6 +4,8 @@ import type { Req } from '../core/requests';
 import type { Breath } from '../data/traits';
 
 export interface Prefs { pinned: boolean; big: boolean; calm: boolean; keys: boolean; pause: number; }
+export const SCREENS = ['shop', 'album', 'settings'] as const;
+export type Screen = (typeof SCREENS)[number];
 export const PAUSES = [0, 30, 50, 90];
 
 /** O que a interface mostra. Atualizado pelo laço, algumas vezes por segundo. */
@@ -22,7 +24,10 @@ export const ui = $state({
   named: true,
   /** Barra à vista. */
   open: false,
-  panel: null as null | 'menu' | 'shop' | 'album',
+  /** Lista suspensa aberta, e a tela escolhida nela. */
+  menu: false,
+  screen: null as Screen | null,
+  last: 'shop' as Screen,
   say: '',
   /** Muda quando algo que os painéis leem direto do dragão mudou. */
   rev: 0,

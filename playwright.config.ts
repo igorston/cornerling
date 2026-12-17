@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-// Testa o WorkCompanion.html final no Edge instalado. Rode "npm run build" antes. Outro navegador: PW_CHANNEL=chrome
+// Testa o Cornerling.html final no Edge instalado. Rode "npm run build" antes. Outro navegador: PW_CHANNEL=chrome
 export default defineConfig({
   testDir: 'tests/e2e', timeout: 90_000, workers: 1,
   use: {

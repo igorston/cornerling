@@ -1,4 +1,4 @@
-# Kit de artes do WorkCompanion
+# Kit de artes do Cornerling
 
 Para gerar em casa, na sua placa de vídeo, as imagens que o jogo usa no lugar dos desenhos feitos por código.
 Sem as imagens, o jogo funciona igual. Dá para trocar uma por vez.
@@ -26,7 +26,7 @@ O dragão tem três idades: `dragon/` (filhote), `teen/` (jovem) e `adult/` (adu
    python generate.py --skip-existing         # o resto
    ```
 3. Olhe cada imagem em `assets/`. Para refazer uma: `python generate.py --name dragon/wing --seed-offset 1`. Anote a semente boa em `seeds.json`.
-4. **De volta ao trabalho:** copie `assets/`, rode `npm run assets:check` e `npm run build`, e abra o `WorkCompanion.html`.
+4. **De volta ao trabalho:** copie `assets/`, rode `npm run assets:check` e `npm run build`, e abra o `Cornerling.html`.
 
 Para voltar ao desenho por código, apague o PNG e rode `npm run build`.
 

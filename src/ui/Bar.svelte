@@ -42,7 +42,7 @@
     {/each}
   </div>
   <span class="coins" title={TXT.coins}><img src={artUrl('thing/coin')} alt={TXT.coins} />{ui.coins}</span>
-  <button type="button" data-menu aria-haspopup="dialog" aria-expanded={!!ui.panel} aria-label={TXT.menu} {...show(TXT.menu + key('M'))} onclick={() => (ui.panel = 'menu')}>
+  <button type="button" data-menu aria-haspopup="menu" aria-expanded={ui.menu} aria-label={TXT.menu} {...show(TXT.menu + key('M'))} onclick={() => (ui.menu = !ui.menu)}>
     <img src={artUrl('icon/menu')} alt="" />
   </button>
 </div>

@@ -11,7 +11,7 @@ export const TXT = {
   away: 'O dragão está na janelinha. Pode minimizar esta aba, mas não a feche.',
   noPip: 'Este navegador não abriu a janelinha sempre visível. O dragão continua aqui na página.',
   crash: 'Não foi possível desenhar o dragão neste navegador. Tente abrir no Edge ou no Chrome atualizado.',
-  noSave: 'O navegador não está guardando os dados. Use a cópia de segurança, no menu.',
+  noSave: 'O navegador não está guardando os dados. Use a cópia de segurança, em Ajustes.',
   other: 'O dragão já está aberto em outra aba ou janela.',
   takeOver: 'Cuidar dele aqui',
 
@@ -36,7 +36,7 @@ export const TXT = {
   egg: { warmed: 'O ovo ficou mais quentinho.', waiting: 'O ovo ainda está quentinho.', hatching: 'O ovo está abrindo!' },
   events: {
     scorch: 'Ele perdeu a paciência e soprou na barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: 'Ele cresceu!',
-    egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: 'O adulto voou para o horizonte. Dê um nome ao filhote no menu.',
+    egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: 'O adulto voou para o horizonte. Dê um nome ao filhote em Ajustes.',
     fire: 'Ele acendeu uma fogueira.', weather: 'O sopro dele mudou o tempo.', pause: 'Ele se espreguiça e vai beber água.', coin: 'Ele juntou todas as moedas.',
   } as Record<Event, string>,
   mood: {
@@ -48,7 +48,8 @@ export const TXT = {
   temper: { calm: 'calmo', playful: 'brincalhão', greedy: 'guloso', sleepy: 'dorminhoco', hot: 'esquentado' } as Record<Temper, string>,
   stage: { baby: 'filhote', teen: 'jovem', adult: 'adulto' } as Record<Stage, string>,
 
-  tabs: { menu: 'Menu', shop: 'Lojinha', album: 'Álbum' },
+  screens: { shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
+  back: 'Voltar',
   close: 'Fechar',
   name: 'Nome',
   prefs: {

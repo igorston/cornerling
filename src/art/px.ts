@@ -53,6 +53,11 @@ export class Px {
     rows.forEach((row, j) => [...row].forEach((ch, i) => { if (key[ch]) this.set(x + i, y + j, key[ch]); }));
     return this;
   }
+  /** Copia a metade esquerda, espelhada, para a direita. */
+  mirror(): this {
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w / 2; x++) this.d[y * this.w + this.w - 1 - x] = this.get(x, y);
+    return this;
+  }
   outline(c: Color = 'ink'): this {
     const add: number[] = [];
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {

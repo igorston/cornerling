@@ -48,13 +48,15 @@ function dragon(stage: Stage): ArtDef[] {
   return [
     { id: `${f}/head`, w, h, ox: 0.4, oy: 0.85, prompt: `${head}, calm closed mouth`, note: `cabeça normal; as outras saem dela (${who})` },
     ...EXPRESSIONS.map(([id, prompt, note]): ArtDef => ({ id: `${f}/head-${id}`, w, h, ox: 0.4, oy: 0.85, from: { id: `${f}/head`, area }, prompt: `${head}, ${prompt}`, note: `cabeça: ${note} (${who})` })),
-    { id: `${f}/head-back`, w, h, ox: 0.48, oy: 0.85, prompt: `only the head of a ${look}, seen from behind, no face visible, orange crest down the middle`, note: `cabeça de costas (${who})` },
+    { id: `${f}/head-back`, w, h, ox: 0.5, oy: 0.85, prompt: `only the head of a ${look}, seen from behind, no face visible, orange crest down the middle`, note: `cabeça de costas (${who})` },
     part('body', 26, 24, 0.5, 0.9, `only the torso of a ${look}, pear shaped, small orange spikes on the back at the left, belly at the right, no head, no arms, no legs, no tail, no wings`, 'tronco'),
     part('body-back', 26, 24, 0.5, 0.9, `only the torso of a ${look}, seen from behind, orange spikes down the middle, no belly, no head, no arms, no legs, no wings`, 'tronco de costas'),
     part('tail', 26, 18, 0.8, 0.72, `only the tail of a ${look}, thick base at the right, thin at the left, orange leaf shaped tip`, 'cauda; a base fica à direita'),
+    part('tail-back', 19, 14, 0.5, 0.15, `only the tail of a ${look}, seen from behind, starting at the top center, hanging down and curling to the right, orange leaf shaped tip`, 'cauda de costas; a base fica no alto, no meio'),
     part('wing', 26, 24, 0.85, 0.85, 'only one dragon wing, orange membrane with red shading, green bones, shoulder joint at the bottom right', 'asa; a junta fica embaixo, à direita', stage === 'adult' ? 1.6 : k),
     part('arm', 11, 11, 0.3, 0.3, `only one short arm of a ${look}, shoulder at the top left, small white claws at the bottom right`, 'braço; usado duas vezes'),
     part('leg', 15, 13, 0.4, 0.3, `only one short chubby leg of a ${look}, round thigh at the top, foot pointing right, small white claws`, 'perna; usada duas vezes'),
+    part('leg-back', 13, 12, 0.45, 0.3, `only one short chubby leg of a ${look}, seen from behind, foot pointing slightly right, no claws`, 'perna de costas; usada duas vezes, uma espelhada'),
   ];
 }
 const thing = (id: string, w: number, h: number, prompt: string, note: string, oy = 1): ArtDef => ({ id: `thing/${id}`, w, h, ox: 0.5, oy, prompt, note });

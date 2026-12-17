@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const FILE = pathToFileURL(resolve('WorkCompanion.html')).href;
+const FILE = pathToFileURL(resolve(process.env.APP_FILE ?? 'Cornerling.html')).href;
 const shot = (n: string) => `test-results/telas/${n}.png`;
 const DAY = 86_400_000;
 
@@ -99,14 +99,22 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   await expect(pip.getByRole('button', { name: 'Dar água, na fila' })).toBeVisible();
   await expect(pip.locator('[aria-live]')).toHaveText(/quando terminar/);
   await pip.keyboard.press('m');
-  await expect(pip.getByRole('tab', { name: 'Menu' })).toBeFocused();
-  await pip.keyboard.press('ArrowRight');
-  await expect(pip.getByRole('tab', { name: 'Lojinha' })).toBeFocused();
+  await expect(pip.getByRole('menuitem', { name: 'Lojinha' })).toBeFocused();
+  await pip.waitForTimeout(300);
+  await pip.screenshot({ path: shot('13-lista') });
+  await pip.keyboard.press('ArrowUp');
+  await expect(pip.getByRole('menuitem', { name: 'Ajustes' })).toBeFocused();
+  await pip.keyboard.press('ArrowUp');
+  await pip.keyboard.press('Enter');
+  await expect(pip.getByRole('dialog', { name: 'Álbum' })).toBeVisible();
+  await expect(pip.getByRole('heading', { name: 'Álbum' })).toBeFocused();
   await pip.keyboard.press('Escape');
   await expect(pip.getByRole('dialog')).toHaveCount(0);
+  await expect(pip.getByRole('menu')).toHaveCount(0);
   await expect(pip.getByRole('button', { name: 'Menu' })).toBeFocused();
   // Digitar no nome não dispara atalhos.
   await pip.keyboard.press('Enter');
+  await pip.getByRole('menuitem', { name: 'Ajustes' }).click();
   await pip.getByLabel('Nome').fill('Brasa 12m');
   await pip.getByLabel('Nome').press('3');
   expect(await pet(page, (p) => [p.life.name, p.queue])).toEqual(['Brasa 12m3', 'water']);
@@ -123,24 +131,37 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await page.locator('.stage').hover();
   await page.waitForTimeout(400);
   await audit('barra');
+  const go = async (name: string) => {
+    if (await page.getByRole('dialog').count()) await page.getByRole('button', { name: 'Voltar' }).click();
+    else await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('menuitem', { name }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+  };
   await page.getByRole('button', { name: 'Menu' }).click();
-  await audit('menu');
+  await audit('lista');
+  // Clicar fora fecha a lista sem fazer carinho no dragão.
+  const love = await pet(page, (p) => p.love);
+  await page.mouse.click(...(await page.locator('.stage').boundingBox().then((b) => [b!.x + b!.width * 0.45, b!.y + b!.height * 0.6] as const)));
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  expect(await pet(page, (p) => p.love)).toBeLessThanOrEqual(love);
+  await go('Ajustes');
+  await audit('ajustes');
   await page.locator('.stage').screenshot({ path: shot('07-menu') });
   await page.getByLabel('Texto e botões maiores').check();
-  await audit('menu grande');
+  await audit('ajustes grande');
   await page.locator('.stage').screenshot({ path: shot('08-menu-grande') });
   await page.getByLabel('Texto e botões maiores').uncheck();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar cópia' }).click()]);
   const copy = readFileSync((await file.path())!);
-  await page.getByRole('tab', { name: 'Lojinha' }).click();
+  await go('Lojinha');
   await audit('loja');
   await page.getByRole('button', { name: /Comprar por 15\s+Cartola/ }).click();
   await page.locator('.stage').screenshot({ path: shot('09-loja') });
   expect(await pet(page, (p) => [p.coins, p.worn.hat])).toEqual([55, 'hat']);
-  await page.getByRole('tab', { name: 'Álbum' }).click();
+  await go('Álbum');
   await audit('album');
   await page.locator('.stage').screenshot({ path: shot('10-album') });
-  await page.getByRole('tab', { name: 'Menu' }).click();
+  await go('Ajustes');
   const pick = (name: string, buffer: Buffer) => page.locator('input[type=file]').setInputFiles({ name, mimeType: 'text/plain', buffer });
   await pick('ruim.txt', Buffer.from('nada'));
   await expect(page.getByText('não é uma cópia válida')).toBeVisible();
@@ -234,5 +255,6 @@ test('alto contraste e movimento reduzido', async ({ page }) => {
   await page.locator('.stage').screenshot({ path: shot('11-alto-contraste') });
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.locator('.stage').screenshot({ path: shot('12-alto-contraste-menu') });
+  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
   expect(errors).toEqual([]);
 });
