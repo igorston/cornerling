@@ -2,7 +2,7 @@
 
 Um companion em pixel art que deixa o seu dia e a sua tela mais animados, sem tirar a sua atenção.
 
-O seu pet mora em uma janelinha sempre visível, cuida de si, cresce e tem humor próprio. O primeiro é um dragãozinho; outros virão. Sem som, sem notificações e sem cobrança: olhe quando quiser, brinque quando der.
+O seu pet mora em uma janelinha sempre visível, cuida de si, cresce e tem humor próprio. Escolha entre um dragãozinho e uma capivara, em Ajustes. Sem som, sem notificações e sem cobrança: olhe quando quiser, brinque quando der.
 
 **[Abrir o Cornerling](https://igorston.github.io/cornerling/)**
 
@@ -33,9 +33,9 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Tem paciência, mas não muita.** Insista demais no mesmo botão, e ele sopra na barra. Os botões se recuperam aos poucos.
 
-**Cada um nasce com um elemento e um temperamento.** Todos têm o próprio sopro, a própria comida e um poder sobre o clima, que começa com um ritual das asas: o normal abre o sol, o de fogo traz calor, o de gelo, neve, o de terra, primavera, e o elétrico, tempestade. Ao anoitecer, uns acendem a fogueira, e outros fazem crescer um cristal de gelo ou cogumelos de luz.
+**O dragão nasce com um elemento e um temperamento.** Cada elemento tem o próprio sopro, a própria comida e um poder sobre o clima, que começa com um ritual das asas: o normal abre o sol, o de fogo traz calor, o de gelo, neve, o de terra, primavera, e o elétrico, tempestade. Ao anoitecer, uns acendem a fogueira, e outros fazem crescer um cristal de gelo ou cogumelos de luz.
 
-**Cada um sente o tempo do seu jeito.** O de terra adora brincar na lama, e o de fogo fica emburrado e sem chama na chuva. Se o tempo lá fora incomoda demais, ele usa o poder, e o alívio dura alguns minutos.
+**Cada um sente o tempo do seu jeito.** O dragão de terra adora brincar na lama, e o de fogo fica emburrado e sem chama na chuva. Se o tempo lá fora incomoda demais, ele usa o poder, e o alívio dura alguns minutos.
 
 <img src="docs/img/elementos.png" alt="O dragão em cinco versões: cada uma solta o próprio sopro para a frente: chamas, chamas mais fortes, ar gelado, poeira e raio.">
 
@@ -43,11 +43,13 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 <img src="docs/img/idades.png" alt="As três idades do dragão: filhote, jovem e adulto.">
 
-**Deixa descendentes.** O adulto bota um ovo, que só abre quando você clicar. Depois ele voa para o horizonte, manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas.
+**A capivara é uma capivara comum.** Não sopra nem muda o tempo: anda, pasta capim, adora melancia, rola na lama quando chove e treme na neve. Cada uma tem o seu temperamento e o seu tamanho, e nasce macho ou fêmea.
+
+**Deixa descendentes, se você quiser.** O dragão adulto bota um ovo, que só abre quando você clicar. A capivara adulta recebe a visita de alguém de fora; se você os apresentar, nasce um filhote, com um clique, depois de algumas horas no ninho. Depois o adulto parte para o horizonte (a capivara vai com o par), manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas. Prefere ficar com o mesmo pet? Em Ajustes, escolha **Vida: Para sempre**, e ele fica adulto ao seu lado, sem partir.
 
 **Vai para o seu colo.** Arraste para pegar, ou clique no chão para chamar.
 
-**Junta moedas,** porque dragão é ganancioso, e dorme em cima do tesouro. Na Lojinha, elas compram petiscos com reações engraçadas, enfeites e coisas para a casa. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
+**Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Na Lojinha, elas compram petiscos com reações engraçadas, enfeites e coisas para a casa. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
 
 <img src="docs/img/casa.png" width="630" alt="A casa do dragão com árvore, pedra, tapete e um monte de moedas.">
 
@@ -91,7 +93,7 @@ npm run test:e2e     # testa o Cornerling.html no Edge
 
 Os testes de navegador abrem janelas na terceira tela. Em outra máquina, defina `PW_WINDOW=0,0`.
 
-Para ver cada elemento, idade e cena sem mexer no seu pet, abra o jogo com `?demo` no fim do endereço.
+Para ver cada pet, elemento, idade e cena sem mexer no seu pet, abra o jogo com `?demo` no fim do endereço (`?demo&pet=capybara` abre direto na capivara).
 
 Toda a arte é desenhada por código e pode ser trocada, imagem por imagem, por arte gerada por IA. O passo a passo está em [art-kit/README.md](art-kit/README.md).
 
