@@ -7,6 +7,6 @@ if (extra.length || /<(script|link|img)[^>]+(src|href)="(?!data:)/.test(html.rep
   process.exit(1);
 }
 const notice = '<!-- Cornerling, de igorston. MIT com Commons Clause. Código, licença e avisos de terceiros: https://github.com/igorston/cornerling -->\n';
-writeFileSync('dist/index.html', html.replace(/^<!doctype html>\n?/i, (d) => d + notice));
+writeFileSync('dist/index.html', html.replace(/^<!doctype html>\r?\n?/i, (d) => d + notice));
 copyFileSync('dist/index.html', 'Cornerling.html');
 console.log(`Cornerling.html pronto (${Math.round(html.length / 1024)} kB)`);
