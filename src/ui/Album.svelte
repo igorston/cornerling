@@ -1,6 +1,7 @@
 <script lang="ts">
   import { artUrl } from '../art/textures';
-  import { TXT } from '../data/strings';
+  import { fit, TXT } from '../data/strings';
+  import type { Sex } from '../core/life';
   import { ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
@@ -9,20 +10,24 @@
   const who = (gen: number) => pet.album.find((r) => r.gen === gen)?.name || TXT.gen(gen);
   const sp = $derived(act.pet.sp);
   const face = (stage: string, head: string, element: string) => artUrl(`${sp.id}/${stage}/${head}`, `${sp.id}:${element}`);
+  /** Variação (se houver mais de uma), sexo (se houver) e temperamento. */
+  const about = (element: string, temper: string, sex: Sex) =>
+    fit([...(Object.keys(sp.variants).length > 1 ? [sp.variants[element].name] : []), ...(sex ? [TXT.sexes[sex]] : []), sp.tempers[temper].name].join(', '), sex);
+  const sexOf = (gen: number) => pet.album.find((r) => r.gen === gen)?.sex ?? null;
 </script>
 
 {#key ui.rev}
   <h3>{TXT.now}</h3>
   <div class="one"><img src={face(pet.life.stage, 'head', pet.life.element)} alt="" />
-    <span><b>{pet.life.name || TXT.noName}</b>{TXT.gen(pet.life.gen)}. {pet.variant.name}, {pet.temper.name}. {day(pet.life.bornAt)}</span></div>
+    <span><b>{pet.life.name || TXT.noName}</b>{TXT.gen(pet.life.gen)}. {about(pet.life.element, pet.life.temper, pet.life.sex)}. {day(pet.life.bornAt)}</span></div>
   {#if pet.cards.length}
     <h3>{TXT.cards}</h3>
-    <ul>{#each pet.cards as c, i (i)}<li><time>{day(c.at)}</time> {TXT.seen(who(c.gen), TXT.places[c.place % TXT.places.length])}</li>{/each}</ul>
+    <ul>{#each pet.cards as c, i (i)}<li><time>{day(c.at)}</time> {fit(TXT.seen(who(c.gen), sp.places[c.place % sp.places.length]), sexOf(c.gen))}</li>{/each}</ul>
   {/if}
   <h3>{TXT.family}</h3>
   {#each pet.album as r (r.gen)}
     <div class="one"><img src={face('adult', 'head-happy', r.element)} alt="" />
-      <span><b>{r.name || TXT.noName}</b>{TXT.gen(r.gen)}. {sp.variants[r.element].name}, {sp.tempers[r.temper].name}. {day(r.bornAt)} a {day(r.leftAt)}</span></div>
+      <span><b>{r.name || TXT.noName}</b>{TXT.gen(r.gen)}. {about(r.element, r.temper, r.sex)}. {day(r.bornAt)} a {day(r.leftAt)}</span></div>
   {:else}
     <p>{TXT.lone}</p>
   {/each}

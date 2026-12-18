@@ -67,14 +67,12 @@ function meat(raw: boolean): Px {
   p.outline();
   return raw ? p.line(4, 5, 7, 4, 'white').line(5, 8, 9, 7, 'white') : p.line(8, 3, 10, 5, 'yellow').line(4, 8, 7, 9, 'ink');
 }
-/** O ovo usa as cores de pele, para trocar junto com o elemento do filhote. */
-function egg(cracked: boolean): Px {
-  const p = new Px(20, 24);
-  p.blob(9.5, 14, 8, 8.4, ['silver', 'white', 'white']).blob(9.5, 9, 6, 7.2, ['silver', 'white', 'white']);
-  p.blob(5, 15, 2.2, 2.6, ['green', 'green', 'lime'], true).blob(13, 10, 2.4, 2.2, ['green', 'green', 'lime'], true).blob(12, 18.5, 2, 1.8, ['teal', 'green', 'green'], true).blob(8, 5, 1.6, 1.4, ['green', 'green', 'lime'], true);
-  p.outline();
-  if (cracked) for (const [x, y] of [[2, 12], [3, 11], [4, 12], [5, 13], [6, 12], [7, 11], [8, 12], [9, 13], [10, 12], [11, 11], [12, 12], [13, 13], [14, 12], [15, 11], [16, 12], [9, 14], [9, 15], [5, 10]]) p.set(x, y, 'ink');
-  return p;
+/** Tufo de capim, para quem pasta. */
+function grass(): Px {
+  const p = new Px(16, 12);
+  for (const [x, top, c] of [[2, 5, 'green'], [4, 2, 'lime'], [6, 4, 'green'], [8, 0, 'lime'], [10, 3, 'green'], [12, 1, 'lime'], [13, 5, 'green']] as const) p.line(x, 11, x + (x < 8 ? -1 : 1), top, c);
+  p.rect(1, 9, 14, 3, 'teal').rect(3, 10, 10, 1, 'green');
+  return p.outline();
 }
 function logs(burnt: boolean): Px {
   const p = new Px(24, 9);
@@ -280,8 +278,7 @@ export function draw(id: string): Px {
     case 'thing/puddle': return new Px(24, 9).blob(11.5, 7, 9, 1.6, ['blue', 'sky', 'cyan']);
     case 'thing/cloud-light': return cloudArt(false);
     case 'thing/cloud-dark': return cloudArt(true);
-    case 'thing/egg': return egg(false);
-    case 'thing/egg-cracked': return egg(true);
+    case 'thing/grass': return grass();
     case 'thing/logs': return logs(false);
     case 'thing/ashes': return logs(true);
     case 'thing/fire-1': return bonfire(0);

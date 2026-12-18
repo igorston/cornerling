@@ -1,6 +1,7 @@
 import type { Mood } from '../core/mood';
 import type { Needs, Pet } from '../core/pet';
 import type { Req } from '../core/requests';
+import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
 
 export interface Prefs {
@@ -32,6 +33,10 @@ export const ui = $state({
   hurt: { feed: 0, water: 0, play: 0, pet: 0, sleep: 0 } as Record<Req, number>,
   breath: 'flame' as Breath,
   egg: null as 'warm' | 'cold' | 'ready' | null,
+  /** Há uma pretendente esperando o clique. */
+  suitor: false,
+  /** Sexo do pet, para os textos (`fit`). */
+  sex: null as Sex,
   named: true,
   /** Minutos que faltam do foco; -1 sem hora para acabar; nulo fora dele. */
   focusLeft: null as number | null,
@@ -56,6 +61,8 @@ export interface Actions {
   pet: Pet;
   ask(req: Req): void;
   egg(): void;
+  /** Apresenta o pet à pretendente. */
+  court(): void;
   /** Começa o foco, em minutos (0 = sem hora para acabar); nulo encerra. */
   focus(min: number | null): void;
   treat(id: string): ReturnType<Pet['giveTreat']>;

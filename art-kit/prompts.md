@@ -157,8 +157,7 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/bowl-full.png` | pote cheio | 24x12 | 0.5, 1 | transparente | blue pet bowl full of water, side view, no text |
 | `assets/thing/bowl-empty.png` | pote vazio | 24x12 | 0.5, 1 | transparente | (a partir de `thing/bowl-full`) blue pet bowl, empty, side view, no text |
 | `assets/thing/bed.png` | caminha | 50x16 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide |
-| `assets/thing/egg.png` | ovo; as manchas verdes mudam de cor com o elemento | 20x24 | 0.5, 1 | transparente | one white dragon egg with green spots |
-| `assets/thing/egg-cracked.png` | ovo rachando | 20x24 | 0.5, 1 | transparente | (a partir de `thing/egg`) one white dragon egg with green spots, cracked across the middle |
+| `assets/thing/grass.png` | tufo de capim; encolhe enquanto ele pasta | 16x12 | 0.5, 1 | transparente | one small tuft of fresh green grass, side view |
 | `assets/thing/logs.png` | lenha | 24x9 | 0.5, 1 | transparente | small pile of two crossed wooden logs for a campfire, no fire |
 | `assets/thing/ashes.png` | cinzas | 24x9 | 0.5, 1 | transparente | small pile of grey ashes of a burnt out campfire |
 | `assets/thing/fire-1.png` | fogueira, quadro 1 | 18x22 | 0.5, 1 | transparente | one campfire flame, red orange and yellow, no logs |

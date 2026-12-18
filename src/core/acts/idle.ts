@@ -26,7 +26,7 @@ export function express(p: Pet, dt: number): void {
   if (p.step === 0) { p.step = 1; p.pose = (p.rnd() < 0.5 && p.sulkT <= 0 && hintOf(p.needs)) || MOOD_POSE[p.mood]; }
   const long = p.pose === 'sulk' || p.pose === 'bored' ? 12 : p.pose === 'hop' ? 1.6 : 6;
   if (p.pose === 'angry') p.every(0.9, dt, () => p.puff());
-  if (p.t > long) p.finish(p.pose === 'bow' ? 'glide' : 'rest');
+  if (p.t > long) p.finish(p.pose === 'bow' ? (p.flies ? 'glide' : 'walk') : 'rest');
 }
 export function smoke(p: Pet, dt: number): void {
   p.pose = p.t < 0.6 ? 'inhale' : p.t < 2.4 ? 'smoke' : 'idle';
@@ -34,6 +34,7 @@ export function smoke(p: Pet, dt: number): void {
   if (p.t > 3) p.finish();
 }
 export function glide(p: Pet, dt: number): void {
+  if (!p.flies) return p.finish('walk');
   p.pose = 'glide';
   const top = clamp(p.headroom - p.build.tall - 11, 3, 14);
   if (p.step === 0 && p.go(p.target, 24, dt)) p.step = 1;
@@ -41,7 +42,8 @@ export function glide(p: Pet, dt: number): void {
   if (p.step && p.y <= 0) p.finish();
 }
 export function land(p: Pet, dt: number): void {
-  p.pose = 'glide';
+  // Quem não voa só cai, de patas abertas.
+  p.pose = p.flies ? 'glide' : 'held';
   p.y = Math.max(0, p.y - 26 * dt);
   if (p.y <= 0) p.finish();
 }
@@ -93,7 +95,7 @@ export function shade(p: Pet, dt: number): void {
 export function perch(p: Pet, dt: number): void {
   if (p.decor.side !== 'rock' && p.y === 0) return p.finish();
   if (p.step === 0) return p.settle(p.width * SPOT_AT.side, -1, dt);
-  if (p.step === 1) { p.pose = 'glide'; p.y = Math.min(9, p.y + 22 * dt); if (p.y >= 9) { p.step = 2; p.t = 0; } return; }
+  if (p.step === 1) { p.pose = p.flies ? 'glide' : 'hop'; p.y = Math.min(9, p.y + 22 * dt); if (p.y >= 9) { p.step = 2; p.t = 0; } return; }
   p.pose = p.t < 5 ? 'proud' : 'sit';
   if (p.t > 16) p.leave();
 }

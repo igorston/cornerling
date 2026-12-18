@@ -16,19 +16,24 @@ export function demo(pet: Pet, scene: Scene, host: HTMLElement, setSky: (s: Sky)
     pet.queue = null;
     pet.meat = null;
     pet.mouse = null;
+    pet.grass = null;
     if (act) pet.begin(act);
   };
   const weather = (on: boolean) => { if (!on) { pet.weather = null; pet.cloud = null; } };
-  const scenes: [string, () => void][] = [
-    ['Soprar', () => ready('breathe')],
-    ['Mudar o clima', () => { weather(false); ready('ritual'); }],
+  // Cada espécie mostra só o que sabe fazer.
+  const can = { breath: !!pet.variant.breath, power: !!pet.variant.power, night: !!pet.variant.night, fly: pet.flies };
+  const all: [string, () => void, boolean?][] = [
+    ['Soprar', () => ready('breathe'), can.breath],
+    ['Mudar o clima', () => { weather(false); ready('ritual'); }, can.power],
     ['Reagir ao clima', () => { if (pet.climate) ready('feel'); }],
-    ['Anoitecer', () => { weather(false); scene.hour = 20; ready('campfire'); }],
-    ['Voar', () => ready('glide')],
+    ['Anoitecer', () => { weather(false); scene.hour = 20; ready('campfire'); }, can.night],
+    ['Voar', () => ready('glide'), can.fly],
+    ['Pastar', () => { ready(); pet.needs.food = 40; pet.begin('graze'); }, pet.sp.diet === 'graze'],
     ['Comer', () => { ready(); pet.needs.food = 40; pet.patience.stress = 0; pet.ask('feed'); }],
     ['Beber', () => { ready(); pet.needs.water = 40; if (pet.weather?.kind === 'snow') { pet.iced = true; pet.thawed = false; } pet.begin('drink'); }],
     ['Voltar ao dia', () => { weather(false); scene.hour = 12; ready('sit'); }],
   ];
+  const scenes = all.filter(([, , ok]) => ok !== false);
 
   const box = document.createElement('section');
   box.className = 'demo';

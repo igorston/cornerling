@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ageDays } from '../core/life';
   import { CITIES } from '../data/cities';
-  import { TXT } from '../data/strings';
+  import { fit, TXT } from '../data/strings';
   import { SPECIES } from '../species';
   import { LIVES, PAUSES, prefs, ui, type Actions } from './state.svelte';
 
@@ -24,7 +24,12 @@
   function replace() { pending?.apply(); pending = null; message = TXT.loadDone; }
 </script>
 
-<p class="who">{act.pet.variant.name}, {act.pet.temper.name}, {act.pet.sp.stages[life.stage]}, {TXT.gen(life.gen)}, {TXT.age(ageDays(life, act.pet.now))}.</p>
+<p class="who">{fit([
+  // Quem só tem uma variação não precisa dizer qual.
+  ...(Object.keys(act.pet.sp.variants).length > 1 ? [act.pet.variant.name] : []),
+  ...(life.sex ? [TXT.sexes[life.sex]] : []),
+  act.pet.temper.name, act.pet.sp.stages[life.stage], TXT.gen(life.gen), TXT.age(ageDays(life, act.pet.now)),
+].join(', '), life.sex)}.</p>
 <label class="row">{TXT.name} <input type="text" maxlength="16" value={life.name} placeholder={TXT.noName} oninput={rename} autocomplete="off" spellcheck="false" /></label>
 {#if SPECIES.length > 1}
   <label class="row">{TXT.swap}

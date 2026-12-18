@@ -3,12 +3,13 @@ import { SPECIES } from '../species';
 import { CLIMATES } from '../species/species';
 import type { Breath, Climate, Meal, Night, Species, Temper, Variant, Weather } from '../species/species';
 import { RUN, type Act } from './acts';
-import { ageDays, eggReadyAt, inherit, pick, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
+import { ageDays, anySex, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
 import { hoardSize, isTreat, itemById, type Decor, type Worn } from './shop';
 import { climateOf, isWet, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
+export type { Sex } from './life';
 
 export type { Act } from './acts';
 export type Need = 'food' | 'water' | 'energy' | 'fun';
@@ -24,7 +25,7 @@ export interface Body { x: number; y: number; vx: number; vy: number; }
 /** Fatos que a interface narra para leitores de tela. */
 export type Event =
   | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | Night | 'weather' | 'pause' | 'coin'
-  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'focusOff';
+  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'focusOff' | 'suitor' | 'paired';
 /** Ele lê ao seu lado. `end` é 0 quando não há hora para acabar. */
 /** Para onde ele sopra agora. A cena sabe onde fica a boca; `to` é o alvo, se houver um. */
 export interface JetState { aim: 'front' | 'ground' | 'bar'; power: number; to: { x: number; y: number } | null; }
@@ -93,6 +94,8 @@ export class Pet {
   neglect = 0;
 
   mouse: (Body & { fled: boolean }) | null = null;
+  /** O tufo de capim de quem pasta. `y` é quanto já comeu, de 0 a 1. */
+  grass: Body | null = null;
   ball: Body | null = null;
   meat: (Body & { prep: Prep }) | null = null;
   drops: Body[] = [];
@@ -172,7 +175,7 @@ export class Pet {
 
   constructor(public width = 210, public rnd: () => number = Math.random, now = Date.now(), public readonly sp: Species = SPECIES[0]) {
     this.now = now;
-    this.life = { name: '', ...sp.first, size: 1, gen: 1, bornAt: now, stage: 'baby' };
+    this.life = { name: '', ...sp.first, size: 1, gen: 1, bornAt: now, stage: 'baby', sex: anySex(sp, rnd) };
   }
 
   get build() { return this.sp.build[this.life.stage]; }
@@ -195,7 +198,9 @@ export class Pet {
     return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, joy: this.joyT, neglect: this.neglect });
   }
   get asleep(): boolean { return this.act === 'sleep' && this.step === 1; }
-  get breath(): Breath { return this.variant.breath; }
+  get breath(): Breath | null { return this.variant.breath; }
+  /** Voa, ou só anda. */
+  get flies(): boolean { return this.sp.moves === 'fly'; }
   /** Está chovendo, lá fora ou por causa dele? */
   get raining(): boolean { return this.weather ? this.weather.kind === 'rain' : isWet(this.sky); }
   get climate(): Climate | null { return climateOf(this.sky, this.weather?.kind, this.night); }
@@ -204,6 +209,18 @@ export class Pet {
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
   get puddles(): number[] { return [0.34, 0.58, 0.82].map((f) => Math.round(this.width * f)); }
   get eggReady(): boolean { return !!this.egg && this.now >= eggReadyAt(this.egg); }
+  /** Quem precisa de par já pode formar um casal: adulto, na idade, nos ciclos e sem ninho. */
+  get courting(): boolean { return this.sp.family === 'pair' && !this.forever && !this.egg && this.life.stage === 'adult' && ageDays(this.life, this.now) >= BAL.eggAt; }
+  get suitor(): Visitor | undefined { return this.visitors.find((v) => v.suitor); }
+  /** Está esperando filhote: a fêmea com o ninho, até o nascimento. */
+  get expecting(): boolean { return !!this.egg && this.sp.family === 'pair' && this.life.sex === 'f' && !(this.act === 'farewell' && this.step > 0); }
+  /** Para onde a parceira vai, se estiver na cena: o ninho, ao lado dele na despedida, e atrás dele ao partir. */
+  get mateGoal(): number | null {
+    const e = this.egg, m = e?.mate;
+    if (!e || !m?.here) return null;
+    if (this.act !== 'farewell') return e.x;
+    return this.step === 2 ? this.x - 20 : e.x - 18;
+  }
   get night(): boolean { return this.hour >= 19 || this.hour < 5; }
   get hoard(): number { return hoardSize(this.coins); }
   /** 0 a 1: quanto do período de foco já passou. */
@@ -303,6 +320,25 @@ export class Pet {
     return 'warmed';
   }
 
+  /** Clique na pretendente: os dois vão se conhecer. */
+  court(): boolean {
+    if (!this.suitor || !this.courting || this.act === 'court' || this.must.includes('court') || this.act === 'held' || this.act === 'farewell') return false;
+    this.cared();
+    this.must.unshift('court');
+    if (this.casual) this.leave();
+    return true;
+  }
+  /** Formam um casal: surge o ninho. Quem gesta é a fêmea; se for a parceira, ela fica até o parto. */
+  pair(v: Visitor): void {
+    const t = v.suitor!, stays = this.life.sex === 'm';
+    const mate = { ...t, name: v.life.name, x: v.x, here: stays };
+    this.egg = { ...inherit2(this.sp, this.life, mate, this.rnd), x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0, mate };
+    this.wasReady = false;
+    if (stays) this.visitors = this.visitors.filter((o) => o !== v);
+    else { v.suitor = undefined; v.left = 0; }
+    this.events.push('paired');
+  }
+
   owns(id: string): boolean { return this.items.includes(id) || this.house.includes(id); }
   buy(id: string): boolean {
     const it = itemById(id);
@@ -390,12 +426,18 @@ export class Pet {
     this.advance(true);
     this.moveThings(dt);
     updateVisits(this, dt);
+    this.moveMate(dt);
     this.moved = false;
     this.jet = null;
     RUN[this.act](this, dt);
     if (!this.moved) this.v = 0;
   }
 
+  /** A parceira anda até onde precisa estar. */
+  private moveMate(dt: number): void {
+    const m = this.egg?.mate, to = this.mateGoal;
+    if (m && to !== null) m.x += clamp(to - m.x, -BAL.speed.walk * dt, BAL.speed.walk * dt);
+  }
   /** O tempo que ele trouxe, a nuvem, os raios, a neve e as poças. */
   private airs(dt: number): void {
     const w = this.weather, c = this.cloud, snowing = w ? w.kind === 'snow' : this.sky === 'snow', hot = w ? w.kind === 'heat' : this.sky === 'hot';
@@ -440,7 +482,7 @@ export class Pet {
       else if (!this.must.includes('grow') && this.act !== 'grow') this.must.push('grow');
     }
     if (this.forever && this.egg && this.act !== 'farewell' && !this.must.includes('farewell')) this.cancelEgg();
-    if (!this.forever && days >= BAL.eggAt && !this.egg && this.life.stage === 'adult') {
+    if (!this.forever && this.sp.family === 'egg' && days >= BAL.eggAt && !this.egg && this.life.stage === 'adult') {
       if (!present) this.layEgg(this.life.bornAt + BAL.eggAt * DAY);
       else if (!this.must.includes('lay') && this.act !== 'lay') this.must.push('lay');
     }
@@ -453,7 +495,7 @@ export class Pet {
     }
   }
   layEgg(at: number): void {
-    this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0 };
+    this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0, mate: null };
     this.wasReady = false;
     this.events.push('egg');
   }
@@ -502,13 +544,14 @@ export class Pet {
   private resettle(h: number): void {
     if (h >= 5) this.needs.energy = 95;
     // Uma noite fora deixa cinzas da fogueira que ele acendeu.
-    if (h >= 6) { this.fire = 0; this.lit = this.variant.night;
+    if (h >= 6) { this.fire = 0; this.lit = this.variant.night ?? 'fire';
       this.ashes = this.hour >= 5 && this.hour < 11; }
     this.bowl = 1 + Math.floor(this.rnd() * BAL.bowlMax);
     this.coins += Math.min(6, Math.floor(h / 6)) + this.drops.length;
     this.drops = [];
     this.meat = null;
     this.mouse = null;
+    this.grass = null;
     this.bug = null;
     if (this.ball) this.ball = { x: 20 + this.rnd() * (this.width - 40), y: 0, vx: 0, vy: 0 };
     this.queue = null;
@@ -532,22 +575,23 @@ export class Pet {
     if (this.focus) return this.duringFocus();
     if (n.energy < low.energy) return 'sleep';
     if (n.water < low.water && this.bowl > 0) return 'drink';
-    if (n.food < low.food) return 'hunt';
+    if (n.food < low.food) return this.sp.diet === 'graze' ? 'graze' : 'hunt';
     if (n.fun < low.fun) return this.sinceCare >= BAL.ignoredAfter && this.coinWait <= 0 ? 'coins' : 'ball';
     if (this.sulkT > 0) return 'express';
-    if (this.visitors.length) return 'host';
+    if (this.visitors.some((v) => !v.suitor)) return 'host';
     if (this.pauseEvery > 0 && this.sincePause > this.pauseEvery * 60) return 'pause';
     const wet = this.raining, c = this.climate, feel = c && this.variant.feels[c];
     // O clima que ele detesta provoca o poder. O alívio é passageiro, e o intervalo, longo.
-    const able = this.powerWait <= 0 && !this.weather && n.energy > 40;
+    const able = !!this.variant.power && this.powerWait <= 0 && !this.weather && n.energy > 40;
     if (able && feel && feel.like < 0 && this.irked > BAL.endure) return 'ritual';
     // No alívio da chuva que ele mesmo abriu, só se já for hora.
-    if (this.fire <= 0 && this.fireWait <= 0 && !wet && (this.hour >= BAL.campfireFrom || this.hour < 5 || (this.afterRain > 0 && !isWet(this.sky)))) return 'campfire';
+    if (this.variant.night && this.fire <= 0 && this.fireWait <= 0 && !wet && (this.hour >= BAL.campfireFrom || this.hour < 5 || (this.afterRain > 0 && !isWet(this.sky)))) return 'campfire';
     if (this.sceneWait <= 0 && n.energy > 45 && !this.weather) {
       this.sceneWait = BAL.scene[0] + this.rnd() * BAL.scene[1];
-      return this.draw({ breathe: this.doused ? 0 : 4, ritual: able ? (feel?.like === 1 ? 0.6 : 3) : 0, butterfly: wet || this.night ? 0 : 3, rainbow: this.afterRain > 0 && !wet && !this.night ? 8 : 0 });
+      return this.draw({ breathe: this.doused || !this.breath ? 0 : 4, ritual: able ? (feel?.like === 1 ? 0.6 : 3) : 0, butterfly: wet || this.night ? 0 : 3, rainbow: this.afterRain > 0 && !wet && !this.night ? 8 : 0 });
     }
-    const w: Partial<Record<Act, number>> = { walk: 3, sit: 1.5, look: 1.2, smoke: 0.5, glide: 0.8, express: 2.4, scratch: 1, sneeze: 0.5, dig: 0.6, tidy: 0.5, mirror: 0.5 };
+    const blows = this.breath ? 0.5 : 0;
+    const w: Partial<Record<Act, number>> = { walk: 3, sit: 1.5, look: 1.2, smoke: blows, glide: this.flies ? 0.8 : 0, express: 2.4, scratch: 1, sneeze: blows, dig: 0.6, tidy: 0.5, mirror: 0.5 };
     // Reage ao clima; mais, se ele mesmo o trouxe.
     if (feel) w.feel = (this.weather ? 9 : feel.like ? 1.4 : 0.8) * (c === 'sun' && !this.weather ? 0.5 : 1);
     if (this.fire > 0) w.cozy = 5;
@@ -626,6 +670,7 @@ export class Pet {
     const [a, b] = BAL.rest;
     if (act === 'rest') this.wait = a + this.rnd() * (b - a);
     if (act === 'walk' || act === 'glide') this.target = this.somewhere();
+    if (act === 'graze') this.grass = { x: this.somewhere(), y: 0, vx: 0, vy: 0 };
     if (act === 'hunt') {
       const left = this.x > this.width / 2;
       this.mouse = { x: left ? -8 : this.width + 8, y: 0, vx: (left ? 1 : -1) * BAL.speed.mouse, vy: 0, fled: false };
@@ -633,7 +678,7 @@ export class Pet {
     if (act === 'snack') {
       // Lanche guardado: sai de trás do livro, já pronto.
       this.act = 'meat';
-      this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.width - 10), y: 10, vx: 0, vy: 0, prep: 'roast' };
+      this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.width - 10), y: 10, vx: 0, vy: 0, prep: this.variant.meal ? 'roast' : '' };
     }
     if (act === 'ball' && !this.ball) this.throwBall();
     if (act === 'feel') { this.feeling = this.climate; this.target = this.somewhere(); }
@@ -757,9 +802,10 @@ export class Pet {
   burst(kind: FxKind, n: number): void {
     for (let i = 0; i < n; i++) this.emit(kind, this.x + this.facing * 8 + (i - (n - 1) / 2) * 9, this.top + (i % 2) * 5);
   }
-  puff(): void { this.emit('smoke', this.x + this.facing * (this.reach + 3), this.build.mouth * this.life.size); }
+  puff(): void { if (this.breath) this.emit('smoke', this.x + this.facing * (this.reach + 3), this.build.mouth * this.life.size); }
   /** Sopra neste passo. Chamado a cada passo enquanto durar. */
   blow(aim: JetState['aim'], to: JetState['to'] = null): void {
+    if (!this.breath) return;
     // Na chuva, do dragão de fogo só sai fumaça.
     if (this.doused) { if (this.rnd() < 0.18) this.puff(); return; }
     this.jet = { aim, to, power: this.variant.might * (this.mega ? 1.7 : 1) };
@@ -789,16 +835,27 @@ export class Pet {
     if (!sp.build[l.stage]) l.stage = 'baby';
     l.size = clamp(l.size, 0.9, 1.1);
     l.name = l.name.slice(0, 16);
+    l.sex = this.sexOf(d.life?.sex);
 
     const body = { x: 0, y: 0, vx: 0, vy: 0 };
     this.ball = d.ball ? like(body, d.ball) : null;
     this.meat = d.meat ? { ...like(body, d.meat), prep: ['roast', 'freeze', 'toast', 'herbs'].includes(d.meat.prep) ? d.meat.prep : d.meat.cooked ? 'roast' : '' } : null;
     this.mouse = d.mouse ? like({ ...body, fled: false }, d.mouse) : null;
+    this.grass = d.grass ? like(body, d.grass) : null;
     this.bug = d.bug ? like({ x: 0, y: 0, t: 0 }, d.bug) : null;
     this.drops = this.drops.slice(0, 8).map((b) => like(body, b));
     const known = (r: any) => !!r && !!sp.variants[r.element] && !!sp.tempers[r.temper];
-    this.album = this.album.filter(known).map((r) => like({ name: '', element: r.element, temper: r.temper, gen: 1, bornAt: 0, leftAt: 0 }, r));
-    this.egg = known(d.egg) ? like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0 }, d.egg) : null;
+    this.album = this.album.filter(known).map((r: any) => {
+      const out: Relative = { ...like({ name: '', element: r.element, temper: r.temper, gen: 1, bornAt: 0, leftAt: 0 }, r), sex: this.sexOf(r.sex) };
+      if (r.mate && typeof r.mate.name === 'string' && sp.variants[r.mate.element]) out.mate = { name: r.mate.name, element: r.mate.element };
+      return out;
+    });
+    this.egg = known(d.egg) ? { ...like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0 }, d.egg), sex: this.sexOf(d.egg.sex), mate: null } : null;
+    // A parceira volta junto com o ninho, onde estava.
+    if (this.egg && sp.family === 'pair' && known(d.egg.mate)) {
+      const m = d.egg.mate;
+      this.egg.mate = { ...like({ element: m.element, temper: m.temper, size: 1, name: '', x: this.eggX, here: false }, m), sex: this.sexOf(m.sex) };
+    }
     // Na versão 2 o ovo ficava onde hoje está o tesouro.
     if (this.egg) this.egg.x = this.eggX;
     this.cards = this.cards.filter((c) => c && Number.isFinite(c.gen) && Number.isFinite(c.place) && Number.isFinite(c.at));
@@ -813,7 +870,7 @@ export class Pet {
     this.weather = ['sun', 'heat', 'snow', 'rain', 'bloom'].includes(d.weather?.kind) && d.weather.t > 0 ? { ...like({ t: 0, age: 0, x: this.x }, d.weather), kind: d.weather.kind } : null;
     if (this.weather) this.weather.t = Math.min(this.weather.t, BAL.weatherFor * 2);
     this.cloud = ['snow', 'rain'].includes(d.cloud?.kind) ? { ...like({ x: this.x, size: 0, want: 0 }, d.cloud), kind: d.cloud.kind } : null;
-    this.lit = ['fire', 'crystal', 'glow'].includes(d.lit) ? d.lit : this.variant.night;
+    this.lit = ['fire', 'crystal', 'glow'].includes(d.lit) ? d.lit : this.variant.night ?? 'fire';
     this.mark = d.mark && ['flame', 'frost', 'dust', 'zap'].includes(d.mark.kind) ? { ...like({ x: 0, t: 0 }, d.mark), kind: d.mark.kind } : null;
     this.feeling = CLIMATES.includes(d.feeling) ? d.feeling : null;
     this.pack = clamp(this.pack, 0, 1);
@@ -837,6 +894,11 @@ export class Pet {
     else this.begin('rest');
     this.wasReady = this.eggReady;
   }
+  /** O sexo salvo, se fizer sentido para a espécie; quem precisa de par e não tinha, ganha um sorteio. */
+  private sexOf(v: unknown): Life['sex'] {
+    if (this.sp.family !== 'pair') return null;
+    return SEXES.includes(v as 'm') ? (v as 'm' | 'f') : anySex(this.sp, this.rnd);
+  }
 }
 
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
@@ -845,7 +907,7 @@ const SIMPLE = [
   'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops',
 ];
-const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
+const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'grass', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;

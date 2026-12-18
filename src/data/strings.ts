@@ -2,10 +2,14 @@ import type { Event } from '../core/pet';
 import type { Mood } from '../core/mood';
 import type { Req, Verdict } from '../core/requests';
 import type { Sky } from '../core/sky';
+import type { Sex } from '../core/life';
 import type { Season } from './calendar';
 
+/** Escolhe a forma de cada marca `{ele|ela}`: a segunda para fêmea, a primeira para os outros. */
+export const fit = (s: string, sex: Sex | undefined): string => s.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, m: string, f: string) => (sex === 'f' ? f : m));
+
 /**
- * Textos da interface. O pet nunca fala: `did`, `events` e `mood` são a interface narrando para leitores de tela.
+ * Textos da interface. Marcas `{o|a}` mudam com o sexo do pet (`fit`); quem não tem sexo fica com a primeira forma. O pet nunca fala: `did`, `events` e `mood` são a interface narrando para leitores de tela.
  * O que é próprio de uma espécie (nomes de variações, idades) fica em `src/species/`.
  */
 export const TXT = {
@@ -16,7 +20,7 @@ export const TXT = {
   crash: 'Não foi possível desenhar o pet neste navegador. Tente abrir no Edge ou no Chrome atualizado.',
   noSave: 'O navegador não está guardando os dados. Use a cópia de segurança, em Ajustes.',
   other: 'Seu pet já está aberto em outra aba ou janela.',
-  takeOver: 'Cuidar dele aqui',
+  takeOver: 'Cuidar {dele|dela} aqui',
   toolbar: 'Cuidar do pet',
 
   needs: { food: 'Comida', water: 'Água', energy: 'Energia', fun: 'Diversão' },
@@ -29,25 +33,28 @@ export const TXT = {
   healing: 'se recuperando',
   warmEgg: 'Aquecer o ovo',
   openEgg: 'Abrir o ovo',
+  court: 'Apresentar',
   giveName: 'Dar um nome',
 
   did: {
-    queued: 'Ele vai atender quando terminar.', repeat: 'Ele já ouviu e ficou impaciente.', refused: 'Ele recusou: está satisfeito.',
-    broken: 'Este botão ainda está se recuperando.', tooMuch: 'Carinho demais: ele se irritou.', woke: 'Ele acordou e se espreguiça.', ignored: '', ok: '',
+    queued: '{Ele|Ela} vai atender quando terminar.', repeat: '{Ele|Ela} já ouviu e ficou impaciente.', refused: '{Ele|Ela} recusou: está satisfeit{o|a}.',
+    broken: 'Este botão ainda está se recuperando.', tooMuch: 'Carinho demais: {ele|ela} se irritou.', woke: '{Ele|Ela} acordou e se espreguiça.', ignored: '', ok: '',
   } as Record<Verdict, string>,
   egg: { warmed: 'O ovo ficou mais quentinho.', waiting: 'O ovo ainda está quentinho.', hatching: 'O ovo está abrindo!' },
-  held: 'Você pegou ele no colo.',
-  dropped: 'Você soltou ele.',
-  called: 'Ele está vindo.',
+  held: 'Você pegou {ele|ela} no colo.',
+  dropped: 'Você soltou {ele|ela}.',
+  called: '{Ele|Ela} está vindo.',
+  courted: 'Os dois vão se conhecer.',
   events: {
-    scorch: 'Ele perdeu a paciência e soprou na barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: 'Ele cresceu!',
-    egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: 'O adulto voou para o horizonte. Dê um nome ao filhote em Ajustes.',
-    fire: 'Ele acendeu uma fogueira.', crystal: 'Ele ergueu um cristal de gelo que brilha.', glow: 'Ele fez nascer cogumelos que brilham.', weather: 'Ele abriu as asas e mudou o tempo.', pause: 'Ele se espreguiça e vai beber água.', coin: 'Ele juntou todas as moedas.',
-    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: 'Ele abriu um livro e começou a ler.', focusDone: 'O período de foco terminou.', focusOff: 'Ele fechou o livro.',
+    scorch: '{Ele|Ela} perdeu a paciência e estragou a barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: '{Ele|Ela} cresceu!',
+    egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: '{O adulto|A adulta} partiu rumo ao horizonte. Dê um nome ao filhote em Ajustes.',
+    fire: '{Ele|Ela} acendeu uma fogueira.', crystal: '{Ele|Ela} ergueu um cristal de gelo que brilha.', glow: '{Ele|Ela} fez nascer cogumelos que brilham.', weather: '{Ele|Ela} mudou o tempo.', pause: '{Ele|Ela} se espreguiça e vai beber água.', coin: '{Ele|Ela} juntou todas as moedas.',
+    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: '{Ele|Ela} abriu um livro e começou a ler.', focusDone: 'O período de foco terminou.', focusOff: '{Ele|Ela} fechou o livro.',
+    suitor: 'Chegou alguém de fora para {conhecê-lo|conhecê-la}. Use o botão Apresentar.', paired: 'Os dois formaram um casal.',
   } as Record<Event, string>,
   mood: {
-    happy: 'feliz', calm: 'tranquilo', playful: 'brincalhão', needy: 'carente', bored: 'entediado', hungry: 'com fome', thirsty: 'com sede',
-    sleepy: 'com sono', nervous: 'nervoso', furious: 'furioso', sulky: 'emburrado', proud: 'orgulhoso',
+    happy: 'feliz', calm: 'tranquil{o|a}', playful: 'brincalh{ão|ona}', needy: 'carente', bored: 'entediad{o|a}', hungry: 'com fome', thirsty: 'com sede',
+    sleepy: 'com sono', nervous: 'nervos{o|a}', furious: 'furios{o|a}', sulky: 'emburrad{o|a}', proud: 'orgulhos{o|a}',
   } as Record<Mood, string>,
 
   screens: { focus: 'Foco', shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
@@ -75,7 +82,7 @@ export const TXT = {
   loadDone: 'Cópia restaurada.',
 
   focus: {
-    button: 'Foco', stop: 'Encerrar o foco', about: 'Ele lê um livro ao seu lado, quietinho, sem visitas nem cenas especiais. A vela mostra quanto falta. O botão do livro repete a sua última escolha.',
+    button: 'Foco', stop: 'Encerrar o foco', about: '{Ele|Ela} lê um livro ao seu lado, quietinh{o|a}, sem visitas nem cenas especiais. A vela mostra quanto falta. O botão do livro repete a sua última escolha.',
     start: (n: number) => (n ? `${n} min` : 'Sem hora'), long: (n: number) => (n ? `Foco de ${n} min` : 'Foco sem hora para acabar'),
     left: (n: number) => (n < 0 ? 'Foco sem hora para acabar.' : n <= 1 ? 'Falta menos de 1 min.' : `Faltam ${n} min.`),
   },
@@ -87,7 +94,7 @@ export const TXT = {
 
   shop: {
     treats: 'Petiscos', treatsNote: 'Um a cada meia hora.',
-    wear: 'Enfeites', wearNote: 'São dele, e vão embora com ele. Os de época ficam na casa.',
+    wear: 'Enfeites', wearNote: 'São {dele|dela}, e vão embora com {ele|ela}. Os de época ficam na casa.',
     home: 'Casa', homeNote: 'Ficam para as próximas gerações.',
   },
   buy: (n: number) => `Comprar por ${n}`,
@@ -96,7 +103,7 @@ export const TXT = {
   wear: 'Vestir',
   place: 'Colocar',
   takeOff: 'Tirar',
-  treated: { short: 'Faltam moedas.', busy: 'Ele está ocupado agora. Tente daqui a pouco.', wait: 'Ele acabou de comer um petisco, e não gostou da insistência.' },
+  treated: { short: 'Faltam moedas.', busy: '{Ele|Ela} está ocupad{o|a} agora. Tente daqui a pouco.', wait: '{Ele|Ela} acabou de comer um petisco, e não gostou da insistência.' },
   items: {
     hat: 'Cartola', scarf: 'Cachecol', glasses: 'Óculos', mask: 'Máscara de Carnaval', bunny: 'Orelhas de coelho', straw: 'Chapéu de palha',
     propeller: 'Boné de hélice', santa: 'Gorro de Natal', party: 'Chapéu de festa',
@@ -106,16 +113,12 @@ export const TXT = {
   season: { carnaval: 'Carnaval', pascoa: 'Páscoa', junina: 'Festa Junina', criancas: 'Dia das Crianças', natal: 'Natal', anonovo: 'Ano-Novo' } as Record<Season, string>,
 
   noName: 'Sem nome',
+  sexes: { m: 'macho', f: 'fêmea' },
   gen: (n: number) => `${n}ª geração`,
   age: (days: number) => (days < 1 ? 'nasceu hoje' : days < 2 ? '1 dia' : `${Math.floor(days)} dias`),
   now: 'Com você agora',
   family: 'Já partiram',
   lone: 'Quem partir aparece aqui, com notícias de vez em quando. Quanto maior a família, mais visitas.',
   cards: 'Cartões-postais',
-  seen: (name: string, place: string) => `${name} foi visto ${place}.`,
-  places: [
-    'sobrevoando a Chapada Diamantina', 'dormindo nas dunas dos Lençóis Maranhenses', 'tomando banho nas Cataratas do Iguaçu', 'pescando no Pantanal',
-    'no alto do Pico da Neblina', 'passeando por Ouro Preto', 'brincando nas ondas de Fernando de Noronha', 'comendo pão de queijo na Serra da Canastra',
-    'entre as araucárias da Serra Gaúcha', 'descansando no Jalapão', 'seguindo um barco no rio Amazonas', 'tomando sol no Pão de Açúcar',
-  ],
+  seen: (name: string, place: string) => `${name} foi vist{o|a} ${place}.`,
 } as const;

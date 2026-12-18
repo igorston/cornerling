@@ -48,13 +48,23 @@ export function hunt(p: Pet, dt: number): void {
   p.t = 0;
   p.burst('spark', 4);
 }
+/** Pasta: vai até o tufo de capim e come do chão, aos poucos. */
+export function graze(p: Pet, dt: number): void {
+  const g = p.grass;
+  if (!g) return p.finish();
+  if (p.step === 0) return p.settle(g.x - p.facing * (p.reach + 2), p.facing, dt);
+  p.pose = 'drink';
+  g.y = Math.min(1, p.t / 4);
+  p.every(0.5, dt, () => p.emit('crumb', g.x, 4));
+  if (p.t > 4) { p.grass = null; p.reward('food', 0, 'sit'); }
+}
 export function meat(p: Pet, dt: number): void {
   const m = p.meat;
   if (p.step === 2) return chew(p, BAL.careLove.feed, dt);
   if (!m) return p.finish();
   const side = m.x >= p.x ? 1 : -1;
   // Para preparar, para um pouco antes: quanto maior ele for, mais longe o sopro alcança.
-  const { meal } = p.variant, raw = !m.prep && !p.doused, far = p.reach + (raw ? p.gap : 0);
+  const { meal } = p.variant, raw = !!meal && !!p.breath && !m.prep && !p.doused, far = p.reach + (raw ? p.gap : 0);
   if (p.step === 0) {
     p.pose = 'run';
     if (!p.go(clamp(m.x - side * far, 16, p.width - 16), BAL.speed.run * 0.8, dt)) return;
@@ -66,7 +76,7 @@ export function meat(p: Pet, dt: number): void {
   p.pose = p.t < 0.5 ? 'inhale' : 'spit';
   if (p.t > 0.5) p.blow('ground', { x: m.x, y: 5 });
   if (p.t > 1.8) {
-    m.prep = meal;
+    m.prep = meal ?? '';
     p.step = 0;
     p.t = 0;
     if (meal !== 'freeze') for (let i = 0; i < 3; i++) p.emit('smoke', m.x, 12 + i * 3, 0, 8);

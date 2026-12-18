@@ -4,10 +4,16 @@ import { isWet } from '../sky';
 
 /** Cenas especiais, algumas por dia, e o sopro de raiva na barra. */
 
-export function scorch(p: Pet): void {
+export function scorch(p: Pet, dt: number): void {
   const { t } = p;
-  p.pose = t < 0.5 ? 'angry' : t < 1.2 ? 'inhale' : t < 3 ? 'spit' : 'angry';
-  if (t > 1.2 && t < 2.9) p.blow('bar');
+  if (p.breath) {
+    p.pose = t < 0.5 ? 'angry' : t < 1.2 ? 'inhale' : t < 3 ? 'spit' : 'angry';
+    if (t > 1.2 && t < 2.9) p.blow('bar');
+  } else {
+    // Quem não sopra cava com força e joga terra na barra.
+    p.pose = t < 1.2 ? 'angry' : t < 3 ? 'dig' : 'angry';
+    if (t > 1.2 && t < 2.9) p.every(0.08, dt, () => p.emit('dirt', p.x - p.facing * 6, 3, -p.facing * (10 + p.rnd() * 30), -(20 + p.rnd() * 30)));
+  }
   if (t > 1.8 && p.step === 0) {
     p.step = 1;
     p.queue = null;
@@ -23,7 +29,7 @@ export function breathe(p: Pet): void {
   if (t > 0.9 && t < 2.5) p.blow('front');
   if (t > 2.4 && p.step === 0) {
     p.step = 1;
-    if (!p.doused) { p.mark = { x: clamp(p.x + p.facing * (p.reach + 14 + 12 * p.force), 10, p.width - 10), kind: p.breath, t: BAL.markFor }; p.prideT = 20; }
+    if (!p.doused && p.breath) { p.mark = { x: clamp(p.x + p.facing * (p.reach + 14 + 12 * p.force), 10, p.width - 10), kind: p.breath, t: BAL.markFor }; p.prideT = 20; }
     p.mega = false;
     p.add('energy', -2);
   }
@@ -33,6 +39,7 @@ export function breathe(p: Pet): void {
 /** O ritual das asas: se recolhe, brilha, abre tudo de uma vez, e o tempo muda a partir do alto. Igual para todos. */
 export function ritual(p: Pet): void {
   const { t } = p, { power } = p.variant;
+  if (!power) return p.finish();
   p.pose = t < 1.7 ? 'gather' : t < 3.8 ? 'summon' : t < 5.4 ? 'gaze' : 'proud';
   if (p.step === 0 && t > 1.9) {
     p.step = 1;
@@ -62,12 +69,13 @@ export function campfire(p: Pet, dt: number): void {
     if ((p.step as number) === 1) { p.ashes = false; p.fireWait = BAL.campfireAgain; }
     return;
   }
+  const { night } = p.variant;
   // Começou a chover: sem fogo, desiste.
-  if (p.doused) return p.finish();
+  if (p.doused || !night) return p.finish();
   p.pose = p.t < 0.8 ? 'inhale' : 'spit';
   if (p.t > 0.8) p.blow('ground', { x: p.fireX, y: 4 });
   if (p.t > 1.8) {
-    p.lit = p.variant.night;
+    p.lit = night;
     p.fire = BAL.campfireFor;
     p.events.push(p.lit);
     p.burst('spark', 3);

@@ -1,11 +1,13 @@
 import { BAL } from '../data/balance';
 import type { Stage } from '../species/species';
-import { ageDays, anyTraits, pick } from './life';
+import { ageDays, anyTraits, opposite, pick, type Sex, type Traits } from './life';
 import type { Pet, Pose } from './pet';
 
 /** Parentes que já partiram e voltam por alguns minutos. */
 export interface Visitor {
-  life: { name: string; stage: Stage; element: string; size: number };
+  life: { name: string; stage: Stage; element: string; size: number; sex?: Sex };
+  /** Pretendente de fora: os traços dela, para formar o casal. */
+  suitor?: Traits;
   x: number; y: number; facing: 1 | -1; pose: Pose;
   /** Lado por onde veio, lugar em que pousa, e segundos até ir embora. */
   from: 1 | -1; at: number; left: number; t: number;
@@ -13,13 +15,20 @@ export interface Visitor {
 /** Visitas por dia de 9 h: crescem de forma exponencial com a família, até um teto. */
 export const visitRate = (relatives: number): number => (relatives ? Math.min(BAL.visits.max, BAL.visits.base * BAL.visits.grow ** (relatives - 1)) : 0);
 
-function arrive(p: Pet, who: { name: string; element: string; size: number }, n: number): void {
+function arrive(p: Pet, who: { name: string; element: string; size: number; sex?: Sex }, n: number): Visitor {
   const from = p.x > p.width / 2 ? -1 : 1, gap = p.reach + 30 + n * 40;
   // Pousa do lado em que há mais espaço.
   let at = Math.min(p.width - 24, Math.max(24, p.x + from * gap));
   // Nunca em cima da fogueira.
   if (p.fire > 0 && Math.abs(at - p.fireX) < 34) at = Math.min(p.width - 20, p.fireX + 40);
-  p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.width + 30 : -30, y: 34, facing: -from as 1 | -1, pose: 'glide', from, at, left: BAL.visits.last, t: 0 });
+  p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.width + 30 : -30, y: p.flies ? 34 : 0, facing: -from as 1 | -1, pose: p.flies ? 'glide' : 'walk', from, at, left: BAL.visits.last, t: 0 });
+  return p.visitors[p.visitors.length - 1];
+}
+/** Chega uma pretendente de fora, do sexo oposto. Fica até a pessoa apresentar os dois, ou até o fim do dia. */
+export function startSuitor(p: Pet): void {
+  const t = { ...anyTraits(p.sp, p.rnd), sex: opposite(p.life.sex) };
+  arrive(p, { name: '', element: t.element, size: t.size, sex: t.sex }, 0).suitor = t;
+  p.events.push('suitor');
 }
 export function startVisit(p: Pet): boolean {
   if (p.album.length) {
@@ -39,24 +48,33 @@ export function startVisit(p: Pet): boolean {
 export function updateVisits(p: Pet, dt: number): void {
   const free = !p.focus && !p.asleep && !p.eggReady && p.act !== 'farewell' && p.hour >= 7 && p.hour < 21;
   if (!p.visitors.length && free) {
+    if (p.courting) return startSuitor(p);
     if (p.album.length ? p.rnd() < (visitRate(p.album.length) * dt) / (9 * 3600) : !p.traveler && ageDays(p.life, p.now) >= BAL.visits.travelerDay) startVisit(p);
     return;
   }
   for (const v of p.visitors) {
     v.t += dt;
     v.left -= dt;
+    // A pretendente espera a pessoa decidir; vai embora só no fim do dia, no foco ou se o casal já não puder ser.
+    if (v.suitor) v.left = p.courting ? Math.max(v.left, 1) : Math.min(v.left, 0);
     if (!free) v.left = Math.min(v.left, 0);
     const goal = v.left > 0 ? v.at : v.from > 0 ? p.width + 40 : -40, d = goal - v.x;
+    // Quem não voa chega e parte andando, sem sair do chão.
+    const move = p.flies ? 'glide' : 'walk';
     if (v.left <= 0) {
-      v.pose = 'glide';
+      v.pose = move;
       v.facing = v.from;
-      v.y = Math.min(44, v.y + 12 * dt);
+      if (p.flies) v.y = Math.min(44, v.y + 12 * dt);
       v.x += Math.sign(d) * Math.min(Math.abs(d), 34 * dt);
     } else if (Math.abs(d) > 1 || v.y > 0) {
-      v.pose = 'glide';
+      v.pose = move;
+      if (!p.flies) v.facing = d > 0 ? 1 : -1;
       v.x += Math.sign(d) * Math.min(Math.abs(d), 34 * dt);
       if (Math.abs(d) < 60) v.y = Math.max(0, v.y - 18 * dt);
       v.t = 0;
+    } else if (v.suitor && p.act === 'court') {
+      v.facing = p.x > v.x ? 1 : -1;
+      v.pose = p.t < 2 ? 'hop' : 'bow';
     } else {
       v.facing = p.x > v.x ? 1 : -1;
       const c = Math.floor(v.t / 2.5) % 5;
@@ -65,8 +83,8 @@ export function updateVisits(p: Pet, dt: number): void {
   }
   const before = p.visitors.length;
   p.visitors = p.visitors.filter((v) => v.left > 0 || (v.x > -38 && v.x < p.width + 38));
-  // Na saída, às vezes fica um presente, que ele corre para pegar.
-  if (before && !p.visitors.length && free && p.rnd() < BAL.visits.coinChance) {
+  // Na saída, às vezes fica um presente, que ele corre para pegar. A pretendente não traz.
+  if (before && !p.visitors.length && free && !p.egg?.mate && p.rnd() < BAL.visits.coinChance) {
     p.drops.push({ x: Math.min(p.width - 30, Math.max(30, p.x + 20)), y: 40, vx: 0, vy: 0 });
     p.events.push('gift');
   }

@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import { artUrl } from '../art/textures';
   import type { Need } from '../core/pet';
-  import { TXT } from '../data/strings';
+  import { fit, TXT } from '../data/strings';
   import Album from './Album.svelte';
   import Bar from './Bar.svelte';
   import Dropdown from './Dropdown.svelte';
@@ -42,10 +42,13 @@
       {/each}
     {/if}
     {#if ui.egg === 'ready' || (ui.egg === 'cold' && ui.open)}
-      <button type="button" class="pill" onclick={() => act.egg()}><img src={artUrl('icon/pet')} alt="" />{ui.egg === 'ready' ? TXT.openEgg : TXT.warmEgg}</button>
+      <button type="button" class="pill" onclick={() => act.egg()}><img src={artUrl('icon/pet')} alt="" />{ui.egg === 'ready' ? (act.pet.sp.say.openEgg ?? TXT.openEgg) : (act.pet.sp.say.warmEgg ?? TXT.warmEgg)}</button>
+    {/if}
+    {#if ui.suitor}
+      <button type="button" class="pill" onclick={() => act.court()}><img src={artUrl('icon/pet')} alt="" />{TXT.court}</button>
     {/if}
     {#if !ui.named && ui.open && !ui.tip}<button type="button" class="pill" onclick={() => choose('settings')}>{TXT.giveName}</button>{/if}
-    {#if ui.tip}<p class="tip">{TXT.tips[ui.tip]} <button type="button" class="pill" onclick={() => act.tipSeen()}>{TXT.gotIt}</button></p>{/if}
+    {#if ui.tip}<p class="tip">{fit(TXT.tips[ui.tip], ui.sex)} <button type="button" class="pill" onclick={() => act.tipSeen()}>{TXT.gotIt}</button></p>{/if}
   </div>
   <Bar {act} />
   {#if ui.menu}

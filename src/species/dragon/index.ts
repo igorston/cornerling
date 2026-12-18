@@ -39,4 +39,18 @@ export const dragon: Species = {
   },
   first: { element: 'normal', temper: 'calm' },
   sizes: [0.93, 1, 1, 1.07],
+  moves: 'fly',
+  family: 'egg',
+  diet: 'hunt',
+  food: 'thing/meat-raw',
+  say: {
+    scorch: 'Ele perdeu a paciência e soprou na barra. Os botões vão se recuperar aos poucos.',
+    left: 'O adulto voou para o horizonte. Dê um nome ao filhote em Ajustes.',
+    weather: 'Ele abriu as asas e mudou o tempo.',
+  },
+  places: [
+    'sobrevoando a Chapada Diamantina', 'dormindo nas dunas dos Lençóis Maranhenses', 'tomando banho nas Cataratas do Iguaçu', 'pescando no Pantanal',
+    'no alto do Pico da Neblina', 'passeando por Ouro Preto', 'brincando nas ondas de Fernando de Noronha', 'comendo pão de queijo na Serra da Canastra',
+    'entre as araucárias da Serra Gaúcha', 'descansando no Jalapão', 'seguindo um barco no rio Amazonas', 'tomando sol no Pão de Açúcar',
+  ],
 };

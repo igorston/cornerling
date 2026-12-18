@@ -3,14 +3,14 @@
   import { artUrl } from '../art/textures';
   import { isTreat, ITEMS, type Item } from '../core/shop';
   import { season } from '../data/calendar';
-  import { TXT } from '../data/strings';
+  import { fit, TXT } from '../data/strings';
   import { ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
   const now = season(new Date());
   const kinds: [string, string, (i: Item) => boolean][] = [
     [TXT.shop.treats, TXT.shop.treatsNote, isTreat],
-    [TXT.shop.wear, TXT.shop.wearNote, (i) => !!i.slot],
+    [TXT.shop.wear, fit(TXT.shop.wearNote, act.pet.life.sex), (i) => !!i.slot],
     [TXT.shop.home, TXT.shop.homeNote, (i) => !!i.spot],
   ];
   // Os de época só aparecem na época, ou se a casa já tiver.
@@ -24,7 +24,7 @@
     else if (lack > 0) return;
     else if (isTreat(i)) {
       const r = act.treat(i.id);
-      if (r === 'ok') ui.screen = null; else message = TXT.treated[r];
+      if (r === 'ok') ui.screen = null; else message = fit(TXT.treated[r], act.pet.life.sex);
       return;
     } else act.pet.buy(i.id);
     act.changed();

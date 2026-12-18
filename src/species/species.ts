@@ -1,11 +1,13 @@
 import type { Color } from '../art/px';
-import type { Pose } from '../core/pet';
+import type { Event, Pose } from '../core/pet';
 
 /**
  * O contrato de uma espécie. Tudo o que é próprio de um pet mora em `src/species/<nome>/`:
  * os dados aqui descritos (sem Pixi, para testar sem navegador), a arte (`arts.ts`) e a montagem (`rigs.ts`).
  */
 export type Stage = 'baby' | 'teen' | 'adult';
+/** O que a espécie pode dizer do seu jeito: acontecimentos e o ovo (ou ninho). */
+export type Said = Event | 'warmEgg' | 'openEgg' | 'warmed' | 'waiting' | 'hatching';
 /** O sopro: sempre para a frente, com a cara de cada elemento. */
 export type Breath = 'flame' | 'frost' | 'dust' | 'zap';
 /** O tempo que o poder de cada um traz, por alguns minutos. */
@@ -28,17 +30,21 @@ export interface Reaction {
   steps: [Pose, number, Touch?][];
 }
 
-/** Uma variação (no dragão, o elemento). Nenhum campo é opcional de propósito: ninguém fica sem a sua versão. */
+/**
+ * Uma variação (no dragão, o elemento). Nenhum campo é opcional de propósito: ninguém fica sem a sua versão.
+ * `null` declara que a espécie não tem aquela habilidade (a capivara não sopra); a ausência é escrita, nunca esquecida.
+ */
 export interface Variant {
   name: string;
-  breath: Breath;
+  breath: Breath | null;
   /** Intensidade do sopro. */
   might: number;
   /** A chuva apaga o sopro? */
   needsDry: boolean;
-  power: Weather;
-  night: Night;
-  meal: Meal;
+  power: Weather | null;
+  night: Night | null;
+  /** Como prepara a comida com o sopro; nulo come como veio. */
+  meal: Meal | null;
   feels: Record<Climate, Reaction>;
   /** Trocas de cor em relação à variação básica; valem também para imagens de IA, que usam a mesma paleta. */
   swap: Partial<Record<Color, Color>>;
@@ -58,4 +64,16 @@ export interface Species {
   /** Variação e temperamento do primeiro da família. */
   first: { element: string; temper: string };
   sizes: readonly number[];
+  /** Voa (plana, chega e parte pelo ar) ou só anda. */
+  moves: 'fly' | 'walk';
+  /** Bota o ovo sozinho, ou precisa de um par para ter filhote. */
+  family: 'egg' | 'pair';
+  /** Com fome, caça o ratinho ou pasta o capim. */
+  diet: 'hunt' | 'graze';
+  /** A arte da comida que você dá, como chega. */
+  food: string;
+  /** Textos que mudam com a espécie (acontecimentos e o botão do ovo); o resto vem de `TXT`. */
+  say: Partial<Record<Said, string>>;
+  /** Onde quem partiu é visto, nos cartões-postais. */
+  places: readonly string[];
 }

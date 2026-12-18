@@ -7,6 +7,7 @@ import { imagined, isWet, SKIES, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
+import { fit, TXT } from '../src/data/strings';
 import { CityWeather, fromCode, HOUR } from '../src/net/weather';
 import { dragon } from '../src/species/dragon';
 import { CLIMATES, type Climate, type Species, type Variant, type Weather } from '../src/species/species';
@@ -420,7 +421,7 @@ describe('visitas', () => {
   it('a frequência média bate com a tabela', () => {
     for (const [n, lo, hi] of [[1, 0.1, 0.45], [4, 0.6, 1.5], [9, 2, 4]] as const) {
       let sum = 0;
-      for (const seed of [1, 2, 3, 4]) sum += (week({ seed, setup: (p) => { p.traveler = true; p.album = Array.from({ length: n }, (_, i) => ({ name: 'P' + i, element: 'ice', temper: 'calm', gen: i + 1, bornAt: 0, leftAt: 0 })); } }).events.visit ?? 0) / 4;
+      for (const seed of [1, 2, 3, 4]) sum += (week({ seed, setup: (p) => { p.traveler = true; p.album = Array.from({ length: n }, (_, i) => ({ name: 'P' + i, element: 'ice', temper: 'calm', sex: null, gen: i + 1, bornAt: 0, leftAt: 0 })); } }).events.visit ?? 0) / 4;
       expect(sum).toBeGreaterThan(lo);
       expect(sum).toBeLessThan(hi);
     }
@@ -482,6 +483,7 @@ describe('outras espécies', () => {
     build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
     variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
+    moves: 'fly', family: 'egg', diet: 'hunt', food: 'thing/meat-raw', say: {}, places: ['no lago'],
   };
   it('vive um dia, cresce e deixa filhote sem nada de dragão', () => {
     const p = make(60, 4, blob), seen = new Set<string>();
@@ -493,6 +495,73 @@ describe('outras espécies', () => {
     p.touchEgg();
     until(p, () => p.life.gen === 2, 90);
     expect(p.life).toMatchObject({ gen: 2, element: 'azul', temper: 'zen' });
+  });
+  it('quem anda e não sopra: nunca sai do chão, não sopra, não muda o tempo e pasta', () => {
+    const hate = Object.fromEntries(CLIMATES.map((c) => [c, { like: -1, steps: [['look', 2]] }])) as unknown as Variant['feels'];
+    const walker: Species = {
+      ...blob, id: 'pe', moves: 'walk', diet: 'graze', food: 'thing/grass',
+      variants: { azul: { ...blob.variants.azul, breath: null, power: null, night: null, meal: null, feels: hate } },
+    };
+    const p = make(60, 5, walker), seen = new Set<string>();
+    p.sky = 'rain';
+    for (let i = 0; i < 9 * 3600 * 5; i++) {
+      p.hour = 9 + i / 5 / 3600;
+      if (i === 100) p.ask('feed');
+      if (i === 20000) { p.patience.fury = true; p.leave(); }
+      p.update(0.2);
+      p.fx.length = 0;
+      seen.add(p.act);
+      if (p.act !== 'held' && p.act !== 'land') expect(p.y).toBe(0);
+      expect(p.jet).toBeNull();
+    }
+    for (const a of ['graze', 'meat', 'scorch', 'feel']) expect(seen).toContain(a);
+    for (const a of ['ritual', 'campfire', 'hunt', 'glide', 'breathe', 'smoke', 'sneeze']) expect(seen).not.toContain(a);
+    expect(p.weather).toBeNull();
+    // A visita chega andando.
+    startVisit(p);
+    expect([p.visitors[0].y, p.visitors[0].pose]).toEqual([0, 'walk']);
+  });
+  it('casal: a pretendente chega, só o clique forma o casal, o ninho espera, e os dois partem juntos', () => {
+    const duo: Species = { ...blob, id: 'duo', family: 'pair', moves: 'walk' };
+    for (const sex of ['m', 'f'] as const) {
+      const p = make(80, 3, duo);
+      expect(['m', 'f']).toContain(p.life.sex);
+      p.life.sex = sex;
+      p.hour = 10;
+      p.life.bornAt = p.now - 16 * DAY;
+      p.life.stage = 'adult';
+      run(p, 2);
+      const v = p.suitor!;
+      expect(v.life.sex).toBe(sex === 'm' ? 'f' : 'm');
+      // Sem o clique, nada acontece.
+      run(p, 120);
+      expect([p.egg, p.suitor]).toEqual([null, v]);
+      expect(p.court()).toBe(true);
+      until(p, () => !!p.egg, 60);
+      expect(p.events).toContain('paired');
+      // Quem gesta é a fêmea: se o pet é macho, a parceira fica no ninho.
+      expect(p.egg!.mate).toMatchObject({ here: sex === 'm', sex: v.life.sex });
+      expect(p.expecting).toBe(sex === 'f');
+      const q = new Pet(210, rng(9), p.now, duo);
+      q.load(JSON.parse(JSON.stringify(p.save())));
+      expect([q.life.sex, q.egg?.mate?.here, q.egg?.mate?.sex]).toEqual([sex, sex === 'm', v.life.sex]);
+      p.now += 4 * 3_600_000;
+      run(p, 60);
+      expect([p.eggReady, p.life.gen]).toEqual([true, 1]);
+      expect(p.touchEgg()).toBe('hatching');
+      until(p, () => p.life.gen === 2, 120);
+      expect(p.life.gen).toBe(2);
+      expect(p.album[0]).toMatchObject({ sex, mate: { element: 'azul' } });
+      expect(['m', 'f']).toContain(p.life.sex);
+      expect(p.egg).toBeNull();
+    }
+  });
+  it('sem par, sem sexo; e os textos escolhem ele ou ela sem deixar marcas', () => {
+    expect(make().life.sex).toBeNull();
+    expect(fit('{Ele|Ela} está cansad{o|a}.', 'f')).toBe('Ela está cansada.');
+    expect(fit('{Ele|Ela} está cansad{o|a}.', null)).toBe('Ele está cansado.');
+    const all = (o: unknown): string[] => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(all) : []);
+    for (const s of [...all(TXT), TXT.seen('Pingo', 'no lago')]) for (const sex of ['m', 'f', null] as const) expect(fit(s, sex)).not.toMatch(/[{}|]/);
   });
   it('trocar e voltar mantém cada vida', () => {
     const m = new Map<string, string>(), store: Store = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };

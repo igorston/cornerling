@@ -8,7 +8,7 @@ import { pack, Save, unpack } from './core/save';
 import { imagined, type Sky } from './core/sky';
 import { BAL } from './data/balance';
 import { cityById } from './data/cities';
-import { TXT } from './data/strings';
+import { fit, TXT } from './data/strings';
 import { demo } from './demo';
 import { CityWeather } from './net/weather';
 import { speciesById } from './species';
@@ -75,12 +75,16 @@ async function start(): Promise<void> {
 
   // ---------- interface ----------
   let hover = false, focused = false, touch = 0, sayT = 0, played = 0, carrying = false;
-  const say = (s: string) => { if (s) { ui.say = s; sayT = 6; } };
+  const say = (s: string) => { if (s) { ui.say = fit(s, pet.life.sex); sayT = 6; } };
+  /** Texto da espécie, se ela tiver um próprio. */
+  const own = (k: keyof typeof pet.sp.say, s: string) => pet.sp.say[k] ?? s;
   const sync = () => {
     Object.assign(ui.needs, pet.needs);
     for (const r of REQS) ui.hurt[r] = Math.min(1, pet.patience.broken[r] / BAL.broken[0]);
-    Object.assign(ui, { mood: pet.mood, asleep: pet.asleep, queue: pet.queue, serving: pet.serving, breath: pet.breath, named: !!pet.life.name || pet.act === 'farewell' });
+    Object.assign(ui, { mood: pet.mood, asleep: pet.asleep, queue: pet.queue, serving: pet.serving, breath: pet.breath ?? 'dust', named: !!pet.life.name || pet.act === 'farewell' });
     if (ui.coins !== pet.coins) { ui.coins = pet.coins; ui.rev++; }
+    ui.suitor = !!pet.suitor && pet.courting && pet.act !== 'court' && !pet.must.includes('court');
+    ui.sex = pet.life.sex;
     ui.egg = !pet.egg || pet.act === 'farewell' ? null : pet.eggReady ? 'ready' : pet.now - pet.egg.warmedAt > BAL.warmAgainMin * 60_000 ? 'cold' : 'warm';
     ui.focusLeft = !pet.focus ? null : pet.focus.end ? Math.max(0, Math.ceil((pet.focus.end - pet.now) / 60_000)) : -1;
     ui.open = !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
@@ -92,12 +96,13 @@ async function start(): Promise<void> {
     scene.barHeight = ui.open ? (stage.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0) : 0;
     pet.pauseEvery = prefs.pause;
     pet.forever = prefs.life === 'forever';
-    app.canvas.setAttribute('aria-label', `${pet.life.name || pet.sp.name}, ${pet.sp.stages[pet.life.stage]}, ${TXT.mood[pet.mood]}${pet.act === 'read' ? ', lendo' : ''}`);
+    app.canvas.setAttribute('aria-label', fit(`${pet.life.name || pet.sp.name}, ${pet.sp.stages[pet.life.stage]}, ${TXT.mood[pet.mood]}${pet.act === 'read' ? ', lendo' : ''}`, pet.life.sex));
   };
   const act: Actions = {
     pet,
     ask(req: Req) { say(TXT.did[pet.ask(req)]); sync(); persist(); },
-    egg() { const r = pet.touchEgg(); if (r) say(TXT.egg[r]); sync(); persist(); },
+    egg() { const r = pet.touchEgg(); if (r) say(own(r, TXT.egg[r])); sync(); persist(); },
+    court() { if (pet.court()) say(TXT.courted); sync(); persist(); },
     focus(min) { if (min === null) pet.stopFocus(); else pet.startFocus(min); sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
@@ -137,7 +142,7 @@ async function start(): Promise<void> {
     for (let left = dt * speed; left > 0; left -= 0.1) pet.update(Math.min(left, 0.1));
     scene.update(dt);
     app.render();
-    for (const e of pet.events.splice(0)) { say(TXT.events[e]); if (['left', 'grew', 'egg', 'focusDone'].includes(e)) ui.rev++; persist(); }
+    for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['left', 'grew', 'egg', 'paired', 'focusDone'].includes(e)) ui.rev++; persist(); }
     touch = Math.max(0, touch - dt);
     if (floating.win) played += dt;
     if (sayT > 0 && (sayT -= dt) <= 0) ui.say = '';
@@ -174,6 +179,7 @@ async function start(): Promise<void> {
     if (e.target !== app.canvas || e.button !== 0) return;
     const at = local(e), what = scene.at(at.x, at.y), { x } = scene.toWorld(at.x, at.y);
     if (what === 'egg') act.egg();
+    else if (what === 'suitor') act.court();
     else if (what === 'pet') { press = at; app.canvas.setPointerCapture(e.pointerId); }
     else if (pet.act === 'ball') { pet.ask('play', x); persist(); }
     else if (pet.call(x)) say(TXT.called);
@@ -243,7 +249,8 @@ function notice(save: Save): void {
   document.body.classList.remove('away');
   hint.textContent = TXT.other;
   button.hidden = false;
-  button.textContent = TXT.takeOver;
+  // A outra aba é que sabe quem é o pet; aqui fica a forma de sempre.
+  button.textContent = fit(TXT.takeOver, null);
   button.onclick = () => { save.claim(Date.now(), true); location.reload(); };
 }
 

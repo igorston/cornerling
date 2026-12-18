@@ -35,6 +35,8 @@ export class Scene {
   private front = new Container();
   private rig: Rig;
   private chick: Rig;
+  /** A parceira de quem precisa de par, no ninho e na despedida. */
+  private mate: Rig;
   private guests: Rig[];
   private sprites = new Map<string, Sprite>();
   private bits: Bit[] = [];
@@ -57,15 +59,16 @@ export class Scene {
     const Kind = RIGS[pet.sp.id];
     this.rig = new Kind(calm);
     this.chick = new Kind(calm);
+    this.mate = new Kind(calm);
     this.guests = [new Kind(calm), new Kind(calm)];
     this.sky = new Sky(pet);
     this.jet = new Jet(this.front);
     this.calm = calm;
     app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.world, this.sky.air);
-    this.world.addChild(this.backs, this.glow, this.water, this.things, this.shade, ...this.guests.map((g) => g.root), this.chick.root, this.rig.root, this.veil, this.front, this.reading);
+    this.world.addChild(this.backs, this.glow, this.water, this.things, this.shade, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root, this.veil, this.front, this.reading);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
   }
-  set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, ...this.guests]) r.calm = v; }
+  set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, this.mate, ...this.guests]) r.calm = v; }
   get calm(): boolean { return this.isCalm; }
 
   /** Ajusta a cena à caixa visível, com pixels sempre de tamanho inteiro na tela. */
@@ -95,9 +98,10 @@ export class Scene {
   /** Da posição na caixa para a cena. `y` é a altura acima do chão. */
   toWorld(cssX: number, cssY: number): { x: number; y: number } { return { x: cssX / this.scale, y: this.world.y - cssY / this.scale }; }
   /** O que há neste ponto. */
-  at(cssX: number, cssY: number): 'pet' | 'egg' | null {
-    const { x, y } = this.toWorld(cssX, cssY), p = this.pet, tall = p.build.tall;
+  at(cssX: number, cssY: number): 'pet' | 'egg' | 'suitor' | null {
+    const { x, y } = this.toWorld(cssX, cssY), p = this.pet, tall = p.build.tall, s = p.suitor;
     if (p.egg && p.act !== 'farewell' && Math.abs(x - p.egg.x) < 11 && y > -4 && y < 26) return 'egg';
+    if (s && Math.abs(x - s.x) < p.sp.build.adult.reach && y > s.y - 4 && y < s.y + p.sp.build.adult.tall * 0.8) return 'suitor';
     return Math.abs(x - p.x) < p.build.reach * 1.3 && y > p.y - 4 && y < p.y + tall ? 'pet' : null;
   }
 
@@ -153,8 +157,9 @@ export class Scene {
   /** Brilho do ritual: um véu translúcido por cima dele, que sobe dos pés e se abre com as asas, na cor do poder. */
   private aura(): void {
     const p = this.pet, g = this.veil.clear();
-    if (p.act !== 'ritual' || p.t > 5) return;
-    const color = { sun: 0xffcd75, heat: 0xef7d57, snow: 0x73eff7, bloom: 0xa7f070, rain: 0x41a6f6 }[p.variant.power], tall = p.build.tall * p.life.size, wide = tall * 0.36;
+    const { power } = p.variant;
+    if (p.act !== 'ritual' || p.t > 5 || !power) return;
+    const color = { sun: 0xffcd75, heat: 0xef7d57, snow: 0x73eff7, bloom: 0xa7f070, rain: 0x41a6f6 }[power], tall = p.build.tall * p.life.size, wide = tall * 0.36;
     const ease = (v: number) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
     const up = ease(p.t / 1.7), open = ease((p.t - 1.7) / 0.8), fade = ease((5 - p.t) / 1.6), spread = 1 + open * 0.55;
     // O véu: camadas que se somam, mais densas no centro, sem esconder o dragão.
@@ -236,15 +241,18 @@ export class Scene {
       if (s) s.scale.set(Math.min(1, Math.max(0, wave), this.bloom * 3));
     }
     const hatched = p.act === 'farewell' && p.step > 0;
-    const egg = this.show('egg', p.eggReady ? 'thing/egg-cracked' : 'thing/egg', e && !hatched ? { x: e.x, y: -2 } : null, 1, e ? `${p.sp.id}:${e.element}` : '');
-    // Mexe de vez em quando; perto de abrir, mais.
-    if (egg) egg.rotation = !this.calm && this.t % (p.eggReady ? 2.5 : 9) < 0.6 ? Math.sin(this.t * 22) * 0.09 : 0;
+    const egg = this.show('egg', p.eggReady ? `${p.sp.id}/egg-cracked` : `${p.sp.id}/egg`, e && !hatched ? { x: e.x, y: -2 } : null, 1, e ? `${p.sp.id}:${e.element}` : '');
+    // O ovo mexe de vez em quando, e perto de abrir, mais. O ninho fica quieto.
+    if (egg) egg.rotation = p.sp.family === 'egg' && !this.calm && this.t % (p.eggReady ? 2.5 : 9) < 0.6 ? Math.sin(this.t * 22) * 0.09 : 0;
+    // O capim encolhe enquanto ele come.
+    const grass = this.show('grass', 'thing/grass', p.grass && { x: p.grass.x, y: -1 });
+    if (grass && p.grass) grass.scale.y = 1 - 0.75 * p.grass.y;
     const m = p.mouse;
     this.show('mouse', Math.floor(this.t * 9) % 2 ? 'thing/mouse-1' : 'thing/mouse-2', m, m && m.vx < 0 ? -1 : 1);
     const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6 });
     if (ball && p.ball) ball.rotation += (p.ball.vx * dt) / 6;
     const treat = p.act === 'treat' && p.step === 0;
-    this.food(treat ? `treat/${p.treat || 'chili'}` : { '': 'thing/meat-raw', roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0 } : p.meat, treat ? 1.8 : 2.8);
+    this.food(treat ? `treat/${p.treat || 'chili'}` : { '': p.sp.food, roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0 } : p.meat, treat ? 1.8 : 2.8);
     for (let i = 0; i < 8; i++) this.show(`coin${i}`, 'thing/coin', p.drops[i] ?? null);
     for (let i = 0; i < 2; i++) {
       const t = this.t * 0.4 + i * 3, on = this.bloom > 0.5 && !this.calm;
@@ -256,7 +264,9 @@ export class Scene {
   /** Onde a boca precisa chegar para beber. */
   private bite(): { x: number; y: number } | null {
     const p = this.pet;
-    return p.pose === 'drink' ? { x: p.bowlX - p.facing * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) } : null;
+    if (p.pose !== 'drink') return null;
+    // Pastando, a boca vai ao capim; bebendo, ao pote.
+    return p.act === 'graze' && p.grass ? { x: p.grass.x, y: -4 - Math.abs(Math.sin(this.t * 3)) } : { x: p.bowlX - p.facing * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) };
   }
   /** A comida sobe do chão até as patas, à frente da boca, e some aos bocados. */
   private food(id: string, from: Pick<Body, 'x' | 'y'> | null, long: number): void {
@@ -273,13 +283,26 @@ export class Scene {
     const p = this.pet, f = p.farness, root = this.rig.root;
     // Ao partir, encolhe rumo às montanhas, por trás delas.
     const parent = f > 0.35 ? this.horizon : this.world;
-    if (root.parent !== parent) parent.addChildAt(root, parent === this.world ? this.world.getChildIndex(this.veil) : 0);
-    this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite() }, dt);
-    const ease = f * f * (3 - 2 * f), x = p.x + (this.w * 0.82 - p.x) * ease, y = p.y + ease * 52;
-    root.position.set(Math.round(x), Math.round(-y + (parent === this.horizon ? this.world.y : 0)));
+    const ease = f * f * (3 - 2 * f);
+    const away = (r: Container, x0: number, y0: number, aim: number, k: number) => {
+      if (r.parent !== parent) parent.addChildAt(r, parent === this.world ? this.world.getChildIndex(r === root ? this.veil : this.chick.root) : 0);
+      r.position.set(Math.round(x0 + (aim - x0) * ease), Math.round(-(y0 + ease * 52) + (parent === this.horizon ? this.world.y : 0)));
+      if (k !== 1) r.scale.set(r.scale.x * k, r.scale.y * k);
+    };
+    this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
-    const far = (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff);
-    if (far !== 1) root.scale.set(root.scale.x * far, root.scale.y * far);
+    away(root, p.x, p.y, this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
+
+    // A parceira: deitada no ninho, ao lado na despedida, e atrás dele rumo ao horizonte.
+    const m = p.egg?.mate, goal = p.mateGoal;
+    this.mate.root.visible = !!m?.here;
+    if (m?.here) {
+      const moving = goal !== null && Math.abs(goal - m.x) > 1, leaving = p.act === 'farewell';
+      const pose = moving || (leaving && p.step === 2) ? 'walk' : leaving ? (p.step === 1 ? 'hop' : 'look') : 'lie';
+      const facing = moving ? (goal! > m.x ? 1 : -1) : 1;
+      this.mate.update({ pose, facing, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'adult', element: m.element, size: m.size }, expecting: m.sex === 'f' && !(leaving && p.step > 0) }, dt);
+      away(this.mate.root, m.x, 0, this.w * 0.82 - 20, 1 - 0.86 * ease);
+    }
 
     const born = p.act === 'farewell' && p.step > 0 && p.egg;
     this.chick.root.visible = !!born;
@@ -290,6 +313,7 @@ export class Scene {
     this.shade.clear();
     const wide = (p.build.tall / 48) * 13 * this.puff;
     if (f < 0.3) this.shade.ellipse(Math.round(p.x), 0, Math.max(4, wide - p.y * 0.2), 2).fill({ color: 0x1a1c2c, alpha: 0.3 * (1 - f * 3) });
+    if (m?.here && f < 0.3) this.shade.ellipse(Math.round(m.x), 0, Math.max(4, wide), 2).fill({ color: 0x1a1c2c, alpha: 0.3 * (1 - f * 3) });
     this.guests.forEach((g, i) => {
       const v = p.visitors[i];
       g.root.visible = !!v;
@@ -371,7 +395,7 @@ export class Scene {
     else {
       const i = new Sprite(tex(kind === 'rune' ? `fx/rune-${1 + Math.floor(Math.random() * 3)}` : `fx/${kind}`));
       i.anchor.set(0.5);
-      if (kind === 'rune') i.tint = { flame: 0xffcd75, frost: 0x73eff7, dust: 0xa7f070, zap: 0xffcd75 }[this.pet.breath];
+      if (kind === 'rune') i.tint = { flame: 0xffcd75, frost: 0x73eff7, dust: 0xa7f070, zap: 0xffcd75 }[this.pet.breath ?? 'dust'];
       s = i;
     }
     s.position.set(f.x, -f.y);

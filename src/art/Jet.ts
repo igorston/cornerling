@@ -23,20 +23,20 @@ export class Jet {
   update(dt: number, pet: Pet, mouth: Point, k: number, wind: number, calm: boolean): void {
     this.t += dt;
     this.arc.clear();
-    const { jet } = pet;
-    this.start = jet ? mouth : null;
-    if (jet) {
+    const { jet, breath } = pet;
+    this.start = jet && breath ? mouth : null;
+    if (jet && breath) {
       const { aim, power } = jet, to = jet.to && { x: jet.to.x, y: -jet.to.y };
       const way = to ? { x: to.x - mouth.x, y: to.y - mouth.y } : { front: { x: pet.facing, y: 0.02 }, ground: { x: pet.facing * 0.8, y: 0.6 }, bar: { x: pet.facing * 0.35, y: 1 } }[aim];
       const far = Math.hypot(way.x, way.y), dir = { x: way.x / far, y: way.y / far }, range = (to ? far * 1.08 : 34 + 24 * k) * power ** 0.4;
-      if (pet.breath === 'zap') this.bolt(mouth, to ?? { x: mouth.x + dir.x * range, y: mouth.y + dir.y * range }, k * power ** 0.5, calm);
+      if (breath === 'zap') this.bolt(mouth, to ?? { x: mouth.x + dir.x * range, y: mouth.y + dir.y * range }, k * power ** 0.5, calm);
       const speed = 46 + 22 * k, wide = aim === 'bar' ? 0.55 : 0.06 + 0.07 * k;
-      this.due += dt * (pet.breath === 'zap' ? 9 : pet.breath === 'dust' ? 55 : 30) * power * (calm ? 0.5 : 1);
+      this.due += dt * (breath === 'zap' ? 9 : breath === 'dust' ? 55 : 30) * power * (calm ? 0.5 : 1);
       for (; this.due >= 1; this.due--) {
         const a = Math.atan2(dir.y, dir.x) + (Math.random() - 0.5) * 2 * wide, v = speed * (0.85 + Math.random() * 0.3), ahead = Math.random() * dt * v;
-        this.add(pet.breath, mouth.x + Math.cos(a) * ahead, mouth.y + Math.sin(a) * ahead, Math.cos(a) * v, Math.sin(a) * v, range / v, 0.35 * k, 1.25 * k * power ** 0.3, 1, pet.breath === 'dust' ? 0xe8b888 : 0xffffff);
+        this.add(breath, mouth.x + Math.cos(a) * ahead, mouth.y + Math.sin(a) * ahead, Math.cos(a) * v, Math.sin(a) * v, range / v, 0.35 * k, 1.25 * k * power ** 0.3, 1, breath === 'dust' ? 0xe8b888 : 0xffffff);
         // Névoa fria em volta dos flocos, e terra solta em volta da poeira.
-        if (pet.breath === 'frost' || pet.breath === 'dust') this.add('mist', mouth.x, mouth.y, Math.cos(a) * v * 0.85, Math.sin(a) * v * 0.85, range / v, 0.4 * k, 1.7 * k, pet.breath === 'dust' ? 0.65 : 0.4, pet.breath === 'frost' ? 0x73eff7 : 0xc08a6a);
+        if (breath === 'frost' || breath === 'dust') this.add('mist', mouth.x, mouth.y, Math.cos(a) * v * 0.85, Math.sin(a) * v * 0.85, range / v, 0.4 * k, 1.7 * k, breath === 'dust' ? 0.65 : 0.4, breath === 'frost' ? 0x73eff7 : 0xc08a6a);
       }
     } else this.due = 0;
 

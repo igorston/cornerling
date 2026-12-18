@@ -1,5 +1,5 @@
 import type { ArtDef } from '../../art/manifest';
-import type { Px } from '../../art/px';
+import { Px } from '../../art/px';
 import type { Stage } from '../species';
 import { arm, body, GROW, head, headBack, leg, legBack, tail, tailBack, wing, WING_FORMS, wingBox, type Face, type WingForm } from './parts';
 
@@ -53,10 +53,24 @@ function pieces(stage: Stage): ArtDef[] {
     part('leg-back', 13, 12, 0.45, 0.3, `only one short chubby leg of a ${look}, seen from behind, foot pointing slightly right, no claws`, 'perna de costas; usada duas vezes, uma espelhada'),
   ];
 }
-export const ART: ArtDef[] = (['baby', 'teen', 'adult'] as const).flatMap(pieces);
+export const ART: ArtDef[] = [
+  ...(['baby', 'teen', 'adult'] as const).flatMap(pieces),
+  { id: 'dragon/egg', w: 20, h: 24, ox: 0.5, oy: 1, prompt: 'one white dragon egg with green spots', note: 'ovo; as manchas verdes mudam de cor com o elemento' },
+  { id: 'dragon/egg-cracked', w: 20, h: 24, ox: 0.5, oy: 1, from: { id: 'dragon/egg', area: [0, 9, 20, 8] }, prompt: 'one white dragon egg with green spots, cracked across the middle', note: 'ovo rachando' },
+];
 
-/** `path`: idade e peça, como `baby/head-happy`. */
+/** O ovo usa as cores de pele, para trocar junto com o elemento do filhote. */
+function egg(cracked: boolean): Px {
+  const p = new Px(20, 24);
+  p.blob(9.5, 14, 8, 8.4, ['silver', 'white', 'white']).blob(9.5, 9, 6, 7.2, ['silver', 'white', 'white']);
+  p.blob(5, 15, 2.2, 2.6, ['green', 'green', 'lime'], true).blob(13, 10, 2.4, 2.2, ['green', 'green', 'lime'], true).blob(12, 18.5, 2, 1.8, ['teal', 'green', 'green'], true).blob(8, 5, 1.6, 1.4, ['green', 'green', 'lime'], true);
+  p.outline();
+  if (cracked) for (const [x, y] of [[2, 12], [3, 11], [4, 12], [5, 13], [6, 12], [7, 11], [8, 12], [9, 13], [10, 12], [11, 11], [12, 12], [13, 13], [14, 12], [15, 11], [16, 12], [9, 14], [9, 15], [5, 10]]) p.set(x, y, 'ink');
+  return p;
+}
+/** `path`: idade e peça, como `baby/head-happy`, ou o ovo. */
 export function draw(path: string): Px {
+  if (path === 'egg' || path === 'egg-cracked') return egg(path === 'egg-cracked');
   const [stage, name] = path.split('/') as [Stage, string];
   switch (name) {
     case 'body': return body(stage);

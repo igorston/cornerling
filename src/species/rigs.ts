@@ -16,6 +16,8 @@ export interface View {
   bite?: { x: number; y: number } | null;
   /** Rosto vermelho. */
   flush?: boolean;
+  /** Barriga de quem espera filhote. */
+  expecting?: boolean;
 }
 export interface Rig { readonly root: Container; calm: boolean; update(v: View, dt: number): void; /** Onde está a boca agora, nas coordenadas de quem contém a montagem. */ mouth(): { x: number; y: number }; }
 /** A montagem animada de cada espécie. */

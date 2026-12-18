@@ -29,17 +29,37 @@ export function lay(p: Pet, dt: number): void {
 }
 export function brood(p: Pet, dt: number): void {
   if (!p.egg) return p.finish();
-  if (p.step === 0) return p.settle(p.egg.x + p.reach + 4, -1, dt);
+  // Quem gesta deita no ninho; quem cuida, ao lado dele.
+  if (p.step === 0) return p.expecting ? p.settle(p.egg.x, 1, dt) : p.settle(p.egg.x + p.reach + 4, -1, dt);
   p.hold('lie', 25);
+}
+/** Vai até a pretendente, os dois se cumprimentam, e formam um casal. */
+export function court(p: Pet, dt: number): void {
+  const v = p.suitor;
+  if (!v || !p.courting) return p.finish();
+  const side = v.x > p.x ? 1 : -1, gap = p.reach + 12;
+  if (p.step === 0) {
+    p.pose = 'walk';
+    if (Math.abs(v.x - p.x) <= gap + 1.5 || p.go(v.x - side * gap, BAL.speed.walk * 1.4, dt)) { p.step = 1; p.t = 0; }
+    return;
+  }
+  p.facing = side;
+  p.pose = p.t < 2 ? 'hop' : 'bow';
+  p.every(0.6, dt, () => p.emit('heart', (p.x + v.x) / 2 + (p.rnd() - 0.5) * 10, p.top));
+  if (p.t > 4.5) { p.pair(v); p.finish('brood'); }
 }
 /** Etapas: 0 abre o ovo, 1 se despede, 2 voa para o horizonte. */
 export function farewell(p: Pet, dt: number): void {
   const e = p.egg;
   if (!e) return p.finish();
   if (p.step === 0) {
-    const there = p.go(e.x + p.reach + 14, BAL.speed.walk, dt);
+    // A parceira que foi embora volta para o nascimento.
+    const m = e.mate;
+    if (m && !m.here) { m.here = true; m.x = -30; }
+    const there = p.go(e.x + p.reach + 14, BAL.speed.walk, dt), waiting = !!m && Math.abs(m.x - (e.x - 18)) > 2;
     p.pose = there ? 'look' : 'walk';
-    if (there) p.facing = -1; else p.t = 0;
+    if (there) p.facing = -1;
+    if (!there || waiting) p.t = 0;
     if (p.t > 2) {
       p.step = 1;
       p.t = 0;
@@ -51,7 +71,7 @@ export function farewell(p: Pet, dt: number): void {
     p.every(0.5, dt, () => p.emit('heart', e.x + 10 + p.rnd() * 16, 30));
     if (p.t > 5.5) { p.step = 2; p.t = 0; }
   } else {
-    p.pose = 'glide';
+    p.pose = p.flies ? 'glide' : 'walk';
     p.facing = 1;
     if (p.t > 7) nextGeneration(p, e);
   }
@@ -59,8 +79,8 @@ export function farewell(p: Pet, dt: number): void {
 /** O adulto parte com os enfeites e o tesouro. A casa, e o que é de época, ficam. */
 function nextGeneration(p: Pet, e: Egg): void {
   const l = p.life;
-  p.album.unshift({ name: l.name, element: l.element, temper: l.temper, gen: l.gen, bornAt: l.bornAt, leftAt: p.now });
-  p.life = { name: '', element: e.element, temper: e.temper, size: e.size, gen: l.gen + 1, bornAt: p.now, stage: 'baby' };
+  p.album.unshift({ name: l.name, element: l.element, temper: l.temper, sex: l.sex, gen: l.gen, bornAt: l.bornAt, leftAt: p.now, ...(e.mate ? { mate: { name: e.mate.name, element: e.mate.element } } : {}) });
+  p.life = { name: '', element: e.element, temper: e.temper, size: e.size, sex: e.sex, gen: l.gen + 1, bornAt: p.now, stage: 'baby' };
   if (!p.cardAt) p.cardAt = p.now + BAL.postcardDays * DAY;
   p.x = e.x;
   p.y = 0;

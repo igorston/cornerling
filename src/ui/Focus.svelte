@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BAL } from '../data/balance';
-  import { TXT } from '../data/strings';
+  import { fit, TXT } from '../data/strings';
   import { prefs, ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
@@ -10,7 +10,7 @@
 {#if ui.focusLeft !== null}
   <p class="row">{TXT.focus.left(ui.focusLeft)} <button type="button" onclick={() => act.focus(null)}>{TXT.focus.stop}</button></p>
 {:else}
-  <p>{TXT.focus.about}</p>
+  <p>{fit(TXT.focus.about, ui.sex)}</p>
   <div class="row">
     {#each BAL.focus as min (min)}<button type="button" aria-label={TXT.focus.long(min)} onclick={() => start(min)}>{TXT.focus.start(min)}</button>{/each}
   </div>
