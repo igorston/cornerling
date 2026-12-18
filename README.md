@@ -43,7 +43,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 <img src="docs/img/idades.png" alt="As três idades do dragão: filhote, jovem e adulto.">
 
-**A capivara é uma capivara comum.** Não sopra nem muda o tempo: anda, pasta capim, adora melancia, rola na lama quando chove e treme na neve. Cada uma tem o seu temperamento e o seu tamanho, e nasce macho ou fêmea.
+**A capivara é uma capivara comum.** Não sopra nem muda o tempo: anda, pasta o capim que cresce pelo chão, come melancia do chão, toma banho na lagoa, rola na lama quando chove e treme na neve. Cada uma tem o seu temperamento e o seu tamanho, e nasce macho ou fêmea.
 
 **Deixa descendentes, se você quiser.** O dragão adulto bota um ovo, que só abre quando você clicar. A capivara adulta recebe a visita de alguém de fora; se você os apresentar, nasce um filhote, com um clique, depois de algumas horas no ninho. Depois o adulto parte para o horizonte (a capivara vai com o par), manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas. Prefere ficar com o mesmo pet? Em Ajustes, escolha **Vida: Para sempre**, e ele fica adulto ao seu lado, sem partir.
 
@@ -57,7 +57,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 | Tecla | Ação |
 |---|---|
-| 1 a 5 | Alimentar, dar água, brincar, fazer carinho, dormir ou acordar |
+| 1 a 5 | Alimentar, levar para beber, brincar, fazer carinho, dormir ou acordar |
 | 6 ou F | Começar ou encerrar o foco |
 | Setas | Chamar para a esquerda ou a direita |
 | M | Menu |

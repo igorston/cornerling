@@ -4,7 +4,7 @@ type Feels = Record<Climate, Reaction>;
 /** Como cada dragão vive cada clima. `Feels` exige os nove: ninguém fica sem reação. */
 export const normal: Feels = {
   sun: { like: 1, steps: [['gaze', 1.4], ['wallow', 4.5], ['proud', 1.6]] },
-  heat: { like: 0, at: 'bowl', steps: [['pant', 3.5, 'sweat'], ['lie', 5]] },
+  heat: { like: 0, at: 'pond', steps: [['pant', 3.5, 'sweat'], ['lie', 5]] },
   cold: { like: 0, steps: [['shiver', 2.6], ['hide', 3.2], ['sit', 2]] },
   rain: { like: 0, steps: [['gaze', 1], ['taste', 3.2], ['shake', 1.4, 'splash']] },
   storm: { like: -1, steps: [['gaze', 12, 'bolt'], ['shiver', 1.2], ['hide', 4.5]] },
@@ -26,7 +26,7 @@ export const fire: Feels = {
 };
 export const ice: Feels = {
   sun: { like: 0, at: 'shade', steps: [['pant', 2.6], ['sit', 5]] },
-  heat: { like: -1, at: 'bowl', steps: [['pant', 3.4, 'sweat'], ['bored', 6, 'sweat']] },
+  heat: { like: -1, at: 'pond', steps: [['pant', 3.4, 'sweat'], ['bored', 6, 'sweat']] },
   cold: { like: 1, steps: [['proud', 2.4], ['smoke', 1.8, 'smoke'], ['hop', 1.6]] },
   rain: { like: 0, steps: [['gaze', 1.2], ['breathe', 0.9, 'breathe'], ['look', 2.2, 'chip']] },
   storm: { like: 0, steps: [['gaze', 12, 'bolt'], ['sit', 4]] },

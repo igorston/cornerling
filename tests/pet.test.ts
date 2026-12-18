@@ -318,7 +318,7 @@ describe('capivara', () => {
     expect(p.weather).toBeNull();
   });
   it('toda ação começa e termina sem salto, a partir de qualquer lugar', () => {
-    for (const act of ['walk', 'sleep', 'drink', 'graze', 'coins', 'ball', 'scorch', 'greet', 'feel', 'perch', 'court'] as Act[]) {
+    for (const act of ['walk', 'sleep', 'drink', 'graze', 'bathe', 'coins', 'ball', 'scorch', 'greet', 'feel', 'perch', 'court'] as Act[]) {
       const p = capi(3);
       p.sky = 'rain';
       p.decor = { side: 'rock' };
@@ -370,6 +370,29 @@ describe('capivara', () => {
     d.ask('feed');
     until(d, () => d.pose === 'eat', 30);
     expect(d.crumbs.y).toBeGreaterThan(10);
+  });
+  it('toma banho na lagoa: entra, fica de molho, sai e se sacode; o dragão nunca', () => {
+    const p = capi(11);
+    p.sky = 'hot';
+    p.begin('bathe');
+    until(p, () => p.wading, 30);
+    expect(p.wading).toBe(true);
+    until(p, () => p.pose === 'lie', 20);
+    expect(p.pose).toBe('lie');
+    // Um pedido a tira da água antes do fim, andando.
+    p.ask('play');
+    until(p, () => p.act === 'ball', 30);
+    expect([p.wading, p.x < p.shore]).toEqual([false, true]);
+    // Sem pote: com sede, sempre bebe, e na beira.
+    p.needs.water = 20;
+    p.begin('drink');
+    until(p, () => p.pose === 'drink', 30);
+    expect(Math.abs(p.x - (p.sip - p.reach))).toBeLessThan(2);
+    const d = make();
+    d.sky = 'hot';
+    const seen = new Set<string>();
+    for (let s = 0; s < 2 * 3600; s++) { run(d, 1); seen.add(d.act); expect(d.wading).toBe(false); }
+    expect(seen).not.toContain('bathe');
   });
   it('tem sexo, e os textos dela saem no feminino', () => {
     const sexes = new Set([1, 2, 3, 4, 5, 6].map((s) => capi(s * 271_828_183).life.sex));

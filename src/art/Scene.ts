@@ -220,8 +220,8 @@ export class Scene {
     this.show('pole', 'home/windmill', back === 'windmill' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     const blades = this.show('blades', 'home/blades', back === 'windmill' ? { x: at('back'), y: 46 } : null, 1, '', this.backs);
     if (blades) { blades.anchor.set(0.5); blades.rotation += dt * (this.calm ? 0.15 : 0.5 + this.sky.amount.wind * 3 + this.sky.amount.rain); }
-    this.show('rock', 'home/rock', side === 'rock' ? { x: at('side'), y: -2 } : null, 1, '', this.backs);
-    this.show('lantern', 'home/lantern', side === 'lantern' ? { x: at('side'), y: -1 } : null, 1, '', this.backs);
+    this.show('rock', 'home/rock', side === 'rock' ? { x: p.sideX, y: -2 } : null, 1, '', this.backs);
+    this.show('lantern', 'home/lantern', side === 'lantern' ? { x: p.sideX, y: -1 } : null, 1, '', this.backs);
 
     for (const [key, id] of [['tree', 'home/tree'], ['rock', 'home/rock'], ['lantern', 'home/lantern']]) this.snowOn(key, id, this.backs);
 
@@ -229,8 +229,12 @@ export class Scene {
     this.snowOn('bed', 'thing/bed');
     this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: p.hoardX, y: -2 } : null);
     this.snowOn('hoard', `thing/hoard-${Math.max(1, p.hoard)}`);
-    this.show('bowl', p.bowl > 0 ? 'thing/bowl-full' : 'thing/bowl-empty', { x: p.bowlX, y: -1 });
-    this.show('ice', 'thing/bowl-ice', p.iced ? { x: p.bowlX, y: 0 } : null);
+    // A lagoa, rente ao chão. No banho, uma cópia por cima esconde a parte do corpo que está dentro d'água.
+    // A lagoa começa na margem e segue para fora da tela, à direita.
+    const pond = p.iced ? 'thing/pond-ice' : 'thing/pond';
+    this.show('pond', pond, { x: p.shore, y: 0 });
+    const over = this.show('pond-over', pond, this.sink > 0.3 ? { x: p.shore, y: 0 } : null, 1, '', this.front);
+    if (over) over.alpha = 0.88;
     this.corner();
     // A primeira flor nasce onde o poder surgiu, e as outras em onda, para os dois lados.
     if (p.weather?.kind === 'bloom') this.bloomAt = { x: p.weather.x, age: p.weather.age };
@@ -270,9 +274,11 @@ export class Scene {
     const plate = p.plate;
     if (p.pose === 'eat' && !p.sp.holds && plate) return { x: plate.x - p.facing * Math.round(this.plate[0] * 0.3), y: -Math.round(this.plate[1] * 0.5) };
     if (p.pose !== 'drink') return null;
-    // Pastando, a boca vai ao capim; bebendo, ao pote.
-    return p.act === 'graze' && p.tuft >= 0 ? { x: p.tuftsX[p.tuft], y: -2 - 4 * p.tufts[p.tuft] - Math.abs(Math.sin(this.t * 3)) } : { x: p.bowlX - p.facing * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) };
+    // Pastando, a boca vai ao capim; bebendo, à água, logo depois da margem.
+    return p.act === 'graze' && p.tuft >= 0 ? { x: p.tuftsX[p.tuft], y: -2 - 4 * p.tufts[p.tuft] - Math.abs(Math.sin(this.t * 3)) } : { x: p.sip, y: 1 - Math.abs(Math.sin(this.t * 3)) };
   }
+  /** Quanto o corpo está afundado na lagoa, em pixels. */
+  private sink = 0;
   /** Largura e altura da comida no chão, para a boca de quem come do chão encostar na beirada dela. */
   private plate: [number, number] = [12, 8];
   /** A comida sobe do chão até as patas, à frente da boca, e some aos bocados. Quem não segura come do chão, onde ela caiu. */
@@ -307,6 +313,10 @@ export class Scene {
     this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
     away(root, p.x, p.y, this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
+    // Na lagoa, afunda aos poucos conforme entra, e sobe ao sair.
+    const deep = p.wading ? Math.min(1, (p.x - p.shore) / 10) * Math.min(7, p.build.tall * p.life.size * 0.22) : 0;
+    this.sink += (deep - this.sink) * Math.min(1, dt * 6);
+    if (this.sink > 0.3) root.y += Math.round(this.sink);
 
     // A parceira: deitada no ninho, ao lado na despedida, e atrás dele rumo ao horizonte.
     const m = p.egg?.mate, goal = p.mateGoal;
@@ -346,7 +356,7 @@ export class Scene {
     const shine = 0.4 + Math.max(night, this.sky.gloom * 0.6) * 0.6, color = { fire: 0xffcd75, crystal: 0x73eff7, glow: 0xa7f070 }[p.lit];
     // O cristal respira devagar.
     if (p.fire > 0) halo(p.fireX, -8 * p.hearth, p.hearth, shine * (p.lit === 'crystal' ? 0.8 + 0.2 * Math.sin(this.t * 0.9) : 1), color);
-    if (p.decor.side === 'lantern' && Math.max(night, this.sky.gloom) > 0.1) halo(Math.round(this.w * SPOT_AT.side), -24, 0.75, Math.max(night, this.sky.gloom * 0.8));
+    if (p.decor.side === 'lantern' && Math.max(night, this.sky.gloom) > 0.1) halo(p.sideX, -24, 0.75, Math.max(night, this.sky.gloom * 0.8));
     // Vaga-lumes fazem companhia à noite a quem faz cogumelos de luz.
     if (night > 0.5 && p.variant.night === 'glow') for (let i = 0; i < 6; i++) {
       const a = Math.max(0, Math.sin(this.t * 0.7 + i * 1.9));

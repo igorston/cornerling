@@ -16,21 +16,18 @@ export function sleep(p: Pet, dt: number): void {
   if (rested || p.must.length || p.patience.fury) p.leave();
 }
 export function drink(p: Pet, dt: number): void {
-  if (p.step === 0) return p.settle(p.bowlX - p.reach - 11, 1, dt, BAL.speed.walk * 1.5);
+  // Para na margem, com a boca alcançando a água ao baixar a cabeça.
+  if (p.step === 0) return p.settle(p.sip - p.reach, 1, dt, BAL.speed.walk * 1.5);
   if (p.iced) {
-    // Quebra o gelo com a pata antes de beber.
+    // Quebra o gelo da beira com a pata antes de beber.
     p.pose = 'dig';
-    p.every(0.14, dt, () => p.emit('chip', p.bowlX - 3 + (p.rnd() - 0.5) * 12, 8, (p.rnd() - 0.5) * 50, 26 + p.rnd() * 18));
+    p.every(0.14, dt, () => p.emit('chip', p.sip + 2 + (p.rnd() - 0.5) * 10, 3, (p.rnd() - 0.5) * 50, 26 + p.rnd() * 18));
     if (p.t > 1.5) { p.iced = false; p.thawed = true; p.t = 0; }
     return;
   }
   p.pose = 'drink';
-  p.every(0.7, dt, () => p.emit('drop', p.bowlX - 2, 7));
-  if (p.t > 4.5) {
-    p.bowl = Math.max(0, p.bowl - 1);
-    p.bowlT = 0;
-    p.reward('water', BAL.careLove.water, 'sit');
-  }
+  p.every(0.7, dt, () => p.emit('drop', p.sip, 2));
+  if (p.t > 4.5) p.reward('water', BAL.careLove.water, 'sit');
 }
 export function hunt(p: Pet, dt: number): void {
   const m = p.mouse;

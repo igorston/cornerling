@@ -273,8 +273,14 @@ export class Rig {
         break;
       }
       case 'lick': face = t % 0.7 < 0.4 ? 'tongue' : 'happy'; w.head = [1, breath, -0.06]; w.tail = wag(5, 0.15); break;
-      // Agacha a frente do corpo, e o pescoço vai adiante.
-      case 'drink': { const s = Math.min(1, pt / 0.4); face = 'closed'; w = { body: [s, s, 0.28 * s], head: [8 * s, 9 * s + sin(t * 6) * 0.6 * k, 0.16 * s], armF: [2 * s, 9 * s, 0.25 * s], armB: [3 * s, 9 * s, 0.1 * s], tail: [0, -2 * s, 0.35 * s], legF: [-2 * s, 0], legB: [-2 * s, 0] }; break; }
+      // Agacha na margem: dobra as pernas, apoia as mãos à frente, estica o pescoço e aponta o focinho para a água.
+      case 'drink': {
+        const s = Math.min(1, pt / 0.45), lap = sin(t * 6) * 0.5 * k;
+        face = 'closed';
+        drop = 3 * s;
+        w = { body: [2 * s, 0, 0.32 * s], neck: [6 * s, 5 * s, 0.5 * s], head: [9 * s, 6 * s + lap, 0.6 * s], armF: [6 * s, 7 * s, -0.5 * s], armB: [7 * s, 7 * s, -0.4 * s], legF: [-1 * s, 0, -0.15 * s], legB: [-1 * s, 0, -0.15 * s], tail: [-1 * s, -2 * s, 0.45 * s], wing: [2 * s, 2 * s, 0.3 * s] };
+        break;
+      }
       case 'hop':
         face = 'happy';
         drop = -abs(sin(t * 6)) * 5 * k;

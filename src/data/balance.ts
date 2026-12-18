@@ -49,8 +49,6 @@ export const BAL = {
   /** Segundos para um tufo de capim crescer de nada até inteiro, e a altura a partir da qual ele já serve. */
   grassGrow: 9000,
   grassRipe: 0.5,
-  bowlMax: 3,
-  bowlRefill: 900,
 
   /** Cenas especiais: a primeira, e o intervalo entre elas (mínimo e o quanto pode variar). */
   firstScene: 2400,

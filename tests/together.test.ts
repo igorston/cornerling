@@ -260,7 +260,7 @@ describe('sopro e clima', () => {
     expect(p.fire).toBeGreaterThan(0);
     expect([p.cloud, p.weather, p.bolt]).toEqual([null, null, null]);
   });
-  it('a neve congela o pote, e ele quebra o gelo antes de beber', () => {
+  it('a neve congela a lagoa, e ele quebra o gelo antes de beber', () => {
     const p = as('ice', 60);
     p.begin('ritual');
     until(p, () => p.iced, 60);
@@ -275,12 +275,12 @@ describe('sopro e clima', () => {
     run(p, 300, 0.1);
     expect([p.pack, p.thawed]).toEqual([0, false]);
   });
-  it('a chuva de fora também faz poças e enche o pote', () => {
+  it('a chuva de fora também faz poças, fora da lagoa', () => {
     const p = make(90);
     p.sky = 'rain';
-    p.bowl = 0;
     run(p, 180, 0.1);
-    expect([p.wet, p.bowl > 0]).toEqual([1, true]);
+    expect(p.wet).toBe(1);
+    for (const x of p.puddles) expect(x).toBeLessThan(p.shore);
     p.sky = 'clear';
     run(p, 120, 0.1);
     expect(p.wet).toBe(0);
@@ -348,7 +348,7 @@ describe('colo e chamado', () => {
       expect(p.x).toBeGreaterThanOrEqual(16);
     }
   });
-  it('na caminha dorme, no pote bebe, e sacudir irrita', () => {
+  it('na caminha dorme, na lagoa bebe, e sacudir irrita', () => {
     const bed = make(50);
     bed.grab(100, 20);
     for (let i = 0; i < 40; i++) { bed.drag(bed.bedX, 10); run(bed, 0.05); }
@@ -357,7 +357,7 @@ describe('colo e chamado', () => {
     expect(bed.asleep).toBe(true);
     const bowl = make(50);
     bowl.grab(100, 20);
-    for (let i = 0; i < 40; i++) { bowl.drag(bowl.bowlX, 10); run(bowl, 0.05); }
+    for (let i = 0; i < 40; i++) { bowl.drag(bowl.pondX, 10); run(bowl, 0.05); }
     bowl.drop();
     until(bowl, () => bowl.act === 'drink', 10);
     expect(bowl.act).toBe('drink');
@@ -483,7 +483,7 @@ describe('outras espécies', () => {
     build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
     variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
-    moves: 'fly', holds: true, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', say: {}, places: ['no lago'],
+    moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', say: {}, places: ['no lago'],
   };
   it('vive um dia, cresce e deixa filhote sem nada de dragão', () => {
     const p = make(60, 4, blob), seen = new Set<string>();

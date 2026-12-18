@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
 const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver'];
 // ONLY=sit,eat restringe as poses; BIG=1 mostra cada quadro maior.
+// Em `drink` (e em `eat`, para quem come do chão), um risco vermelho marca onde a boca precisa chegar,
+// no mesmo lugar em que a cena o põe: na água logo à frente, a `reach` dele.
 const POSES = process.env.ONLY ? ALL.filter((x) => process.env.ONLY.split(',').includes(x)) : ALL, big = !!process.env.BIG;
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' });
 const p = await b.newPage({ viewport: { width: 900, height: 620 } });
@@ -21,6 +23,11 @@ for (const stage of ['baby', 'teen', 'adult']) for (const pose of POSES) {
     q.update = () => {};
     Object.assign(q, { x: 105, y: 0, pose: name, facing: Number(facing), act: 'rest', worn: hat ? { hat, neck: 'scarf', eyes: 'glasses' } : {} });
     q.life = { ...q.life, stage, element, size: 1 };
+    const aim = name === 'drink' ? { x: q.x + q.facing * q.reach, y: 1 } : name === 'eat' && !q.sp.holds ? { x: q.x + q.facing * (q.reach - 5), y: -6 } : null;
+    s.bite = () => aim;
+    if (!window.__mark) { window.__mark = new s.water.constructor(); s.world.addChild(window.__mark); }
+    window.__mark.clear();
+    if (aim) window.__mark.rect(aim.x, aim.y - 3, 1, 3).fill({ color: 0xff0000 });
     s.hour = 12;
     window.__sky('clear');
     // O tempo da pose define se ele está espiando por cima do ombro.

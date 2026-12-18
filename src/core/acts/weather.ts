@@ -8,7 +8,7 @@ import { SPOT_AT } from '../shop';
 const near = (p: Pet, list: number[]): number => list.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a));
 function place(p: Pet): number | null {
   switch (p.variant.feels[p.feeling!].at) {
-    case 'bowl': return p.bowlX - p.reach - 8;
+    case 'pond': return p.shore - p.reach - 4;
     case 'puddle': return p.wet > 0.15 ? near(p, p.puddles) : null;
     case 'flower': return p.weather?.kind === 'bloom' ? p.weather.x - (p.weather.x > p.x ? 1 : -1) * (p.reach + 2) : null;
     case 'shade': return p.width * SPOT_AT.back - 8;

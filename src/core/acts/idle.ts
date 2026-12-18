@@ -65,11 +65,41 @@ export function tidy(p: Pet, dt: number): void {
   if (p.step === 0) return p.settle(p.bedX + 26, -1, dt);
   p.hold('tidy', 3.4, 'sit');
 }
-/** Se olha na água do pote. */
+/** Se olha na água da lagoa. */
 export function mirror(p: Pet, dt: number): void {
-  if (p.step === 0) return p.settle(p.bowlX - p.reach - 5, 1, dt);
+  if (p.step === 0) return p.settle(p.shore - p.reach + 2, 1, dt);
   p.pose = p.t < 2.2 ? 'tidy' : 'proud';
   if (p.t > 4.6) p.finish();
+}
+/**
+ * Banho na lagoa, para quem nada: chega à margem, entra devagar, fica de molho e sai se sacudindo.
+ * É um gosto dela, como sentar ou passear: não enche a diversão, que vem de você.
+ * Sai antes se houver pedido ou acontecimento esperando.
+ */
+export function bathe(p: Pet, dt: number): void {
+  // De molho no meio da lagoa, virada para a cena; a cabeça fica dentro da tela.
+  const deep = p.pondX, out = p.shore - p.reach * 0.6;
+  if (p.iced) return p.finish();
+  if (p.step === 0) return p.settle(out, 1, dt);
+  if (p.step === 1) {
+    p.pose = 'walk';
+    if (p.go(deep, BAL.speed.slowWalk, dt)) { p.step = 2; p.t = 0; p.wait = 12 + p.rnd() * 14; p.facing = -1; }
+    return;
+  }
+  if (p.step === 2) {
+    p.pose = 'lie';
+    p.every(1.6, dt, () => p.emit('drop', p.x + (p.rnd() - 0.5) * 16, 2, (p.rnd() - 0.5) * 20, 14));
+    if (p.t > p.wait || p.queue || p.must.length || p.patience.fury) { p.step = 3; p.t = 0; }
+    return;
+  }
+  if (p.step === 3) {
+    p.pose = 'walk';
+    if (p.go(out, BAL.speed.slowWalk, dt)) { p.step = 4; p.t = 0; p.facing = -1; }
+    return;
+  }
+  p.pose = 'shake';
+  p.every(0.1, dt, () => p.emit('drop', p.x + (p.rnd() - 0.5) * 24, 3 + p.rnd() * 12, (p.rnd() - 0.5) * 80, 28 + p.rnd() * 22));
+  if (p.t > 1.4) p.finish('sit');
 }
 export function count(p: Pet, dt: number): void {
   if (p.hoard === 0) return p.finish();
@@ -94,7 +124,7 @@ export function shade(p: Pet, dt: number): void {
 /** Sobe na pedra e olha ao longe. */
 export function perch(p: Pet, dt: number): void {
   if (p.decor.side !== 'rock' && p.y === 0) return p.finish();
-  if (p.step === 0) return p.settle(p.width * SPOT_AT.side, -1, dt);
+  if (p.step === 0) return p.settle(p.sideX, -1, dt);
   if (p.step === 1) { p.pose = p.flies ? 'glide' : 'hop'; p.y = Math.min(9, p.y + 22 * dt); if (p.y >= 9) { p.step = 2; p.t = 0; } return; }
   p.pose = p.t < 5 ? 'proud' : 'sit';
   if (p.t > 16) p.leave();

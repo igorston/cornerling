@@ -96,7 +96,7 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   expect(await pet(page, (p) => p.act)).toBe('meat');
   await pip.keyboard.press('2');
   expect(await pet(page, (p) => p.queue)).toBe('water');
-  await expect(pip.getByRole('button', { name: 'Dar água, na fila' })).toBeVisible();
+  await expect(pip.getByRole('button', { name: 'Levar para beber, na fila' })).toBeVisible();
   await expect(pip.locator('[aria-live]')).toHaveText(/quando terminar/);
   await pip.keyboard.press('m');
   await expect(pip.getByRole('menuitem', { name: 'Foco' })).toBeFocused();
@@ -197,6 +197,27 @@ test('continua de onde parou, cresce com a janela fechada e só uma aba comanda'
   await pet(page, (p, _s, d) => { p.life.bornAt -= 3 * d; p.now -= 3 * d; p.life.bornAt += 1000; }, DAY);
   await page.waitForTimeout(300);
   expect(await pet(page, (p) => p.life.stage)).toBe('teen');
+  expect(errors).toEqual([]);
+});
+
+test('bebendo na lagoa, a boca chega à água em toda idade, nas duas espécies', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  for (const sp of ['dragon', 'capybara']) {
+    await page.goto(`${FILE}?debug=1&pet=${sp}`);
+    await ready(page);
+    for (const stage of ['baby', 'teen', 'adult']) {
+      await pet(page, (p, _s, stage: string) => {
+        Object.assign(p, { forever: true, visitors: [], egg: null, must: [], queue: null, focus: null, iced: false, meat: null, drops: [], needs: { food: 80, water: 20, energy: 80, fun: 80 } });
+        p.life = { ...p.life, stage, bornAt: p.now - ({ baby: 0.1, teen: 3, adult: 9 } as any)[stage] * 864e5 };
+        p.x = p.sip - p.reach - 15;
+        p.begin('drink');
+      }, stage);
+      await page.waitForFunction(() => (window as any).__pet.pose === 'drink' && (window as any).__pet.t > 1.2);
+      const gap = await pet(page, (p, s) => { const m = s.rig.mouth(); return Math.hypot(m.x - p.sip, m.y - 1); });
+      expect(gap, `${sp} ${stage}`).toBeLessThan(2.5);
+    }
+  }
   expect(errors).toEqual([]);
 });
 

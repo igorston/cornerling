@@ -20,12 +20,21 @@ function ball(): Px {
   p.blob(5.5, 5.5, 4.7, 4.7, ['plum', 'red', 'orange']).line(1, 6, 10, 4, 'yellow').line(1, 7, 10, 5, 'yellow');
   return p.outline().set(7, 2, 'white');
 }
-function bowl(full: boolean): Px {
-  const p = new Px(24, 12);
-  p.poly([[1, 4], [22, 4], [19, 11], [4, 11]], 'blue').poly([[1, 4], [8, 4], [8, 11], [4, 11]], 'navy').rect(1, 3, 21, 1, 'silver');
-  p.rect(3, 2, 17, 1, full ? 'sky' : 'dusk');
-  if (full) p.rect(12, 2, 5, 1, 'cyan');
-  return p.outline();
+/** Lagoa em corte: a margem à esquerda desce até o fundo, e a água segue funda para a direita, para fora da tela. */
+const POND: [number, number][] = [[0, 0], [80, 0], [80, 14], [22, 14], [12, 10], [5, 5], [1, 1]];
+function pond(ice: boolean): Px {
+  const p = new Px(80, 14);
+  if (ice) {
+    p.poly(POND, 'cyan').poly([[4, 3], [80, 3], [80, 14], [22, 14], [12, 10], [6, 5]], 'sky');
+    for (const [x, y, w] of [[3, 0, 9], [18, 1, 6], [29, 0, 11], [46, 1, 8], [62, 0, 10], [10, 4, 4], [30, 5, 6], [55, 6, 7]] as const) p.rect(x, y, w, 1, 'white');
+    return p;
+  }
+  // Margem de terra escura, água cada vez mais funda, e a luz na superfície.
+  p.poly(POND, 'dusk').poly([[2, 0], [80, 0], [80, 14], [24, 14], [14, 10], [7, 5], [3, 1]], 'navy');
+  p.poly([[3, 0], [80, 0], [80, 7], [30, 7], [17, 5], [8, 2]], 'blue').rect(2, 0, 78, 1, 'sky');
+  for (const [x, w] of [[5, 5], [16, 3], [26, 7], [42, 4], [55, 8], [70, 5]] as const) p.rect(x, 0, w, 1, 'cyan');
+  for (const [x, y, w] of [[12, 2, 4], [28, 3, 3], [47, 2, 5], [64, 4, 3], [38, 9, 6], [60, 11, 5]] as const) p.rect(x, y, w, 1, y > 7 ? 'blue' : 'sky');
+  return p;
 }
 function bed(): Px {
   const p = new Px(50, 16);
@@ -279,7 +288,6 @@ export function draw(id: string): Px {
     case 'thing/meat-raw': return meat(true);
     case 'thing/meat-ice': return iceMeat();
     case 'thing/meat-toast': return meat(false).line(3, 4, 6, 10, 'ink').line(6, 3, 9, 9, 'ink').set(4, 3, 'yellow').set(9, 4, 'yellow');
-    case 'thing/bowl-ice': return new Px(24, 12).rect(2, 1, 19, 2, 'cyan').rect(4, 1, 6, 1, 'white').rect(15, 2, 3, 1, 'white').rect(4, 3, 1, 3, 'cyan').rect(9, 3, 1, 2, 'white').rect(17, 3, 1, 4, 'cyan').outline();
     case 'thing/meat-herbs': { const p = meat(false); for (const [x, y] of [[4, 4], [7, 3], [9, 6], [5, 8], [8, 9]]) p.rect(x, y, 2, 1, 'green').set(x, y, 'lime'); return p; }
     case 'thing/crystal-1': return crystal(1);
     case 'thing/crystal-2': return crystal(2);
@@ -301,8 +309,8 @@ export function draw(id: string): Px {
     case 'thing/bug-2': return bug(false);
     case 'thing/book': return book();
     case 'thing/candle': return new Px(10, 7).rect(1, 5, 8, 1, 'orange').rect(3, 2, 4, 3, 'yellow').outline();
-    case 'thing/bowl-full': return bowl(true);
-    case 'thing/bowl-empty': return bowl(false);
+    case 'thing/pond': return pond(false);
+    case 'thing/pond-ice': return pond(true);
     case 'thing/bed': return bed();
     case 'bg/sky-day': return sky(['sky', 'sky', 'cyan', 'white']);
     case 'bg/sky-pale': return sky(['slate', 'silver', 'silver', 'white']);

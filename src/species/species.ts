@@ -24,8 +24,8 @@ export type Touch = 'smoke' | 'sweat' | 'spark' | 'splash' | 'mud' | 'flake' | '
 export interface Reaction {
   /** 1 ama, 0 tanto faz, -1 detesta: quem detesta usa o próprio poder mais cedo. */
   like: 1 | 0 | -1;
-  /** Onde: no lugar em que estiver, perto do pote, na poça ou na flor mais próxima, ou na sombra. */
-  at?: 'bowl' | 'puddle' | 'flower' | 'shade';
+  /** Onde: no lugar em que estiver, na beira da lagoa, na poça ou na flor mais próxima, ou na sombra. */
+  at?: 'pond' | 'puddle' | 'flower' | 'shade';
   /** Gestos em sequência: postura, segundos e o que a acompanha. */
   steps: [Pose, number, Touch?][];
 }
@@ -72,6 +72,8 @@ export interface Species {
   diet: 'hunt' | 'graze';
   /** Leva a comida à boca com as patas (em pé), ou come do chão, baixando a cabeça. */
   holds: boolean;
+  /** Toma banho na lagoa, ou só bebe e se refresca na beira. */
+  swims: boolean;
   /** A arte da comida que você dá, como chega. */
   food: string;
   /** Textos que mudam com a espécie (acontecimentos e o botão do ovo); o resto vem de `TXT`. */

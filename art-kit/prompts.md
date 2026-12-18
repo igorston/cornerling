@@ -151,11 +151,10 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/shroom.png` | cogumelo de luz | 13x14 | 0.5, 1 | transparente | one glowing green mushroom with white dots and white stem |
 | `assets/thing/shroom-off.png` | cogumelo apagado | 13x14 | 0.5, 1 | transparente | one small dull grey mushroom |
 | `assets/thing/puddle.png` | poça do cristal derretido | 24x9 | 0.5, 1 | transparente | one small flat puddle of water, side view |
-| `assets/thing/bowl-ice.png` | gelo por cima do pote | 24x12 | 0.5, 1 | transparente | thin sheet of light blue ice with small icicles, no bowl |
 | `assets/thing/cloud-light.png` | nuvem de neve | 72x26 | 0.5, 0.5 | transparente | one fluffy white cloud |
 | `assets/thing/cloud-dark.png` | nuvem de chuva | 72x26 | 0.5, 0.5 | transparente | one dark grey storm cloud |
-| `assets/thing/bowl-full.png` | pote cheio | 24x12 | 0.5, 1 | transparente | blue pet bowl full of water, side view, no text |
-| `assets/thing/bowl-empty.png` | pote vazio | 24x12 | 0.5, 1 | transparente | (a partir de `thing/bowl-full`) blue pet bowl, empty, side view, no text |
+| `assets/thing/pond.png` | lagoa: só a margem esquerda; a direita segue para fora da tela, e a superfície fica rente ao chão | 80x14 | 0, 0 | transparente | edge of a lake of clear blue water sunk into the ground, side cross-section: sloping bank at the left, deep water continuing to the right edge, flat water surface at the top edge |
+| `assets/thing/pond-ice.png` | gelo por cima da lagoa | 80x14 | 0, 0 | transparente | thin sheet of light blue ice with white streaks over the edge of a lake, side cross-section, sloping bank at the left, flat top |
 | `assets/thing/bed.png` | caminha | 50x16 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide |
 | `assets/thing/melon.png` | fatia de melancia, a comida da capivara | 16x12 | 0.5, 1 | transparente | one slice of watermelon, red with black seeds and green rind, side view |
 | `assets/thing/grass.png` | tufo de capim; encolhe enquanto ele pasta | 16x12 | 0.5, 1 | transparente | one small tuft of fresh green grass, side view |

@@ -25,7 +25,7 @@ export const TXT = {
 
   needs: { food: 'Comida', water: 'Água', energy: 'Energia', fun: 'Diversão' },
   low: 'baixo',
-  req: { feed: 'Alimentar', water: 'Dar água', play: 'Brincar', pet: 'Fazer carinho', sleep: 'Dormir' } as Record<Req, string>,
+  req: { feed: 'Alimentar', water: 'Levar para beber', play: 'Brincar', pet: 'Fazer carinho', sleep: 'Dormir' } as Record<Req, string>,
   wake: 'Acordar',
   menu: 'Menu',
   coins: 'Moedas',

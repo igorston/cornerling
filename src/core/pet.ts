@@ -6,7 +6,7 @@ import { RUN, type Act } from './acts';
 import { ageDays, anySex, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
-import { hoardSize, isTreat, itemById, type Decor, type Worn } from './shop';
+import { hoardSize, isTreat, itemById, SPOT_AT, type Decor, type Worn } from './shop';
 import { climateOf, isWet, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
 export type { Sex } from './life';
@@ -60,7 +60,6 @@ export class Pet {
   needs: Needs = { ...BAL.start };
   love: number = BAL.startLove;
   coins = 0;
-  bowl: number = BAL.bowlMax;
 
   now: number;
   hour = 12;
@@ -164,7 +163,6 @@ export class Pet {
   treat = '';
   /** Sopro caprichado, depois da pimenta. */
   mega = false;
-  bowlT = 0;
   fxT = 0;
   sincePause = 0;
   lastIdle: Act = 'rest';
@@ -195,7 +193,16 @@ export class Pet {
   get gap(): number { return Math.round(7 + 6 * this.force); }
   /** Tamanho da fogueira, que acompanha o dele. */
   get hearth(): number { return 1 + (this.force - 1) * 0.5; }
-  get bowlX(): number { return this.width - 18; }
+  /** A lagoa: começa na margem e segue para fora da tela, à direita. Não esvazia; congela na neve. */
+  get pondW(): number { return clamp(Math.round(this.width * 0.22), 34, 48); }
+  /** O meio da parte que se vê. */
+  get pondX(): number { return this.width - Math.round(this.pondW / 2); }
+  /** Onde a água começa, do lado de quem chega. */
+  get shore(): number { return this.width - this.pondW; }
+  /** Onde a boca encosta para beber: logo depois da margem. */
+  get sip(): number { return this.shore + 4; }
+  /** Dentro da água, no banho. A cena afunda o corpo conforme ele entra. */
+  get wading(): boolean { return this.act === 'bathe' && this.x > this.shore; }
   /** Onde nasce cada tufo: no meio, longe da cama e da água. */
   get tuftsX(): number[] { return [0.36, 0.55, 0.74].map((f) => Math.round(Math.min(this.width * f, this.width - 52))); }
   /** Onde está a comida que ele come agora: o petisco à frente dele, ou a que caiu no chão. */
@@ -215,7 +222,9 @@ export class Pet {
     this.tufts.forEach((h, i) => { if (h >= BAL.grassRipe && (best < 0 || h > this.tufts[best])) best = i; });
     return best;
   }
-  get fireX(): number { return Math.round(Math.max(this.eggX + 34, this.width * 0.64)); }
+  /** Onde fica a pedra ou a lanterna da lojinha: na beira do lago. */
+  get sideX(): number { return Math.min(Math.round(this.width * SPOT_AT.side), this.shore - 12); }
+  get fireX(): number { return Math.round(Math.min(Math.max(this.eggX + 34, this.width * 0.64), this.sideX - 26)); }
   get mood(): Mood {
     return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, joy: this.joyT, neglect: this.neglect });
   }
@@ -229,7 +238,7 @@ export class Pet {
   /** Molhado demais para cuspir fogo. A pimenta vence a chuva. */
   get doused(): boolean { return this.variant.needsDry && this.raining && !this.mega; }
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
-  get puddles(): number[] { return [0.34, 0.58, 0.82].map((f) => Math.round(this.width * f)); }
+  get puddles(): number[] { return [0.3, 0.5, 0.7].map((f) => Math.min(Math.round(this.width * f), this.shore - 12)); }
   get eggReady(): boolean { return !!this.egg && this.now >= eggReadyAt(this.egg); }
   /** Quem precisa de par já pode formar um casal: adulto, na idade, nos ciclos e sem ninho. */
   get courting(): boolean { return this.sp.family === 'pair' && !this.forever && !this.egg && this.life.stage === 'adult' && ageDays(this.life, this.now) >= BAL.eggAt; }
@@ -320,7 +329,7 @@ export class Pet {
   drop(): void {
     if (this.act !== 'held') return;
     if (Math.abs(this.x - this.bedX) < 20 && this.needs.energy < BAL.full) this.queue = 'sleep';
-    else if (Math.abs(this.x - this.bowlX) < 26 && this.needs.water < BAL.full) { this.queue = 'water'; }
+    else if (Math.abs(this.x - this.pondX) < this.pondW / 2 + 12 && this.needs.water < BAL.full) { this.queue = 'water'; }
     if (this.y > 0) this.begin('land'); else this.finish();
   }
 
@@ -444,7 +453,6 @@ export class Pet {
     if (hurt && !this.patience.isBroken) this.events.push('healed');
     this.decay(dt);
     this.grow(dt);
-    if (this.bowl < BAL.bowlMax && (this.bowlT += dt * (this.raining ? 12 : 1)) > BAL.bowlRefill) { this.bowl++; this.bowlT = 0; }
     this.x = clamp(this.x, 16, this.width - 16);
     this.advance(true);
     this.moveThings(dt);
@@ -489,8 +497,6 @@ export class Pet {
     if (this.stormy && this.boltWait <= 0) this.strike(20 + this.rnd() * (this.width - 40));
     this.pack = clamp(this.pack + (snowing ? dt / BAL.pack[0] : (-dt / BAL.pack[1]) * (hot ? 6 : 1)), 0, 1);
     this.wet = clamp(this.wet + (this.raining ? dt / BAL.wet[0] : (-dt / BAL.wet[1]) * (hot ? 6 : 1)), 0, 1);
-    // No calor, a água do pote baixa sozinha, devagar.
-    if (hot && this.bowl > 1 && this.rnd() < dt / 1500) { this.bowl--; this.bowlT = 0; }
     if (this.pack < 0.12) this.iced = this.thawed = false;
     else if (snowing && this.pack > 0.45 && !this.thawed) this.iced = true;
   }
@@ -575,7 +581,6 @@ export class Pet {
     // Uma noite fora deixa cinzas da fogueira que ele acendeu.
     if (h >= 6) { this.fire = 0; this.lit = this.variant.night ?? 'fire';
       this.ashes = this.hour >= 5 && this.hour < 11; }
-    this.bowl = 1 + Math.floor(this.rnd() * BAL.bowlMax);
     this.coins += Math.min(6, Math.floor(h / 6)) + this.drops.length;
     this.drops = [];
     this.meat = null;
@@ -603,7 +608,7 @@ export class Pet {
     const n = this.needs, low = BAL.low;
     if (this.focus) return this.duringFocus();
     if (n.energy < low.energy) return 'sleep';
-    if (n.water < low.water && this.bowl > 0) return 'drink';
+    if (n.water < low.water) return 'drink';
     // Quem pasta só come o capim que já cresceu; sem capim, a fome espera você.
     if (n.food < low.food && (this.sp.diet === 'hunt' || this.ripeTuft >= 0)) return this.sp.diet === 'graze' ? 'graze' : 'hunt';
     if (n.fun < low.fun) return this.sinceCare >= BAL.ignoredAfter && this.coinWait <= 0 ? 'coins' : 'ball';
@@ -622,6 +627,8 @@ export class Pet {
     }
     const blows = this.breath ? 0.5 : 0;
     const w: Partial<Record<Act, number>> = { walk: 3, sit: 1.5, look: 1.2, smoke: blows, glide: this.flies ? 0.8 : 0, express: 2.4, scratch: 1, sneeze: blows, dig: 0.6, tidy: 0.5, mirror: 0.5 };
+    // Quem nada toma banho na lagoa, e muito mais no calor. Congelada, não.
+    if (this.sp.swims && !this.iced && !this.raining) w.bathe = c === 'heat' ? 3 : c === 'sun' ? 0.8 : 0.3;
     // Reage ao clima; mais, se ele mesmo o trouxe.
     if (feel) w.feel = (this.weather ? 9 : feel.like ? 1.4 : 0.8) * (c === 'sun' && !this.weather ? 0.5 : 1);
     if (this.fire > 0) w.cozy = 5;
@@ -643,7 +650,7 @@ export class Pet {
   duringFocus(): Act {
     if (this.focusOver) return 'cheer';
     if (!this.focus?.end && this.needs.energy < BAL.low.energy) return 'sleep';
-    if (this.needs.water < BAL.low.water && this.bowl > 0) return 'drink';
+    if (this.needs.water < BAL.low.water) return 'drink';
     return this.needs.food < BAL.low.food ? 'snack' : 'read';
   }
   endFocus(): void { this.focus = null; this.coins += BAL.focusCoins; this.events.push('focusDone'); }
@@ -684,7 +691,6 @@ export class Pet {
       const side = this.x > this.width / 2 ? -1 : 1;
       this.meat = { x: clamp(this.x + side * (this.reach + 20), 12, this.width - 12), y: 70, vx: 0, vy: 0, prep: '' };
     }
-    if (r === 'water') this.bowl = BAL.bowlMax;
     if (r === 'play') this.throwBall();
   }
   begin(act: Act): void {
@@ -724,7 +730,8 @@ export class Pet {
     const to = 24 + this.rnd() * (this.width - 48);
     if (Math.abs(to - this.x) >= 30) return to;
     const dir = this.x < this.width / 2 ? 1 : -1;
-    return clamp(this.x + dir * (30 + this.rnd() * 40), 20, this.width - 20);
+    // Passeando, não entra na lagoa.
+    return clamp(this.x + dir * (30 + this.rnd() * 40), 20, this.shore - 8);
   }
   hold(pose: Pose, s: number, then: Act = 'rest'): void { this.pose = pose; if (this.t > s) this.finish(then); }
   /** Vai andando até um lugar e, ao chegar, passa para a etapa 1. */
@@ -858,7 +865,6 @@ export class Pet {
     for (const k of KEYS) this.needs[k] = clamp(this.needs[k], 0, 100);
     this.love = clamp(this.love, 0, 100);
     this.coins = clamp(Math.floor(this.coins), 0, 1e9);
-    this.bowl = clamp(Math.floor(this.bowl), 0, BAL.bowlMax);
     const l = this.life;
     if (!sp.variants[l.element]) l.element = sp.first.element;
     if (!sp.tempers[l.temper]) l.temper = sp.first.temper;
@@ -934,9 +940,9 @@ export class Pet {
 
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
-  'needs', 'love', 'coins', 'bowl', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
+  'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
   'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
-  'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops', 'tufts', 'tuft',
+  'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops', 'tufts', 'tuft',
 ];
 const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */

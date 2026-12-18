@@ -6,7 +6,7 @@ import type { Climate, Reaction } from '../species';
  */
 export const capybara: Record<Climate, Reaction> = {
   sun: { like: 1, steps: [['stretch', 1.6], ['lie', 6], ['proud', 1.4]] },
-  heat: { like: 0, at: 'shade', steps: [['pant', 2.6, 'sweat'], ['lie', 6]] },
+  heat: { like: 0, at: 'pond', steps: [['pant', 2.6, 'sweat'], ['lie', 6]] },
   cold: { like: 0, steps: [['shiver', 2.4], ['lie', 4]] },
   rain: { like: 1, at: 'puddle', steps: [['hop', 1.2, 'splash'], ['wallow', 5, 'mud'], ['shake', 1.4, 'splash']] },
   storm: { like: -1, steps: [['gaze', 12, 'bolt'], ['shiver', 1.2], ['hide', 4.5]] },
