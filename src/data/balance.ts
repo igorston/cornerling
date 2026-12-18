@@ -46,6 +46,9 @@ export const BAL = {
   /** Carência: tanto tempo de janela aberta sem nenhum cuidado. */
   needyAfter: 30000,
   needyLove: 25,
+  /** Segundos para um tufo de capim crescer de nada até inteiro, e a altura a partir da qual ele já serve. */
+  grassGrow: 9000,
+  grassRipe: 0.5,
   bowlMax: 3,
   bowlRefill: 900,
 

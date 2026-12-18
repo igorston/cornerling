@@ -17,7 +17,7 @@ export function demo(pet: Pet, scene: Scene, host: HTMLElement, setSky: (s: Sky)
     pet.queue = null;
     pet.meat = null;
     pet.mouse = null;
-    pet.grass = null;
+    pet.tuft = -1;
     if (act) pet.begin(act);
   };
   const weather = (on: boolean) => { if (!on) { pet.weather = null; pet.cloud = null; } };
@@ -30,7 +30,7 @@ export function demo(pet: Pet, scene: Scene, host: HTMLElement, setSky: (s: Sky)
     ['Anoitecer', () => { weather(false); scene.hour = 20; ready('campfire'); }, can.night],
     ['Voar', () => ready('glide'), can.fly],
     ['Caçar', () => { ready(); pet.needs.food = 40; pet.begin('hunt'); }, pet.sp.diet === 'hunt'],
-    ['Pastar',() => { ready(); pet.needs.food = 40; pet.begin('graze'); }, pet.sp.diet === 'graze'],
+    ['Pastar', () => { ready(); pet.needs.food = 40; pet.tufts[1] = 1; pet.begin('graze'); }, pet.sp.diet === 'graze'],
     ['Comer', () => { ready(); pet.needs.food = 40; pet.patience.stress = 0; pet.ask('feed'); }],
     ['Beber', () => { ready(); pet.needs.water = 40; if (pet.weather?.kind === 'snow') { pet.iced = true; pet.thawed = false; } pet.begin('drink'); }],
     ['Voltar ao dia', () => { weather(false); scene.hour = 12; ready('sit'); }],

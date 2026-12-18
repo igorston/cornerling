@@ -50,13 +50,17 @@ export function hunt(p: Pet, dt: number): void {
 }
 /** Pasta: vai até o tufo de capim e come do chão, aos poucos. */
 export function graze(p: Pet, dt: number): void {
-  const g = p.grass;
-  if (!g) return p.finish();
-  if (p.step === 0) return p.settle(g.x - p.facing * (p.reach + 2), p.facing, dt);
+  const i = p.tuft, x = p.tuftsX[i];
+  if (x === undefined) return p.finish();
+  if (p.step === 0) {
+    // Chega pelo lado de onde está, e para com a boca sobre o tufo.
+    const side = x >= p.x ? 1 : -1;
+    return p.settle(clamp(x - side * p.reach, 16, p.width - 16), side, dt);
+  }
   p.pose = 'drink';
-  g.y = Math.min(1, p.t / 4);
-  p.every(0.5, dt, () => p.emit('crumb', g.x, 4));
-  if (p.t > 4) { p.grass = null; p.reward('food', 0, 'sit'); }
+  p.tufts[i] = Math.max(0.1, p.tufts[i] - dt * 0.25);
+  p.every(0.5, dt, () => p.emit('crumb', x, 4));
+  if (p.t > 4) { p.tufts[i] = 0.1; p.tuft = -1; p.reward('food', 0, 'sit'); }
 }
 export function meat(p: Pet, dt: number): void {
   const m = p.meat;

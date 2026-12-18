@@ -95,7 +95,10 @@ export class Pet {
 
   mouse: (Body & { fled: boolean }) | null = null;
   /** O tufo de capim de quem pasta. `y` é quanto já comeu, de 0 a 1. */
-  grass: Body | null = null;
+  /** Altura de cada tufo de capim, de 0 a 1. Crescem sozinhos; só quem pasta come. */
+  tufts: number[] = [1, 1, 1];
+  /** O tufo que ele está pastando, ou -1. */
+  tuft = -1;
   ball: Body | null = null;
   meat: (Body & { prep: Prep }) | null = null;
   drops: Body[] = [];
@@ -193,6 +196,14 @@ export class Pet {
   /** Tamanho da fogueira, que acompanha o dele. */
   get hearth(): number { return 1 + (this.force - 1) * 0.5; }
   get bowlX(): number { return this.width - 18; }
+  /** Onde nasce cada tufo: no meio, longe da cama e da água. */
+  get tuftsX(): number[] { return [0.36, 0.55, 0.74].map((f) => Math.round(Math.min(this.width * f, this.width - 52))); }
+  /** O tufo maduro mais alto, ou -1. */
+  get ripeTuft(): number {
+    let best = -1;
+    this.tufts.forEach((h, i) => { if (h >= BAL.grassRipe && (best < 0 || h > this.tufts[best])) best = i; });
+    return best;
+  }
   get fireX(): number { return Math.round(Math.max(this.eggX + 34, this.width * 0.64)); }
   get mood(): Mood {
     return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, joy: this.joyT, neglect: this.neglect });
@@ -421,6 +432,7 @@ export class Pet {
     this.patience.update(dt);
     if (hurt && !this.patience.isBroken) this.events.push('healed');
     this.decay(dt);
+    this.grow(dt);
     if (this.bowl < BAL.bowlMax && (this.bowlT += dt * (this.raining ? 12 : 1)) > BAL.bowlRefill) { this.bowl++; this.bowlT = 0; }
     this.x = clamp(this.x, 16, this.width - 16);
     this.advance(true);
@@ -433,6 +445,11 @@ export class Pet {
     if (!this.moved) this.v = 0;
   }
 
+  /** O capim cresce devagar; mais na chuva, nada sob a neve. O tufo que está sendo comido espera. */
+  private grow(dt: number): void {
+    const k = this.pack > 0.3 ? 0 : (dt / BAL.grassGrow) * (this.raining ? 3 : 1);
+    if (k) this.tufts = this.tufts.map((h, i) => (this.act === 'graze' && i === this.tuft ? h : Math.min(1, h + k)));
+  }
   /** A parceira anda até onde precisa estar. */
   private moveMate(dt: number): void {
     const m = this.egg?.mate, to = this.mateGoal;
@@ -518,6 +535,7 @@ export class Pet {
     }
     this.love = Math.min(this.love, Math.max(BAL.awayLoveFloor, this.love - h * BAL.awayLove));
     this.patience.update(s);
+    this.tufts = this.tufts.map((v) => Math.min(1, v + s / BAL.grassGrow));
     for (const k of ['sulkT', 'prideT', 'joyT', 'treatWait', 'coinWait', 'fireWait', 'afterRain', 'powerWait'] as const) this[k] = Math.max(0, this[k] - s);
     this.weather = null;
     this.mark = null;
@@ -551,7 +569,7 @@ export class Pet {
     this.drops = [];
     this.meat = null;
     this.mouse = null;
-    this.grass = null;
+    this.tuft = -1;
     this.bug = null;
     if (this.ball) this.ball = { x: 20 + this.rnd() * (this.width - 40), y: 0, vx: 0, vy: 0 };
     this.queue = null;
@@ -575,7 +593,8 @@ export class Pet {
     if (this.focus) return this.duringFocus();
     if (n.energy < low.energy) return 'sleep';
     if (n.water < low.water && this.bowl > 0) return 'drink';
-    if (n.food < low.food) return this.sp.diet === 'graze' ? 'graze' : 'hunt';
+    // Quem pasta só come o capim que já cresceu; sem capim, a fome espera você.
+    if (n.food < low.food && (this.sp.diet === 'hunt' || this.ripeTuft >= 0)) return this.sp.diet === 'graze' ? 'graze' : 'hunt';
     if (n.fun < low.fun) return this.sinceCare >= BAL.ignoredAfter && this.coinWait <= 0 ? 'coins' : 'ball';
     if (this.sulkT > 0) return 'express';
     if (this.visitors.some((v) => !v.suitor)) return 'host';
@@ -670,7 +689,7 @@ export class Pet {
     const [a, b] = BAL.rest;
     if (act === 'rest') this.wait = a + this.rnd() * (b - a);
     if (act === 'walk' || act === 'glide') this.target = this.somewhere();
-    if (act === 'graze') this.grass = { x: this.somewhere(), y: 0, vx: 0, vy: 0 };
+    if (act === 'graze') this.tuft = this.ripeTuft;
     if (act === 'hunt') {
       const left = this.x > this.width / 2;
       this.mouse = { x: left ? -8 : this.width + 8, y: 0, vx: (left ? 1 : -1) * BAL.speed.mouse, vy: 0, fled: false };
@@ -841,7 +860,8 @@ export class Pet {
     this.ball = d.ball ? like(body, d.ball) : null;
     this.meat = d.meat ? { ...like(body, d.meat), prep: ['roast', 'freeze', 'toast', 'herbs'].includes(d.meat.prep) ? d.meat.prep : d.meat.cooked ? 'roast' : '' } : null;
     this.mouse = d.mouse ? like({ ...body, fled: false }, d.mouse) : null;
-    this.grass = d.grass ? like(body, d.grass) : null;
+    this.tufts = this.tufts.length === 3 ? this.tufts.map((h) => clamp(Number(h) || 0, 0, 1)) : [1, 1, 1];
+    if (!(this.tuft >= -1 && this.tuft < 3)) this.tuft = -1;
     this.bug = d.bug ? like({ x: 0, y: 0, t: 0 }, d.bug) : null;
     this.drops = this.drops.slice(0, 8).map((b) => like(body, b));
     const known = (r: any) => !!r && !!sp.variants[r.element] && !!sp.tempers[r.temper];
@@ -905,9 +925,9 @@ export class Pet {
 const SIMPLE = [
   'needs', 'love', 'coins', 'bowl', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
   'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
-  'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops',
+  'bowlT', 'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops', 'tufts', 'tuft',
 ];
-const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'grass', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
+const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;

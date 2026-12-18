@@ -244,9 +244,11 @@ export class Scene {
     const egg = this.show('egg', p.eggReady ? `${p.sp.id}/egg-cracked` : `${p.sp.id}/egg`, e && !hatched ? { x: e.x, y: -2 } : null, 1, e ? `${p.sp.id}:${e.element}` : '');
     // O ovo mexe de vez em quando, e perto de abrir, mais. O ninho fica quieto.
     if (egg) egg.rotation = p.sp.family === 'egg' && !this.calm && this.t % (p.eggReady ? 2.5 : 9) < 0.6 ? Math.sin(this.t * 22) * 0.09 : 0;
-    // O capim encolhe enquanto ele come.
-    const grass = this.show('grass', 'thing/grass', p.grass && { x: p.grass.x, y: -1 });
-    if (grass && p.grass) grass.scale.y = 1 - 0.75 * p.grass.y;
+    // Os tufos de capim crescem com o tempo e encolhem quando ele pasta.
+    p.tuftsX.forEach((x, i) => {
+      const h = p.tufts[i], s = this.show(`tuft${i}`, 'thing/grass', h > 0.04 ? { x, y: -1 } : null, 1, '', this.backs);
+      s?.scale.set(0.55 + 0.45 * h, h);
+    });
     const m = p.mouse;
     this.show('mouse', Math.floor(this.t * 9) % 2 ? 'thing/mouse-1' : 'thing/mouse-2', m, m && m.vx < 0 ? -1 : 1);
     const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6 });
@@ -266,7 +268,7 @@ export class Scene {
     const p = this.pet;
     if (p.pose !== 'drink') return null;
     // Pastando, a boca vai ao capim; bebendo, ao pote.
-    return p.act === 'graze' && p.grass ? { x: p.grass.x, y: -4 - Math.abs(Math.sin(this.t * 3)) } : { x: p.bowlX - p.facing * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) };
+    return p.act === 'graze' && p.tuft >= 0 ? { x: p.tuftsX[p.tuft], y: -2 - 4 * p.tufts[p.tuft] - Math.abs(Math.sin(this.t * 3)) } : { x: p.bowlX - p.facing * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) };
   }
   /** A comida sobe do chão até as patas, à frente da boca, e some aos bocados. */
   private food(id: string, from: Pick<Body, 'x' | 'y'> | null, long: number): void {

@@ -326,6 +326,36 @@ describe('capivara', () => {
       run(p, 30);
     }
   });
+  it('o capim cresce com o tempo, ela pasta o tufo maduro, e sem capim a fome espera', () => {
+    const p = capi(5);
+    p.tufts = [0, 0, 0];
+    run(p, 3600);
+    const dry = p.tufts[0];
+    expect(dry).toBeGreaterThan(0.3);
+    expect(dry).toBeLessThan(0.5);
+    const wet = capi(5);
+    wet.tufts = [0, 0, 0];
+    wet.sky = 'rain';
+    run(wet, 600);
+    // Na chuva, 10 minutos valem meia hora.
+    expect(wet.tufts[0]).toBeGreaterThan(0.15);
+    // Sem tufo maduro, ela não pasta.
+    p.tufts = [0.2, 0.1, 0.3];
+    p.needs.food = 20;
+    expect(p.decide()).not.toBe('graze');
+    // Com um tufo maduro, vai até ele e o deixa baixinho.
+    p.tufts = [0.2, 0.9, 0.3];
+    expect(p.decide()).toBe('graze');
+    p.leave();
+    until(p, () => p.act === 'graze', 30);
+    until(p, () => p.act !== 'graze', 60);
+    expect(p.tufts[1]).toBeLessThan(0.15);
+    expect(p.needs.food).toBeGreaterThan(40);
+    // Os tufos voltam com o salvamento.
+    const q = capi(5);
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    expect(q.tufts).toEqual(p.tufts);
+  });
   it('tem sexo, e os textos dela saem no feminino', () => {
     const sexes = new Set([1, 2, 3, 4, 5, 6].map((s) => capi(s * 271_828_183).life.sex));
     expect(sexes).toEqual(new Set(['m', 'f']));
