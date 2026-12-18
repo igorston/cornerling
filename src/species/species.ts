@@ -70,6 +70,8 @@ export interface Species {
   family: 'egg' | 'pair';
   /** Com fome, caça o ratinho ou pasta o capim. */
   diet: 'hunt' | 'graze';
+  /** Leva a comida à boca com as patas (em pé), ou come do chão, baixando a cabeça. */
+  holds: boolean;
   /** A arte da comida que você dá, como chega. */
   food: string;
   /** Textos que mudam com a espécie (acontecimentos e o botão do ovo); o resto vem de `TXT`. */

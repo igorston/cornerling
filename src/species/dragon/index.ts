@@ -40,6 +40,7 @@ export const dragon: Species = {
   first: { element: 'normal', temper: 'calm' },
   sizes: [0.93, 1, 1, 1.07],
   moves: 'fly',
+  holds: true,
   family: 'egg',
   diet: 'hunt',
   food: 'thing/meat-raw',

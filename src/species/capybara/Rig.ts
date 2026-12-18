@@ -107,7 +107,7 @@ export class Rig {
   /** Encosta a boca no que bebe ou come do chão: mede onde ela está e move a cabeça pela diferença. */
   private reachDown(): void {
     if (this.dip < 0.02 || !this.bite) return;
-    const m = this.mouth(), s = this.root.scale, cap = (v: number) => Math.max(-6, Math.min(6, v)) * this.dip;
+    const m = this.mouth(), s = this.root.scale, cap = (v: number) => Math.max(-9, Math.min(9, v)) * this.dip;
     this.spots.head.x += Math.round(cap((this.bite.x - m.x) / s.x));
     this.spots.head.y += Math.round(cap((this.bite.y - m.y) / s.y));
   }
@@ -137,6 +137,8 @@ export class Rig {
     const sitting = (): Tweak => ({ body: [-1, 1, -0.3], legB: [1, -1, -1.35], legBB: [3, -1, -1.35], legF: [-1, -2, 0], legFB: [-1, -2, 0], head: [-2, -3 + breath * 0.4, -0.12] });
     // Deitada: barriga no chão, patas recolhidas e cabeça baixa.
     const lying = (): Tweak => ({ body: [0, 4.5, 0], legB: [2, 3.5, -1.45], legBB: [3, 3.5, -1.45], legF: [-2, 3.5, 1.45], legFB: [-1, 3.5, 1.45], head: [1, 6.5 + breath * 0.3, 0.08] });
+    // Cabeça ao chão, para beber, pastar e comer: o corpo inclina, as patas da frente dobram e o pescoço desce.
+    const low = (s: number, chew: number): Tweak => ({ body: [0, s, 0.12 * s], head: [1 * s, 6 * s + chew, 0.55 * s], legF: [-1 * s, 1 * s, 0.2 * s], legFB: [-1 * s, 1 * s, 0.2 * s], legB: [0, 0, -0.04 * s], legBB: [0, 0, -0.04 * s] });
     const legs = (s: number, a: number): Tweak => ({ legF: [0, 0, s * a], legBB: [0, 0, s * a], legB: [0, 0, -s * a], legFB: [0, 0, -s * a] });
 
     switch (v.pose) {
@@ -155,10 +157,10 @@ export class Rig {
         if (v.pose === 'summon') { face = 'open'; w.head = [-3, -4, -0.4]; }
         break;
       case 'eat': {
-        // Senta e mastiga, sem se curvar sobre si.
+        // Come do chão: baixa a cabeça até a comida e mastiga.
         const bite = pt > 0.45 && sin(t * 9) > 0;
         face = bite ? 'open' : 'closed';
-        w = { ...sitting(), head: [-1, -2 + (bite ? 0.5 : 0), 0.02] };
+        w = low(Math.min(1, pt / 0.4), bite ? -0.5 : 0);
         break;
       }
       case 'lie': w = lying(); drop = 0; face = t % 6 < 3.5 ? 'closed' : face; break;
@@ -168,7 +170,7 @@ export class Rig {
       case 'look': case 'smoke': case 'sneeze': case 'breathe': case 'spit': w.head = [1, -2 + breath, -0.2]; break;
       case 'gaze': w.head = [-1, -3 + breath, -0.5]; break;
       // Baixa o pescoço até a água, sem soltar a cabeça do corpo.
-      case 'drink': { const s = Math.min(1, pt / 0.4); face = 'closed'; w = { body: [0, s, 0.1 * s], head: [-2 * s, 2 * s + sin(t * 6) * 0.3 * k, 0.4 * s], legF: [-1 * s, 0, 0.12 * s], legFB: [-1 * s, 0, 0.12 * s] }; break; }
+      case 'drink': face = 'closed'; w = low(Math.min(1, pt / 0.4), sin(t * 6) * 0.3 * k); break;
       case 'hop':
         face = 'happy';
         drop = -abs(sin(t * 6)) * 4 * k;

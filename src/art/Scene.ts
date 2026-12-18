@@ -266,16 +266,29 @@ export class Scene {
   /** Onde a boca precisa chegar para beber. */
   private bite(): { x: number; y: number } | null {
     const p = this.pet;
+    // Quem não segura a comida baixa a cabeça até ela, no chão.
+    const plate = p.plate;
+    if (p.pose === 'eat' && !p.sp.holds && plate) return { x: plate.x - p.facing * Math.round(this.plate[0] * 0.3), y: -Math.round(this.plate[1] * 0.5) };
     if (p.pose !== 'drink') return null;
     // Pastando, a boca vai ao capim; bebendo, ao pote.
     return p.act === 'graze' && p.tuft >= 0 ? { x: p.tuftsX[p.tuft], y: -2 - 4 * p.tufts[p.tuft] - Math.abs(Math.sin(this.t * 3)) } : { x: p.bowlX - p.facing * 6, y: -9 - Math.abs(Math.sin(this.t * 3)) };
   }
-  /** A comida sobe do chão até as patas, à frente da boca, e some aos bocados. */
+  /** Largura e altura da comida no chão, para a boca de quem come do chão encostar na beirada dela. */
+  private plate: [number, number] = [12, 8];
+  /** A comida sobe do chão até as patas, à frente da boca, e some aos bocados. Quem não segura come do chão, onde ela caiu. */
   private food(id: string, from: Pick<Body, 'x' | 'y'> | null, long: number): void {
-    const p = this.pet, held = p.pose === 'eat' && !!from;
+    const p = this.pet, held = p.pose === 'eat' && !!from, ground = held && !p.sp.holds;
+    // No chão, a comida fica na frente do focinho, para se ver a mordida.
+    this.show('food-front', id, null, 1, '', this.front);
     if (!held) { const s = this.show('food', id, from); s?.scale.set(1); return; }
-    const a = artDef(id), m = this.rig.mouth(), q = Math.min(1, p.t / 0.45), up = q * q * (3 - 2 * q);
-    const k = 1 - 0.14 * Math.floor(4 * Math.max(0, Math.min(0.99, (p.t - 0.45) / (long - 0.45))));
+    const a = artDef(id), k = 1 - 0.14 * Math.floor(4 * Math.max(0, Math.min(0.99, (p.t - 0.45) / (long - 0.45))));
+    if (ground) {
+      this.plate = [a.w * k, a.h * k];
+      this.show('food', id, null);
+      this.show('food-front', id, { x: from.x, y: 0 }, 1, '', this.front)?.scale.set(p.facing * k, k);
+      return;
+    }
+    const m = this.rig.mouth(), q = Math.min(1, p.t / 0.45), up = q * q * (3 - 2 * q);
     const x = m.x + p.facing * a.w * 0.3 * k, y = -m.y - a.h * 0.62 * k;
     const s = this.show('food', id, { x: from.x + (x - from.x) * up, y: from.y + (y - from.y) * up });
     s?.scale.set(p.facing * k, k);

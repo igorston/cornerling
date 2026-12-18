@@ -69,11 +69,13 @@ function meat(raw: boolean): Px {
 }
 /** Fatia de melancia. */
 function melon(): Px {
+  // Meia-lua deitada: a casca verde embaixo, a polpa vermelha em cima, com caroços.
   const p = new Px(16, 12);
-  p.poly([[1, 3], [14, 3], [12, 8], [8, 10], [4, 8]], 'red').poly([[1, 3], [14, 3], [14, 4], [1, 4]], 'orange');
-  p.line(1, 3, 7.5, 10.5, 'green').line(14, 3, 8.5, 10.5, 'green').line(2, 3, 7.5, 9.5, 'lime');
+  p.poly([[1, 3], [14, 3], [14, 5], [12, 9], [8, 11], [7, 11], [3, 9], [1, 5]], 'green');
+  p.poly([[2, 3], [13, 3], [13, 5], [11, 8], [8, 9], [7, 9], [4, 8], [2, 5]], 'lime');
+  p.poly([[2, 3], [13, 3], [12, 6], [10, 7], [5, 7], [3, 6]], 'red').rect(2, 3, 12, 1, 'orange');
   p.outline();
-  for (const [x, y] of [[5, 5], [8, 6], [10, 5], [7, 8]]) p.set(x, y, 'ink');
+  for (const [x, y] of [[5, 5], [8, 6], [10, 5], [7, 4]]) p.set(x, y, 'ink');
   return p;
 }
 /** Tufo de capim, para quem pasta. */

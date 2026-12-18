@@ -92,7 +92,7 @@ function chew(p: Pet, love: number, dt: number): void {
   // Sem fogo na chuva, come sem assar, e de cara feia.
   if (p.doused && !p.meat?.prep && p.t < 0.1) p.react = { kind: 'angry', t: 1.5 };
   const frozen = p.meat?.prep === 'freeze';
-  p.every(frozen ? 0.2 : 0.35, dt, () => p.emit(frozen ? 'chip' : 'crumb', p.x + p.facing * (p.reach + 4), p.build.mouth * p.life.size - 5));
+  p.every(frozen ? 0.2 : 0.35, dt, () => p.emit(frozen ? 'chip' : 'crumb', p.crumbs.x, p.crumbs.y));
   if (p.t > 2.8) { p.meat = null; p.reward('food', love, 'lick'); }
 }
 export function coins(p: Pet, dt: number): void {

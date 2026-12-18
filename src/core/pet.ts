@@ -198,6 +198,17 @@ export class Pet {
   get bowlX(): number { return this.width - 18; }
   /** Onde nasce cada tufo: no meio, longe da cama e da água. */
   get tuftsX(): number[] { return [0.36, 0.55, 0.74].map((f) => Math.round(Math.min(this.width * f, this.width - 52))); }
+  /** Onde está a comida que ele come agora: o petisco à frente dele, ou a que caiu no chão. */
+  get plate(): { x: number } | null {
+    if (this.act === 'treat' && this.step === 0) return { x: this.x + this.facing * (this.reach + 2) };
+    return this.meat;
+  }
+  /** De onde saem as migalhas: da boca, para quem segura a comida; da comida no chão, para quem não segura. */
+  get crumbs(): { x: number; y: number } {
+    const at = this.plate;
+    if (!this.sp.holds && at) return { x: at.x, y: 4 };
+    return { x: this.x + this.facing * (this.reach + 4), y: this.build.mouth * this.life.size - 5 };
+  }
   /** O tufo maduro mais alto, ou -1. */
   get ripeTuft(): number {
     let best = -1;

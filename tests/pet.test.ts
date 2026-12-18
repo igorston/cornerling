@@ -356,6 +356,21 @@ describe('capivara', () => {
     q.load(JSON.parse(JSON.stringify(p.save())));
     expect(q.tufts).toEqual(p.tufts);
   });
+  it('come a fruta no chão, onde ela caiu, e as migalhas saem dali', () => {
+    const p = capi(9);
+    p.needs.food = 40;
+    p.ask('feed');
+    until(p, () => p.pose === 'eat', 30);
+    expect(p.pose).toBe('eat');
+    const m = p.meat!;
+    expect([m.y, p.crumbs]).toEqual([0, { x: m.x, y: 4 }]);
+    // O dragão, que segura a comida, solta as migalhas na altura da boca.
+    const d = make();
+    d.needs.food = 40;
+    d.ask('feed');
+    until(d, () => d.pose === 'eat', 30);
+    expect(d.crumbs.y).toBeGreaterThan(10);
+  });
   it('tem sexo, e os textos dela saem no feminino', () => {
     const sexes = new Set([1, 2, 3, 4, 5, 6].map((s) => capi(s * 271_828_183).life.sex));
     expect(sexes).toEqual(new Set(['m', 'f']));

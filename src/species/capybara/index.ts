@@ -25,6 +25,7 @@ export const capybara: Species = {
   first: { element: 'capybara', temper: 'calm' },
   sizes: [0.93, 1, 1, 1.07],
   moves: 'walk',
+  holds: false,
   family: 'pair',
   diet: 'graze',
   food: 'thing/melon',

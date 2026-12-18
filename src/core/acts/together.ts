@@ -35,7 +35,7 @@ export function cheer(p: Pet, dt: number): void {
 export function treat(p: Pet, dt: number): void {
   if (p.step === 0) {
     p.pose = 'eat';
-    p.every(0.35, dt, () => p.emit('crumb', p.x + p.facing * (p.reach + 4), p.build.mouth * p.life.size - 5));
+    p.every(0.35, dt, () => p.emit('crumb', p.crumbs.x, p.crumbs.y));
     if (p.t > 1.8) {
       p.step = 1;
       p.t = 0;
