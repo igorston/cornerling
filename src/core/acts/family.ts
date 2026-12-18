@@ -23,6 +23,7 @@ export function grow(p: Pet, dt: number): void {
 }
 export function lay(p: Pet, dt: number): void {
   if (p.step === 0) return p.settle(p.eggX, p.facing, dt);
+  if (p.forever) return p.finish();
   p.pose = 'sit';
   if (p.t > 3) { if (!p.egg) p.layEgg(p.now); p.finish('brood'); }
 }

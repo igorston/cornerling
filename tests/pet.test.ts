@@ -257,6 +257,21 @@ describe('tempo e vida', () => {
     expect([p.items, p.house, p.coins, p.worn]).toEqual([[], ['santa'], BAL.giftCoins, {}]);
     expect(p.cards.length).toBeGreaterThan(0);
   });
+  it('para sempre: o adulto nunca bota ovo nem parte, e o ovo que havia some', () => {
+    const p = make();
+    p.forever = true;
+    p.sync(T0 + 30 * DAY, 10);
+    expect([p.life.stage, p.egg]).toEqual(['adult', null]);
+    run(p, 120);
+    expect([p.egg, p.life.gen, p.must.includes('lay')]).toEqual([null, 1, false]);
+    // De volta aos ciclos, o ovo vem; e voltar ao "para sempre" o desfaz.
+    p.forever = false;
+    until(p, () => !!p.egg, 90);
+    expect(p.egg).not.toBeNull();
+    p.forever = true;
+    run(p, 1);
+    expect([p.egg, p.eggReady, p.touchEgg()]).toEqual([null, false, null]);
+  });
   it('ausências: nunca em apuros, e dá para perceber', () => {
     for (const h of [0.08, 1, 14, 60, 720]) for (const v of [5, 60, 100]) {
       const p = make(v);

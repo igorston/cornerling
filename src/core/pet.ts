@@ -133,6 +133,8 @@ export class Pet {
 
   /** Minutos entre pausas; 0 desliga. */
   pauseEvery = 50;
+  /** Modo "para sempre": o adulto nunca parte e não há filhote. Vem das preferências. */
+  forever = false;
   /** Espaço livre acima do chão, para não sair da tela ao planar. */
   headroom = 80;
 
@@ -437,7 +439,8 @@ export class Pet {
       if (!present) this.life.stage = stage;
       else if (!this.must.includes('grow') && this.act !== 'grow') this.must.push('grow');
     }
-    if (days >= BAL.eggAt && !this.egg && this.life.stage === 'adult') {
+    if (this.forever && this.egg && this.act !== 'farewell' && !this.must.includes('farewell')) this.cancelEgg();
+    if (!this.forever && days >= BAL.eggAt && !this.egg && this.life.stage === 'adult') {
       if (!present) this.layEgg(this.life.bornAt + BAL.eggAt * DAY);
       else if (!this.must.includes('lay') && this.act !== 'lay') this.must.push('lay');
     }
@@ -453,6 +456,14 @@ export class Pet {
     this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0 };
     this.wasReady = false;
     this.events.push('egg');
+  }
+
+  /** No modo "para sempre", o ovo que havia deixa de existir. */
+  cancelEgg(): void {
+    this.egg = null;
+    this.wasReady = false;
+    this.must = this.must.filter((a) => a !== 'lay' && a !== 'farewell');
+    if (this.act === 'lay') this.finish();
   }
 
   /** O que mudou enquanto a janela estava fechada ou o computador, suspenso. */

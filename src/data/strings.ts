@@ -57,6 +57,7 @@ export const TXT = {
   swap: 'Pet na janelinha',
   prefs: {
     pinned: 'Barra sempre visível', big: 'Texto e botões maiores', calm: 'Menos movimento', keys: 'Atalhos de teclado (1 a 6, F, M e setas)',
+    life: 'Vida', lives: { cycles: 'Ciclos: cresce, deixa filhote e parte', forever: 'Para sempre: fica com você' },
     pause: 'Pausa para se espreguiçar', pauseOff: 'Desligada', pauseMin: (n: number) => `A cada ${n} min`,
   },
   sky: {

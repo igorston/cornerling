@@ -13,7 +13,7 @@ import { demo } from './demo';
 import { CityWeather } from './net/weather';
 import { speciesById } from './species';
 import App from './ui/App.svelte';
-import { PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
+import { LIVES, PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
 import './style.css';
 import { Floating, Loop } from './window/pip';
 
@@ -26,6 +26,7 @@ function loadPrefs(old: any): void {
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
   if ((BAL.focus as readonly number[]).includes(old?.focus)) prefs.focus = old.focus;
+  if (LIVES.includes(old?.life)) prefs.life = old.life;
   if (Array.isArray(old?.seen)) prefs.seen = old.seen.filter((x: unknown) => typeof x === 'string');
 }
 
@@ -48,6 +49,8 @@ async function start(): Promise<void> {
   const saved = save.read();
   loadPrefs(saved?.prefs);
   const pet = new Pet(210, Math.random, Date.now(), speciesById(saved?.active));
+  // Antes de o relógio andar: uma ausência longa não pode botar um ovo no modo "para sempre".
+  pet.forever = prefs.life === 'forever';
   let pets: Record<string, unknown> = { ...saved?.pets };
   const scene = new Scene(app, pet, prefs.calm);
   // A largura vem antes do estado salvo: é ela que diz onde as coisas cabem.
@@ -88,6 +91,7 @@ async function start(): Promise<void> {
     scene.calm = prefs.calm;
     scene.barHeight = ui.open ? (stage.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0) : 0;
     pet.pauseEvery = prefs.pause;
+    pet.forever = prefs.life === 'forever';
     app.canvas.setAttribute('aria-label', `${pet.life.name || pet.sp.name}, ${pet.sp.stages[pet.life.stage]}, ${TXT.mood[pet.mood]}${pet.act === 'read' ? ', lendo' : ''}`);
   };
   const act: Actions = {

@@ -11,7 +11,11 @@ export interface Prefs {
   focus: number;
   /** Dicas já vistas. */
   seen: string[];
+  /** Ciclos de gerações, ou o mesmo pet para sempre. */
+  life: Life;
 }
+export const LIVES = ['cycles', 'forever'] as const;
+export type Life = (typeof LIVES)[number];
 export const SCREENS = ['focus', 'shop', 'album', 'settings'] as const;
 export type Screen = (typeof SCREENS)[number];
 export const PAUSES = [0, 30, 50, 90];
@@ -45,7 +49,7 @@ export const ui = $state({
   /** Muda quando algo que as telas leem direto do pet mudou. */
   rev: 0,
 });
-export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, pause: 50, city: '', focus: 25, seen: [] });
+export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, pause: 50, city: '', focus: 25, seen: [], life: 'cycles' });
 
 /** O que a interface pode pedir ao jogo. */
 export interface Actions {

@@ -3,7 +3,7 @@
   import { CITIES } from '../data/cities';
   import { TXT } from '../data/strings';
   import { SPECIES } from '../species';
-  import { PAUSES, prefs, ui, type Actions } from './state.svelte';
+  import { LIVES, PAUSES, prefs, ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
   const life = $derived((ui.rev, act.pet.life));
@@ -36,6 +36,11 @@
 {#each toggles as k (k)}
   <label class="row check"><input type="checkbox" bind:checked={prefs[k]} onchange={() => act.changed()} /> {TXT.prefs[k]}</label>
 {/each}
+<label class="row">{TXT.prefs.life}
+  <select bind:value={prefs.life} onchange={() => act.changed()}>
+    {#each LIVES as l (l)}<option value={l}>{TXT.prefs.lives[l]}</option>{/each}
+  </select>
+</label>
 <label class="row">{TXT.prefs.pause}
   <select bind:value={prefs.pause} onchange={() => act.changed()}>
     {#each PAUSES as n (n)}<option value={n}>{n ? TXT.prefs.pauseMin(n) : TXT.prefs.pauseOff}</option>{/each}
