@@ -45,6 +45,7 @@ export const ART: ArtDef[] = [
   thing('bowl-full', 24, 12, 'blue pet bowl full of water, side view, no text', 'pote cheio'),
   { ...thing('bowl-empty', 24, 12, 'blue pet bowl, empty, side view, no text', 'pote vazio'), from: { id: 'thing/bowl-full', area: [0, 0, 24, 5] } },
   thing('bed', 50, 16, 'round red pet bed with a cream cushion, side view, low and wide', 'caminha'),
+  thing('melon', 16, 12, 'one slice of watermelon, red with black seeds and green rind, side view', 'fatia de melancia, a comida da capivara'),
   thing('grass', 16, 12, 'one small tuft of fresh green grass, side view', 'tufo de capim; encolhe enquanto ele pasta'),
   thing('logs', 24, 9, 'small pile of two crossed wooden logs for a campfire, no fire', 'lenha'),
   thing('ashes', 24, 9, 'small pile of grey ashes of a burnt out campfire', 'cinzas'),

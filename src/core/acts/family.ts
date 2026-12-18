@@ -29,8 +29,9 @@ export function lay(p: Pet, dt: number): void {
 }
 export function brood(p: Pet, dt: number): void {
   if (!p.egg) return p.finish();
-  // Quem gesta deita no ninho; quem cuida, ao lado dele.
-  if (p.step === 0) return p.expecting ? p.settle(p.egg.x, 1, dt) : p.settle(p.egg.x + p.reach + 4, -1, dt);
+  // Quem gesta deita no ninho; quem cuida, ao lado dele. Com a parceira no ninho, deita atrás dela.
+  const beside = p.egg.mate?.here ? Math.round(p.reach * 1.4) + 6 : p.reach + 4;
+  if (p.step === 0) return p.expecting ? p.settle(p.egg.x, 1, dt) : p.settle(p.egg.x + beside, -1, dt);
   p.hold('lie', 25);
 }
 /** Vai até a pretendente, os dois se cumprimentam, e formam um casal. */

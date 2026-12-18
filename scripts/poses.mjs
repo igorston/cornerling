@@ -1,14 +1,18 @@
 // Todas as poses, em todas as idades, lado a lado, para achar peças desalinhadas:
-// npm run build && node scripts/poses.mjs saida.png [normal|fire|ice|earth|thunder] [chapéu] [-1 para virado à esquerda]
+// npm run build && node scripts/poses.mjs saida.png [normal|fire|ice|earth|thunder|capybara] [chapéu] [-1 para virado à esquerda]
+// A variação diz a espécie: `capybara` mostra a capivara.
 import { chromium } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
-const POSES = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver'];
+const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver'];
+// ONLY=sit,eat restringe as poses; BIG=1 mostra cada quadro maior.
+const POSES = process.env.ONLY ? ALL.filter((x) => process.env.ONLY.split(',').includes(x)) : ALL, big = !!process.env.BIG;
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' });
 const p = await b.newPage({ viewport: { width: 900, height: 620 } });
-await p.goto(`${pathToFileURL(resolve('Cornerling.html')).href}?debug=1`);
+const pet = element === 'capybara' ? 'capybara' : 'dragon';
+await p.goto(`${pathToFileURL(resolve('Cornerling.html')).href}?debug=1&pet=${pet}`);
 await p.waitForFunction(() => window.__pet);
 const shots = [];
 for (const stage of ['baby', 'teen', 'adult']) for (const pose of POSES) {
@@ -26,7 +30,8 @@ for (const stage of ['baby', 'teen', 'adult']) for (const pose of POSES) {
   const box = await p.locator('.stage').boundingBox();
   shots.push({ label: `${stage} ${pose}`, png: (await p.screenshot({ clip: { x: box.x + box.width * 0.5 - 190, y: box.y + 40, width: 380, height: box.height - 40 } })).toString('base64') });
 }
-await p.setViewportSize({ width: 14 * 142, height: 600 });
-await p.setContent(`<body style="margin:0;background:#222;color:#fff;font:11px sans-serif;display:grid;grid-template-columns:repeat(14,140px);gap:2px">${shots.map((s) => `<div>${s.label}<br><img width=140 src="data:image/png;base64,${s.png}"></div>`).join('')}`);
+const cols = big ? 5 : 14, size = big ? 380 : 140;
+await p.setViewportSize({ width: cols * (size + 2), height: 600 });
+await p.setContent(`<body style="margin:0;background:#222;color:#fff;font:11px sans-serif;display:grid;grid-template-columns:repeat(${cols},${size}px);gap:2px">${shots.map((s) => `<div>${s.label}<br><img width=${size} src="data:image/png;base64,${s.png}"></div>`).join('')}`);
 await p.screenshot({ path: out, fullPage: true });
 await b.close();

@@ -299,7 +299,8 @@ export class Scene {
     if (m?.here) {
       const moving = goal !== null && Math.abs(goal - m.x) > 1, leaving = p.act === 'farewell';
       const pose = moving || (leaving && p.step === 2) ? 'walk' : leaving ? (p.step === 1 ? 'hop' : 'look') : 'lie';
-      const facing = moving ? (goal! > m.x ? 1 : -1) : 1;
+      // No ninho, fica de frente para quem cuida dela; na despedida, olha para o horizonte.
+      const facing = moving ? (goal! > m.x ? 1 : -1) : leaving ? 1 : -1;
       this.mate.update({ pose, facing, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'adult', element: m.element, size: m.size }, expecting: m.sex === 'f' && !(leaving && p.step > 0) }, dt);
       away(this.mate.root, m.x, 0, this.w * 0.82 - 20, 1 - 0.86 * ease);
     }

@@ -2,6 +2,7 @@ import type { Container } from 'pixi.js';
 import type { Act, Pose } from '../core/pet';
 import type { Mood } from '../core/mood';
 import type { Worn } from '../core/shop';
+import { Rig as Capybara } from './capybara/Rig';
 import { Rig as Dragon } from './dragon/Rig';
 import type { Stage } from './species';
 
@@ -21,4 +22,4 @@ export interface View {
 }
 export interface Rig { readonly root: Container; calm: boolean; update(v: View, dt: number): void; /** Onde está a boca agora, nas coordenadas de quem contém a montagem. */ mouth(): { x: number; y: number }; }
 /** A montagem animada de cada espécie. */
-export const RIGS: Record<string, new (calm: boolean) => Rig> = { dragon: Dragon };
+export const RIGS: Record<string, new (calm: boolean) => Rig> = { dragon: Dragon, capybara: Capybara };

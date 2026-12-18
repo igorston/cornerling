@@ -67,6 +67,15 @@ function meat(raw: boolean): Px {
   p.outline();
   return raw ? p.line(4, 5, 7, 4, 'white').line(5, 8, 9, 7, 'white') : p.line(8, 3, 10, 5, 'yellow').line(4, 8, 7, 9, 'ink');
 }
+/** Fatia de melancia. */
+function melon(): Px {
+  const p = new Px(16, 12);
+  p.poly([[1, 3], [14, 3], [12, 8], [8, 10], [4, 8]], 'red').poly([[1, 3], [14, 3], [14, 4], [1, 4]], 'orange');
+  p.line(1, 3, 7.5, 10.5, 'green').line(14, 3, 8.5, 10.5, 'green').line(2, 3, 7.5, 9.5, 'lime');
+  p.outline();
+  for (const [x, y] of [[5, 5], [8, 6], [10, 5], [7, 8]]) p.set(x, y, 'ink');
+  return p;
+}
 /** Tufo de capim, para quem pasta. */
 function grass(): Px {
   const p = new Px(16, 12);
@@ -279,6 +288,7 @@ export function draw(id: string): Px {
     case 'thing/cloud-light': return cloudArt(false);
     case 'thing/cloud-dark': return cloudArt(true);
     case 'thing/grass': return grass();
+    case 'thing/melon': return melon();
     case 'thing/logs': return logs(false);
     case 'thing/ashes': return logs(true);
     case 'thing/fire-1': return bonfire(0);

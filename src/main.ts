@@ -48,7 +48,9 @@ async function start(): Promise<void> {
   // ---------- estado ----------
   const saved = save.read();
   loadPrefs(saved?.prefs);
-  const pet = new Pet(210, Math.random, Date.now(), speciesById(saved?.active));
+  // Na demonstração e na depuração, `pet=` escolhe a espécie sem passar por Ajustes.
+  const chosen = trial || debug ? q.get('pet') : null;
+  const pet = new Pet(210, Math.random, Date.now(), speciesById(chosen ?? saved?.active));
   // Antes de o relógio andar: uma ausência longa não pode botar um ovo no modo "para sempre".
   pet.forever = prefs.life === 'forever';
   let pets: Record<string, unknown> = { ...saved?.pets };

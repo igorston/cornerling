@@ -157,6 +157,7 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/bowl-full.png` | pote cheio | 24x12 | 0.5, 1 | transparente | blue pet bowl full of water, side view, no text |
 | `assets/thing/bowl-empty.png` | pote vazio | 24x12 | 0.5, 1 | transparente | (a partir de `thing/bowl-full`) blue pet bowl, empty, side view, no text |
 | `assets/thing/bed.png` | caminha | 50x16 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide |
+| `assets/thing/melon.png` | fatia de melancia, a comida da capivara | 16x12 | 0.5, 1 | transparente | one slice of watermelon, red with black seeds and green rind, side view |
 | `assets/thing/grass.png` | tufo de capim; encolhe enquanto ele pasta | 16x12 | 0.5, 1 | transparente | one small tuft of fresh green grass, side view |
 | `assets/thing/logs.png` | lenha | 24x9 | 0.5, 1 | transparente | small pile of two crossed wooden logs for a campfire, no fire |
 | `assets/thing/ashes.png` | cinzas | 24x9 | 0.5, 1 | transparente | small pile of grey ashes of a burnt out campfire |

@@ -1,0 +1,47 @@
+import type { Species } from '../species';
+import { capybara as feels } from './feels';
+
+/** A capivara: anda, pasta, precisa de par para ter filhote e não tem poderes. Uma só pelagem. */
+export const capybara: Species = {
+  id: 'capybara',
+  name: 'Capivara',
+  stages: { baby: 'filhote', teen: 'jovem', adult: 'adult{o|a}' },
+  build: {
+    baby: { reach: 22, mouth: 12, tall: 24 },
+    teen: { reach: 27, mouth: 15, tall: 29 },
+    adult: { reach: 33, mouth: 18, tall: 35 },
+  },
+  force: { baby: 1, teen: 1.2, adult: 1.5 },
+  variants: {
+    capybara: { name: 'Capivara', breath: null, might: 0, needsDry: false, power: null, night: null, meal: null, feels, swap: {} },
+  },
+  tempers: {
+    calm: { name: 'calm{o|a}', food: 1, energy: 1, fun: 0.85, patience: 1.3, likes: { sit: 1.8, look: 1.3, shade: 1.5 } },
+    playful: { name: 'brincalh{ão|ona}', food: 1, energy: 1.1, fun: 1.25, patience: 1.1, likes: { walk: 1.5, express: 1.3, perch: 1.5 } },
+    greedy: { name: 'gulos{o|a}', food: 1.25, energy: 1, fun: 1, patience: 1, likes: { count: 2, hoard: 2 } },
+    sleepy: { name: 'dorminhoc{o|a}', food: 0.9, energy: 1.25, fun: 0.8, patience: 1, likes: { sit: 2, express: 1.5, walk: 0.6 } },
+    zen: { name: 'zen', food: 1, energy: 0.95, fun: 0.9, patience: 1.5, likes: { sit: 2.2, look: 1.5, shade: 2 } },
+  },
+  first: { element: 'capybara', temper: 'calm' },
+  sizes: [0.93, 1, 1, 1.07],
+  moves: 'walk',
+  family: 'pair',
+  diet: 'graze',
+  food: 'thing/melon',
+  say: {
+    scorch: '{Ele|Ela} perdeu a paciência e jogou terra na barra. Os botões vão se recuperar aos poucos.',
+    egg: 'Há um ninho na cena. O filhote vai nascer daqui a algumas horas.',
+    ready: 'O filhote está para nascer. Use o botão Conhecer o filhote.',
+    left: 'Os dois partiram juntos rumo ao horizonte. Dê um nome ao filhote em Ajustes.',
+    warmEgg: 'Aconchegar o ninho',
+    openEgg: 'Conhecer o filhote',
+    warmed: 'O ninho ficou mais aconchegante.',
+    waiting: 'O ninho ainda está aconchegante.',
+    hatching: 'O filhote está nascendo!',
+  },
+  places: [
+    'nadando no Pantanal', 'tomando sol às margens do rio São Francisco', 'cochilando num lago de Curitiba', 'pastando nos Campos Gerais',
+    'boiando no rio Negro', 'na beira de uma lagoa em Brasília', 'comendo capim na Ilha do Marajó', 'com amigos no Parque Barigui',
+    'se refrescando em Bonito', 'à sombra de um ipê no Cerrado', 'na lama do Banhado do Taim', 'admirando o pôr do sol no Guaíba',
+  ],
+};

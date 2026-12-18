@@ -5,6 +5,8 @@ import { REQS } from '../src/core/requests';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
 import { carnival, easter, season } from '../src/data/calendar';
+import { fit } from '../src/data/strings';
+import { capybara } from '../src/species/capybara';
 import { dragon } from '../src/species/dragon';
 
 import { BACK, body, headBack } from '../src/species/dragon/parts';
@@ -293,6 +295,42 @@ describe('tempo e vida', () => {
     expect([p.now, p.life.stage]).toEqual([now, 'teen']);
     p.sync(T0 + 30_000, 10);
     expect(p.now).toBe(now + 30_000);
+  });
+});
+
+describe('capivara', () => {
+  const capi = (seed = 7) => { const p = new Pet(210, rng(seed), T0, capybara); p.needs = { food: 60, water: 60, energy: 60, fun: 60 }; p.pauseEvery = 0; return p; };
+  it('um dia inteiro no chão, sem sopro nem poder, pastando e sem saltos', () => {
+    const p = capi(), seen = new Set<string>();
+    p.sky = 'snow';
+    for (let s = 0; s < 9 * 3600; s++) {
+      p.hour = 9 + s / 3600;
+      if (s === 3000) p.ask('feed');
+      if (s === 6000) p.ask('water');
+      if (s === 9000) { p.patience.fury = true; p.leave(); }
+      run(p, 1);
+      seen.add(p.act);
+      if (p.act !== 'held' && p.act !== 'land') expect(p.y).toBe(0);
+      expect(p.jet).toBeNull();
+    }
+    for (const a of ['graze', 'meat', 'drink', 'scorch', 'feel']) expect(seen).toContain(a);
+    for (const a of ['ritual', 'campfire', 'cozy', 'hunt', 'glide', 'breathe', 'smoke', 'sneeze']) expect(seen).not.toContain(a);
+    expect(p.weather).toBeNull();
+  });
+  it('toda ação começa e termina sem salto, a partir de qualquer lugar', () => {
+    for (const act of ['walk', 'sleep', 'drink', 'graze', 'coins', 'ball', 'scorch', 'greet', 'feel', 'perch', 'court'] as Act[]) {
+      const p = capi(3);
+      p.sky = 'rain';
+      p.decor = { side: 'rock' };
+      p.begin(act);
+      run(p, 30);
+    }
+  });
+  it('tem sexo, e os textos dela saem no feminino', () => {
+    const sexes = new Set([1, 2, 3, 4, 5, 6].map((s) => capi(s * 271_828_183).life.sex));
+    expect(sexes).toEqual(new Set(['m', 'f']));
+    expect(fit(capybara.stages.adult, 'f')).toBe('adulta');
+    expect(fit(capybara.tempers.playful.name, 'f')).toBe('brincalhona');
   });
 });
 

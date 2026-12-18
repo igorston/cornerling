@@ -1,0 +1,218 @@
+import { Container, Sprite } from 'pixi.js';
+import { artDef } from '../../art/manifest';
+import { tex } from '../../art/textures';
+import type { Mood } from '../../core/mood';
+import type { Pose } from '../../core/pet';
+import type { Slot } from '../../core/shop';
+import type { View } from '../rigs';
+import type { Stage } from '../species';
+import { GROW, mouthOf, type Face } from './parts';
+
+/** De trás para a frente: as duas patas do outro lado, o corpo, as patas deste lado e a cabeça. */
+const PARTS = ['legBB', 'legFB', 'body', 'legB', 'legF', 'head'] as const;
+type Part = (typeof PARTS)[number];
+type Spot = [x: number, y: number, rot: number];
+type Tweak = Partial<Record<Part, [dx: number, dy: number, rot?: number]>>;
+
+/** Posição de descanso, nas medidas da filhote. A origem fica no chão, entre as patas; y negativo é para cima. */
+const BASE: Record<Part, [number, number]> = { legBB: [-7, -7], legFB: [9, -7], body: [0, -3], legB: [-9, -7], legF: [7, -7], head: [10, -13] };
+/** Onde os enfeites ficam na cabeça, a partir da nuca, nas medidas da filhote. */
+const WEAR: Record<Slot, [number, number]> = { hat: [3, -8], eyes: [5, -5], neck: [-2, 3] };
+const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'closed' };
+const BLEND = 0.25;
+const sin = Math.sin, abs = Math.abs;
+
+/** Capivara montada em peças e animada por código. Cada troca de pose mistura a anterior com a nova. */
+export class Rig {
+  readonly root = new Container();
+  private spots = {} as Record<Part, Container>;
+  private art = {} as Record<Part, Sprite>;
+  private extras = {} as Record<Slot, Sprite>;
+  private now = {} as Record<Part, Spot>;
+  private from = {} as Record<Part, Spot>;
+  private shown = new Map<Sprite, string>();
+  private t = 0;
+  private poseT = 0;
+  private pose: Pose = 'idle';
+  private turn = 1;
+  private tilt = 0;
+  private dip = 0;
+  private stage: Stage = 'baby';
+  private bite: { x: number; y: number } | null = null;
+
+  constructor(public calm: boolean) {
+    for (const name of PARTS) {
+      const spot = new Container(), s = new Sprite();
+      if (name.endsWith('BB') || name === 'legFB') s.tint = 0x9a9ab0;
+      spot.addChild(s);
+      this.spots[name] = spot;
+      this.art[name] = s;
+      this.now[name] = [...BASE[name], 0];
+      this.from[name] = [...BASE[name], 0];
+      this.root.addChild(spot);
+    }
+    for (const slot of ['neck', 'eyes', 'hat'] as Slot[]) {
+      this.extras[slot] = new Sprite();
+      this.spots.head.addChild(this.extras[slot]);
+    }
+  }
+
+  update(v: View, dt: number): void {
+    this.t += dt;
+    this.poseT += dt;
+    if (v.pose !== this.pose) {
+      this.pose = v.pose;
+      this.poseT = 0;
+      for (const p of PARTS) this.from[p] = [...this.now[p]];
+    }
+    const { w, face, drop, tilt } = this.shape(v), { stage, size } = v.life, k = GROW[stage];
+    this.stage = stage;
+    const m = Math.min(1, this.poseT / BLEND), mix = m * m * (3 - 2 * m);
+    for (const p of PARTS) {
+      const [bx, by] = BASE[p], [dx, dy, r = 0] = w[p] ?? [0, 0], a = this.from[p];
+      const to: Spot = [(bx + dx) * k, (by + dy + drop) * k, r];
+      const cur = this.now[p] = [a[0] + (to[0] - a[0]) * mix, a[1] + (to[1] - a[1]) * mix, a[2] + (to[2] - a[2]) * mix];
+      this.spots[p].position.set(Math.round(cur[0]), Math.round(cur[1]));
+      this.spots[p].rotation = cur[2];
+    }
+    const f = `capybara/${stage}`;
+    this.put(this.art.head, `${f}/${face ? `head-${face}` : 'head'}`);
+    this.art.head.tint = v.flush ? 0xff9a9a : 0xffffff;
+    this.put(this.art.body, `${f}/body`);
+    for (const p of ['legBB', 'legFB', 'legB', 'legF'] as const) this.put(this.art[p], `${f}/leg`);
+    // Esperando filhote, a barriga cresce.
+    this.spots.body.scale.set(v.expecting ? 1.05 : 1, v.expecting ? 1.14 : 1);
+    for (const slot of ['hat', 'eyes', 'neck'] as Slot[]) {
+      const s = this.extras[slot], id = v.worn[slot];
+      s.visible = !!id;
+      if (!id) continue;
+      this.put(s, `item/${id}`);
+      s.scale.set(slot === 'hat' ? Math.min(k, 1.2) : k);
+      s.position.set(Math.round(WEAR[slot][0] * k), Math.round(WEAR[slot][1] * k));
+    }
+    // A cabeça desce até a boca encostar no que ela come ou bebe, em qualquer idade.
+    this.dip += ((v.bite ? 1 : 0) - this.dip) * Math.min(1, dt * 10);
+    this.bite = v.bite ?? this.bite;
+    // Vira de lado em vez de espelhar de uma vez.
+    this.turn += (v.facing - this.turn) * Math.min(1, dt * 14);
+    const side = abs(this.turn) < 0.45 ? 0.45 * Math.sign(this.turn || 1) : this.turn;
+    this.root.scale.set((abs(side) > 0.95 ? Math.sign(side) : side) * size, size);
+    // Rolando na lama, tomba de lado em torno do meio do corpo.
+    this.tilt += (tilt - this.tilt) * Math.min(1, dt * 9);
+    if (abs(this.tilt) < 0.01) { this.root.rotation = 0; this.root.pivot.set(0, 0); return this.reachDown(); }
+    const sgn = Math.sign(this.root.scale.x) || 1, a = this.tilt * sgn, high = 10 * k;
+    this.root.rotation = a;
+    this.root.pivot.set(Math.sin(a) * high * sgn, -high + Math.cos(a) * high);
+  }
+  /** Encosta a boca no que bebe ou come do chão: mede onde ela está e move a cabeça pela diferença. */
+  private reachDown(): void {
+    if (this.dip < 0.02 || !this.bite) return;
+    const m = this.mouth(), s = this.root.scale, cap = (v: number) => Math.max(-6, Math.min(6, v)) * this.dip;
+    this.spots.head.x += Math.round(cap((this.bite.x - m.x) / s.x));
+    this.spots.head.y += Math.round(cap((this.bite.y - m.y) / s.y));
+  }
+  mouth(): { x: number; y: number } {
+    const [x, y] = mouthOf(this.stage), a = artDef(`capybara/${this.stage}/head`);
+    const at = this.spots.head.toGlobal({ x: x - a.w * a.ox, y: y - a.h * a.oy });
+    return this.root.parent!.toLocal(at);
+  }
+  private put(s: Sprite, id: string): void {
+    if (this.shown.get(s) === id) return;
+    this.shown.set(s, id);
+    const a = artDef(id);
+    s.texture = tex(id, '');
+    s.anchor.set(a.ox, a.oy);
+  }
+
+  /** Posição das peças, rosto, altura e tombo para a pose de agora. */
+  private shape(v: View): { w: Tweak; face: Face; drop: number; tilt: number } {
+    const t = this.t, k = this.calm ? 0.35 : 1, mood = v.mood, pt = this.poseT;
+    let face: Face = MOOD_FACE[mood] ?? '', drop = 0, tilt = 0;
+    if ((mood === 'happy' || mood === 'playful') && t % 9 < 2.5) face = 'happy';
+    const blink = !face && t % 4.7 < 0.14;
+    if (blink) face = 'closed';
+    const breath = sin(t * 2) * 0.5 * k;
+    let w: Tweak = { head: [0, breath * 0.6, 0], body: [0, breath * 0.2] };
+    // Sentada: garupa no chão, patas da frente esticadas e cabeça erguida.
+    const sitting = (): Tweak => ({ body: [-1, 1, -0.3], legB: [1, -1, -1.35], legBB: [3, -1, -1.35], legF: [-1, -2, 0], legFB: [-1, -2, 0], head: [-2, -3 + breath * 0.4, -0.12] });
+    // Deitada: barriga no chão, patas recolhidas e cabeça baixa.
+    const lying = (): Tweak => ({ body: [0, 4.5, 0], legB: [2, 3.5, -1.45], legBB: [3, 3.5, -1.45], legF: [-2, 3.5, 1.45], legFB: [-1, 3.5, 1.45], head: [1, 6.5 + breath * 0.3, 0.08] });
+    const legs = (s: number, a: number): Tweak => ({ legF: [0, 0, s * a], legBB: [0, 0, s * a], legB: [0, 0, -s * a], legFB: [0, 0, -s * a] });
+
+    switch (v.pose) {
+      case 'walk': case 'run': case 'glide': {
+        const run = v.pose === 'run', fr = run ? 13 : mood === 'sulky' || mood === 'bored' || mood === 'sleepy' ? 5 : 7;
+        const s = sin(t * fr), up = -abs(s) * (run ? 1.4 : 0.8), low = mood === 'sleepy' || mood === 'needy' ? 1.5 : 0;
+        w = { ...legs(s, run ? 0.7 : 0.4), body: [0, up], head: [run ? 1 : 0, up + low, run ? 0.06 : low * 0.04] };
+        break;
+      }
+      case 'sit': case 'beg': case 'yawn': case 'read': case 'gather': case 'summon': case 'inhale':
+        w = sitting();
+        if (v.pose === 'beg') { w.head = [-2, -4 + breath * 0.4, -0.22]; face = mood === 'needy' ? 'sad' : face; }
+        if (v.pose === 'yawn') { const y = t % 4; face = y < 1.6 ? 'open' : 'sleepy'; w.head = y < 1.6 ? [-3, -4, -0.3] : [-2, -2, 0.05]; }
+        if (v.pose === 'read') { const line = (t % 3.2) / 3.2; w.head = [-2 + line, -2, 0.08 + line * 0.05]; face = t % 47 > 41 ? 'sleepy' : blink ? 'closed' : ''; }
+        if (v.pose === 'gather' || v.pose === 'inhale') face = 'closed';
+        if (v.pose === 'summon') { face = 'open'; w.head = [-3, -4, -0.4]; }
+        break;
+      case 'eat': {
+        // Senta e mastiga, sem se curvar sobre si.
+        const bite = pt > 0.45 && sin(t * 9) > 0;
+        face = bite ? 'open' : 'closed';
+        w = { ...sitting(), head: [-1, -2 + (bite ? 0.5 : 0), 0.02] };
+        break;
+      }
+      case 'lie': w = lying(); drop = 0; face = t % 6 < 3.5 ? 'closed' : face; break;
+      case 'sleep': case 'hide': w = lying(); face = 'closed'; w.head = [1, 7.5, 0.16]; break;
+      case 'bored': w = lying(); face = t % 6 < 1 ? '' : 'sleepy'; break;
+      case 'sulk': w = { ...lying(), head: [-1, 6, -0.3] }; face = 'closed'; break;
+      case 'look': case 'smoke': case 'sneeze': case 'breathe': case 'spit': w.head = [1, -2 + breath, -0.2]; break;
+      case 'gaze': w.head = [-1, -3 + breath, -0.5]; break;
+      // Baixa o pescoço até a água, sem soltar a cabeça do corpo.
+      case 'drink': { const s = Math.min(1, pt / 0.4); face = 'closed'; w = { body: [0, s, 0.1 * s], head: [-2 * s, 2 * s + sin(t * 6) * 0.3 * k, 0.4 * s], legF: [-1 * s, 0, 0.12 * s], legFB: [-1 * s, 0, 0.12 * s] }; break; }
+      case 'hop':
+        face = 'happy';
+        drop = -abs(sin(t * 6)) * 4 * k;
+        w = { ...legs(sin(t * 12), 0.3), head: [0, -1, -0.08] };
+        break;
+      case 'bow': face = 'happy'; drop = -abs(sin(t * 5)) * 1.2 * k; w = { body: [1, 1, 0.16], head: [2, 4, 0.12], legF: [2, -1, -0.7], legFB: [2, -1, -0.7] }; break;
+      case 'proud': face = t % 3 < 2 ? 'closed' : 'happy'; w = { body: [0, -1, -0.06], head: [-1, -3 + breath, -0.3] }; break;
+      case 'angry': {
+        const s = sin(t * 12) > 0 ? -1.5 : 0;
+        face = 'angry';
+        w = { body: [1, 0, 0.05], head: [2, 1 + sin(t * 24) * 0.4 * k, 0.1], legF: [0, s, 0], legFB: [0, -1.5 - s, 0] };
+        break;
+      }
+      case 'belly': w = { ...w, head: [1, 3, 0.45] }; break;
+      case 'pant': face = 'open'; w.head = [1, 1 + abs(sin(t * 7)) * 1.2 * k, 0.05]; w.body = [0, abs(sin(t * 7)) * 0.5 * k]; break;
+      case 'stretch': {
+        const s = Math.min(1, pt / 0.6);
+        face = pt < 1.3 ? 'open' : 'closed';
+        w = { body: [0, 1, 0.2 * s], legF: [5 * s, -1, -0.9 * s], legFB: [5 * s, -1, -0.9 * s], head: [3 * s, 4 * s, 0.12] };
+        break;
+      }
+      case 'refuse': face = t % 1.9 < 1.2 ? 'closed' : ''; w.head = [sin(t * 9) * 1.5, -1, -0.18]; break;
+      case 'lick': case 'taste': case 'fan': face = t % 0.7 < 0.4 ? 'open' : 'happy'; w.head = [0, -1 + breath, -0.25]; break;
+      case 'dig': { const s = sin(t * 16); face = 'closed'; w = { body: [1, 1, 0.2], head: [3, 4 + s * 0.4, 0.2], legF: [2 + s * 2, -1 + s, -0.6 + s * 0.6], legFB: [2 - s * 2, -1 - s, -0.6 - s * 0.6] }; break; }
+      case 'tidy': { const s = sin(t * 6); face = 'closed'; w = { body: [0, 0, 0.05], head: [-2, 3 + s * 0.6 * k, 0.55] }; break; }
+      case 'scratch': face = 'closed'; w = { ...sitting(), legB: [6, -7 + sin(t * 18) * 1.2 * k, -2.5], head: [-1, -4, 0.2] }; break;
+      case 'held': {
+        const s = sin(t * 5);
+        face = mood === 'nervous' || mood === 'furious' ? 'angry' : t % 3 < 2 ? '' : 'happy';
+        w = { body: [0, 1], head: [0, 1 + s * 0.4 * k, -0.06], legF: [0, 1, 0.3 + s * 0.25 * k], legFB: [0, 1, 0.2 - s * 0.25 * k], legB: [0, 1, -0.3 - s * 0.25 * k], legBB: [0, 1, -0.2 + s * 0.25 * k] };
+        break;
+      }
+      case 'wallow': {
+        // Deitada na lama, rebolando o corpo e batendo as patas.
+        const s = sin(t * 7) * k;
+        face = t % 2 < 1.3 ? 'happy' : 'closed';
+        w = { ...lying(), body: [s * 0.6, 4.5, s * 0.08], head: [1, 6, 0.08 + s * 0.06], legF: [-2, 3.5, 1.2 + s * 0.4], legB: [2, 3.5, -1.2 - s * 0.4] };
+        break;
+      }
+      case 'shake': { const s = sin(t * 34); face = 'closed'; w = { body: [s * 0.8, 0, s * 0.05], head: [s * -1.4, 0, s * 0.12] }; break; }
+      case 'shiver': { const s = sin(t * 38) * 0.7 * k; face = 'closed'; w = { body: [s, 0], head: [-s, 1, 0.06], legF: [s, 0], legB: [-s, 0] }; break; }
+    }
+    if (v.react?.kind === 'wag') { if (!face) face = 'happy'; }
+    else if (v.react) face = v.react.kind === 'angry' ? 'angry' : 'sleepy';
+    return { w, face, drop, tilt };
+  }
+}

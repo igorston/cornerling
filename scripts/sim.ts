@@ -3,6 +3,7 @@ import { Pet } from '../src/core/pet';
 import type { Mood } from '../src/core/mood';
 import type { Req } from '../src/core/requests';
 import { imagined, type Sky } from '../src/core/sky';
+import type { Species } from '../src/species/species';
 
 export const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 export interface Week {
@@ -13,11 +14,11 @@ export interface Week {
 export const SCENES = ['breathe', 'ritual', 'campfire', 'butterfly', 'rainbow'];
 
 /** Dias úteis de 9 h (9 às 18), a partir de uma segunda-feira, com `care` cuidados espalhados por dia. */
-export function week(o: { seed?: number; care?: number; element?: string; temper?: string; days?: number; month?: number; sky?: Sky; setup?: (p: Pet) => void } = {}): Week {
+export function week(o: { seed?: number; care?: number; element?: string; temper?: string; days?: number; month?: number; sky?: Sky; sp?: Species; setup?: (p: Pet) => void } = {}): Week {
   const { seed = 1, care = 2, days = 5 } = o, H = 9, step = 0.2, first = new Date(2026, o.month ?? 11, 7);
   first.setDate(first.getDate() + ((8 - first.getDay()) % 7));
   const at = (d: number, h: number) => { const x = new Date(first); x.setDate(x.getDate() + d); x.setHours(Math.floor(h), (h % 1) * 60, 0, 0); return x; };
-  const p = new Pet(210, rng(seed), at(0, 9).getTime());
+  const p = new Pet(210, rng(seed), at(0, 9).getTime(), o.sp);
   if (o.element) p.life.element = o.element;
   if (o.temper) p.life.temper = o.temper;
   o.setup?.(p);

@@ -581,9 +581,9 @@ describe('outras espécies', () => {
     const v2 = pack({ v: 2, n: 7, pet: { coins: 31 }, prefs: { big: true } } as never);
     expect(unpack(v2)).toEqual({ v: 3, n: 7, active: 'dragon', pets: { dragon: { coins: 31 } }, prefs: { big: true } });
   });
-  it('nada fora de src/species depende do dragão', () => {
+  it('nada fora de src/species depende do dragão nem da capivara', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
-    const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/dragon|from '[^']*dragon/.test(readFileSync(f, 'utf8')));
+    const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/(dragon|capybara)|from '[^']*(dragon|capybara)/.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
   });
 });
