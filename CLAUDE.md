@@ -33,6 +33,7 @@
 
 | Arquivo | Conteúdo |
 |---|---|
+| `src/main.ts` | Ponto de partida: liga o pet à cena, à interface, ao salvamento, ao tempo da cidade e ao teclado |
 | `src/core/pet.ts` | Estado, pedidos, passagem do tempo, `decide()`, troca de ações e salvamento |
 | `src/core/acts/` | Uma função por ação, por tema: `idle`, `care`, `scenes`, `weather`, `family`, `together` |
 | `src/demo.ts` | `?demo`: escolhe elemento, idade e cena sem ler nem gravar o pet |
@@ -42,11 +43,14 @@
 | `src/core/shop.ts` | Enfeites, casa, petiscos e tamanho do tesouro |
 | `src/core/sky.ts` | Tempo imaginário, sorteado pela data |
 | `src/core/save.ts` | Versão 3: um estado por espécie, duas cópias com verificação, trava entre abas |
+| `src/data/calendar.ts` | Datas especiais da lojinha (Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal, Ano-Novo) |
+| `src/data/cities.ts` | Cidades do tempo lá fora, com coordenada de uma casa decimal (cerca de 10 km) |
 | `src/net/weather.ts` | **Único arquivo que acessa a rede**, e só com uma cidade escolhida |
 | `src/species/species.ts` | O contrato de uma espécie |
-| `src/species/dragon/` | `index.ts` (dados), `parts.ts` e `art.ts` (desenho), `Rig.ts` (poses) |
+| `src/species/dragon/` | `index.ts` (dados), `feels.ts` (reação de cada elemento aos nove climas), `parts.ts` e `art.ts` (desenho), `Rig.ts` (poses) |
 | `src/species/{index,arts,rigs}.ts` | Registros: dados, arte (sem Pixi) e montagem (com Pixi) |
 | `src/art/draw.ts`, `px.ts`, `manifest.ts` | Desenho por código do que é comum, paleta, lista de artes |
+| `src/art/textures.ts` | Monta as texturas: usa o PNG de `assets/` quando existe, ou o desenho por código, e troca as cores de cada elemento |
 | `src/art/Scene.ts` | Monta tudo: casa, pets, livro, partículas, escala |
 | `src/art/Sky.ts` | Céu, nuvens, montanhas, chuva, neve, raios. Sol, lua, aurora e ar quente. Um `Look` por tempo, de fora ou trazido pelo poder |
 | `src/art/Jet.ts` | O sopro de todos os elementos, a partir da boca, no tamanho de quem sopra |
