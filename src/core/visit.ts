@@ -16,11 +16,11 @@ export interface Visitor {
 export const visitRate = (relatives: number): number => (relatives ? Math.min(BAL.visits.max, BAL.visits.base * BAL.visits.grow ** (relatives - 1)) : 0);
 
 function arrive(p: Pet, who: { name: string; element: string; size: number; sex?: Sex }, n: number): Visitor {
-  const from = p.x > p.width / 2 ? -1 : 1, gap = p.reach + 30 + n * 40;
-  // Pousa do lado em que há mais espaço.
-  let at = Math.min(p.width - 24, Math.max(24, p.x + from * gap));
+  // Quem anda chega pela esquerda, sem atravessar a lagoa. Para do lado em que há mais espaço.
+  const side = p.x > p.width / 2 ? -1 : 1, from = p.flies ? side : -1, gap = p.reach + 30 + n * 40;
+  let at = Math.min(p.shore - 22, Math.max(24, p.x + side * gap));
   // Nunca em cima da fogueira.
-  if (p.fire > 0 && Math.abs(at - p.fireX) < 34) at = Math.min(p.width - 20, p.fireX + 40);
+  if (p.fire > 0 && Math.abs(at - p.fireX) < 34) at = Math.min(p.shore - 22, p.fireX + 40);
   p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.width + 30 : -30, y: p.flies ? 34 : 0, facing: -from as 1 | -1, pose: p.flies ? 'glide' : 'walk', from, at, left: BAL.visits.last, t: 0 });
   return p.visitors[p.visitors.length - 1];
 }
@@ -85,7 +85,7 @@ export function updateVisits(p: Pet, dt: number): void {
   p.visitors = p.visitors.filter((v) => v.left > 0 || (v.x > -38 && v.x < p.width + 38));
   // Na saída, às vezes fica um presente, que ele corre para pegar. A pretendente não traz.
   if (before && !p.visitors.length && free && !p.egg?.mate && p.rnd() < BAL.visits.coinChance) {
-    p.drops.push({ x: Math.min(p.width - 30, Math.max(30, p.x + 20)), y: 40, vx: 0, vy: 0 });
+    p.drops.push({ x: Math.min(p.bank, Math.max(30, p.x + 20)), y: 40, vx: 0, vy: 0 });
     p.events.push('gift');
   }
 }

@@ -68,6 +68,10 @@ export interface Actions {
   treat(id: string): ReturnType<Pet['giveTreat']>;
   /** Põe outra espécie na janelinha. */
   swap(species: string): void;
+  /** Começa do zero com este animal, sem guardar o de agora. */
+  choose(species: string): void;
+  /** Apaga todos os pets e ajustes e recomeça. */
+  reset(): void;
   tipSeen(): void;
   /** Guarda e redesenha depois de uma mudança feita pelas telas. */
   changed(): void;

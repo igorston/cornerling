@@ -48,6 +48,11 @@ export class Save {
     this.set(LOCK, JSON.stringify({ id: this.id, at: now }));
     return true;
   }
+  /** Apaga tudo: pets, ajustes e a versão antiga. A trava fica com quem apagou. */
+  clear(): void {
+    for (const k of [...SLOTS, KEY]) try { this.store?.removeItem(k); } catch { /* nada a apagar */ }
+    this.n = 0;
+  }
   release(): void {
     try { if (JSON.parse(this.get(LOCK) ?? 'null')?.id === this.id) this.store?.removeItem(LOCK); } catch { /* nada a soltar */ }
   }

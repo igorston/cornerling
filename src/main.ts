@@ -11,7 +11,7 @@ import { cityById } from './data/cities';
 import { fit, TXT } from './data/strings';
 import { demo } from './demo';
 import { CityWeather } from './net/weather';
-import { speciesById } from './species';
+import { SPECIES, speciesById } from './species';
 import App from './ui/App.svelte';
 import { LIVES, PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
 import './style.css';
@@ -108,6 +108,8 @@ async function start(): Promise<void> {
     focus(min) { if (min === null) pet.stopFocus(); else pet.startFocus(min); sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
+    choose(species) { pets = {}; if (!trial) save.write(species, {}, options()); running = false; save.release(); location.reload(); },
+    reset() { running = false; save.clear(); save.release(); location.reload(); },
     tipSeen() { if (ui.tip) prefs.seen.push(ui.tip); sync(); persist(); },
     changed() { ui.rev++; tell(); sync(); persist(); },
     backup() {
@@ -133,6 +135,25 @@ async function start(): Promise<void> {
       };
     },
   };
+
+  // ---------- primeira vez ----------
+  // Sem nada salvo, ele já aparece, e abaixo dá para escolher com qual animal começar. O elemento e o temperamento vêm com ele.
+  if (!saved && !trial && SPECIES.length > 1) {
+    const box = document.createElement('section'), row = document.createElement('div'), note = document.createElement('p');
+    box.className = 'start';
+    box.setAttribute('aria-label', TXT.start.label);
+    note.textContent = TXT.start.ask;
+    for (const s of SPECIES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = s.name;
+      b.setAttribute('aria-pressed', String(s.id === pet.sp.id));
+      b.onclick = () => { if (s.id === pet.sp.id) box.remove(); else act.choose(s.id); };
+      row.append(b);
+    }
+    box.append(note, row);
+    hint.after(box);
+  }
 
   // ---------- laço ----------
   let sinceSync = 0, sinceSave = 0, size = '';

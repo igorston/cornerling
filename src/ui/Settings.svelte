@@ -10,6 +10,7 @@
   const toggles = ['pinned', 'big', 'calm', 'keys'] as const;
   let pending = $state<{ name: string; apply: () => void } | null>(null);
   let message = $state('');
+  let wipe = $state(false);
 
   function rename(e: Event) { act.pet.life.name = (e.currentTarget as HTMLInputElement).value.trim().slice(0, 16); act.changed(); }
   async function pick(e: Event) {
@@ -67,6 +68,10 @@
   <p role="alert">{TXT.loadAsk(pending.name)} <button type="button" onclick={replace}>{TXT.loadYes}</button> <button type="button" onclick={() => (pending = null)}>{TXT.loadNo}</button></p>
 {/if}
 <p role="status">{message}</p>
+<div class="row"><button type="button" class="danger" onclick={() => (wipe = true)} aria-expanded={wipe}>{TXT.reset.button}</button></div>
+{#if wipe}
+  <p role="alert">{TXT.reset.ask} <button type="button" class="danger" onclick={() => act.reset()}>{TXT.reset.yes}</button> <button type="button" onclick={() => (wipe = false)}>{TXT.reset.no}</button></p>
+{/if}
 
 <style>
   .who { margin: 0 0 6px; color: #94b0c2; }
@@ -78,5 +83,6 @@
   .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
   .file:focus-within { outline: 2px solid #ffcd75; outline-offset: 1px; }
   p { margin: 6px 0; }
+  :is(.row, p) button.danger { background-color: #b13e53; }
   @media (forced-colors: active) { .file, input[type='text'], select { outline: 1px solid ButtonText; } }
 </style>

@@ -80,6 +80,8 @@ export const TXT = {
   loadNo: 'Cancelar',
   loadBad: 'Este arquivo não é uma cópia válida.',
   loadDone: 'Cópia restaurada.',
+  start: { label: 'Primeiro pet', ask: 'Com quem você quer começar? O jeito e as cores ele já traz de nascença.' },
+  reset: { button: 'Recomeçar do zero', ask: 'Apagar todos os pets, moedas, enfeites, álbum e ajustes, e recomeçar? Não dá para desfazer. Se quiser guardar, baixe uma cópia antes.', yes: 'Apagar e recomeçar', no: 'Cancelar' },
 
   focus: {
     button: 'Foco', stop: 'Encerrar o foco', about: '{Ele|Ela} lê um livro ao seu lado, quietinh{o|a}, sem visitas nem cenas especiais. A vela mostra quanto falta. O botão do livro repete a sua última escolha.',

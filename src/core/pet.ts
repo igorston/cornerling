@@ -49,6 +49,8 @@ const CASUAL = new Set<Act>([
 ]);
 /** Ações que podem começar com ele no ar. Qualquer outra pousa antes. */
 const AIR = new Set<Act>(['glide', 'land', 'held']);
+/** Ações que podem começar com ele dentro da lagoa. Qualquer outra sai antes. */
+const WET = new Set<Act>(['bathe', 'walk', 'held', 'land', 'glide', 'farewell']);
 export const BED_X = 28;
 
 /**
@@ -151,6 +153,8 @@ export class Pet {
   wait = 4;
   target = 0;
   byUser = false;
+  /** O próximo passeio é só para sair da água. */
+  private out = false;
   noGain = false;
   count = 0;
   v = 0;
@@ -201,6 +205,10 @@ export class Pet {
   get shore(): number { return this.width - this.pondW; }
   /** Onde a boca encosta para beber: logo depois da margem. */
   get sip(): number { return this.shore + 4; }
+  /** Até onde as coisas rolam e caem: um pouco antes da água. */
+  get bank(): number { return this.shore - 6; }
+  /** Até onde ele anda fora do banho: as patas da frente param na margem. */
+  get dry(): number { return this.shore - Math.round(this.reach * 0.6); }
   /** Dentro da água, no banho. A cena afunda o corpo conforme ele entra. */
   get wading(): boolean { return this.act === 'bathe' && this.x > this.shore; }
   /** Onde nasce cada tufo: no meio, longe da cama e da água. */
@@ -292,7 +300,7 @@ export class Pet {
   call(x: number): boolean {
     if (!this.casual || this.asleep || this.focus) return false;
     this.sinceCare = 0;
-    this.target = clamp(x, 18, this.width - 18);
+    this.target = clamp(x, 18, this.dry);
     // Se já estiver vindo, só muda o destino.
     if (this.act === 'come') { this.step = 0; return true; }
     this.must.unshift('come');
@@ -587,14 +595,14 @@ export class Pet {
     this.mouse = null;
     this.tuft = -1;
     this.bug = null;
-    if (this.ball) this.ball = { x: 20 + this.rnd() * (this.width - 40), y: 0, vx: 0, vy: 0 };
+    if (this.ball) this.ball = { x: 20 + this.rnd() * (this.bank - 20), y: 0, vx: 0, vy: 0 };
     this.queue = null;
     this.must = [];
     this.y = 0;
     this.sinceCare = 0;
     this.sincePause = 0;
     this.sceneWait = Math.min(this.sceneWait, BAL.firstScene);
-    this.x = 30 + this.rnd() * (this.width - 60);
+    this.x = 30 + this.rnd() * (this.dry - 30);
     if (this.hour >= 22 || this.hour < 6) {
       this.x = this.bedX;
       this.needs.energy = Math.min(this.needs.energy, 70);
@@ -689,13 +697,15 @@ export class Pet {
     this.noGain = !gain;
     if (r === 'feed') {
       const side = this.x > this.width / 2 ? -1 : 1;
-      this.meat = { x: clamp(this.x + side * (this.reach + 20), 12, this.width - 12), y: 70, vx: 0, vy: 0, prep: '' };
+      this.meat = { x: clamp(this.x + side * (this.reach + 20), 12, this.bank), y: 70, vx: 0, vy: 0, prep: '' };
     }
     if (r === 'play') this.throwBall();
   }
   begin(act: Act): void {
     // Ninguém faz nada de chão no ar, venha o pedido de onde vier: primeiro pousa.
     if (this.y > 0.5 && !AIR.has(act)) { this.must.unshift(act); act = 'land'; }
+    // Fora do banho, ninguém fica na água: primeiro sai para a margem.
+    else if (this.y <= 0.5 && this.x > this.dry + 2 && !WET.has(act)) { this.must.unshift(act); act = 'walk'; this.out = true; }
     this.act = act;
     this.t = 0;
     this.step = 0;
@@ -705,16 +715,17 @@ export class Pet {
     this.serving = null;
     const [a, b] = BAL.rest;
     if (act === 'rest') this.wait = a + this.rnd() * (b - a);
-    if (act === 'walk' || act === 'glide') this.target = this.somewhere();
+    if (act === 'walk' || act === 'glide') this.target = this.out ? this.dry - 4 : this.somewhere();
+    this.out = false;
     if (act === 'graze') this.tuft = this.ripeTuft;
     if (act === 'hunt') {
-      const left = this.x > this.width / 2;
-      this.mouse = { x: left ? -8 : this.width + 8, y: 0, vx: (left ? 1 : -1) * BAL.speed.mouse, vy: 0, fled: false };
+      // Vem sempre pela esquerda: do outro lado, só há a lagoa.
+      this.mouse = { x: -8, y: 0, vx: BAL.speed.mouse, vy: 0, fled: false };
     }
     if (act === 'snack') {
       // Lanche guardado: sai de trás do livro, já pronto.
       this.act = 'meat';
-      this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.width - 10), y: 10, vx: 0, vy: 0, prep: this.variant.meal ? 'roast' : '' };
+      this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.bank), y: 10, vx: 0, vy: 0, prep: this.variant.meal ? 'roast' : '' };
     }
     if (act === 'ball' && !this.ball) this.throwBall();
     if (act === 'feel') { this.feeling = this.climate; this.target = this.somewhere(); }
@@ -722,16 +733,16 @@ export class Pet {
     if (act === 'coins' && !this.drops.length) {
       this.coinWait = BAL.coinCooldown;
       const n = 3 + Math.floor(this.rnd() * 3);
-      for (let i = 0; i < n; i++) this.drops.push({ x: 20 + ((i + this.rnd() * 0.8) / n) * (this.width - 44), y: 50 + i * 16, vx: 0, vy: 0 });
+      for (let i = 0; i < n; i++) this.drops.push({ x: 20 + ((i + this.rnd() * 0.8) / n) * (this.bank - 24), y: 50 + i * 16, vx: 0, vy: 0 });
     }
   }
   /** Um lugar a pelo menos 30 px, para não ficar dando passinhos. */
   somewhere(): number {
-    const to = 24 + this.rnd() * (this.width - 48);
+    const to = 24 + this.rnd() * (this.dry - 24);
     if (Math.abs(to - this.x) >= 30) return to;
     const dir = this.x < this.width / 2 ? 1 : -1;
     // Passeando, não entra na lagoa.
-    return clamp(this.x + dir * (30 + this.rnd() * 40), 20, this.shore - 8);
+    return clamp(this.x + dir * (30 + this.rnd() * 40), 20, this.dry);
   }
   hold(pose: Pose, s: number, then: Act = 'rest'): void { this.pose = pose; if (this.t > s) this.finish(then); }
   /** Vai andando até um lugar e, ao chegar, passa para a etapa 1. */
@@ -787,17 +798,18 @@ export class Pet {
   }
   throwBall(at?: number): void {
     const b = this.ball ?? { x: this.x + this.facing * 8, y: 60, vx: 0, vy: 0 };
-    const to = clamp(at ?? (b.x > this.width / 2 ? 30 : this.width - 40), 14, this.width - 14);
+    const to = clamp(at ?? (b.x > this.width / 2 ? 30 : this.bank - 20), 14, this.bank);
     this.ball = { ...b, vx: clamp((to - b.x) * 0.8, -110, 110), vy: 70 };
   }
   private moveThings(dt: number): void {
     const m = this.mouse, run = BAL.speed.mouse;
     if (m) {
       if (m.fled) {
-        m.vx = (m.x > this.width / 2 ? 1 : -1) * run * 2;
+        // Foge pela esquerda: do outro lado, só há a lagoa.
+        m.vx = -run * 2;
         if (m.x < -10 || m.x > this.width + 10) this.mouse = null;
       } else {
-        if ((m.x < 10 && m.vx < 0) || (m.x > this.width - 10 && m.vx > 0)) m.vx *= -1;
+        if ((m.x < 10 && m.vx < 0) || (m.x > this.bank && m.vx > 0)) m.vx *= -1;
         // Depois do susto, volta à corrida normal.
         m.vx += (Math.sign(m.vx) * run - m.vx) * Math.min(1, dt * 1.5);
       }
@@ -815,11 +827,12 @@ export class Pet {
       b.vx *= b.vy ? 0.75 : Math.exp(-2.2 * dt);
       if (Math.abs(b.vx) < 1) b.vx = 0;
     }
-    if (b.x < 8 || b.x > this.width - 8) { b.x = clamp(b.x, 8, this.width - 8); b.vx *= -0.7; }
+    if (b.x < 8 || b.x > this.bank) { b.x = clamp(b.x, 8, this.bank); b.vx *= -0.7; }
   }
   /** Anda até lá, acelerando na saída e freando na chegada. */
   go(to: number, speed: number, dt: number, near = 1.5, brake = true): boolean {
-    to = clamp(to, 16, this.width - 16);
+    // Só o banho entra na lagoa.
+    to = clamp(to, 16, this.act === 'bathe' ? this.width - 16 : this.dry);
     const d = to - this.x, dir = d > 0 ? 1 : -1, a = BAL.speed.accel;
     if (Math.abs(d) <= near) return true;
     this.moved = true;

@@ -9,6 +9,7 @@ import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
 import { fit, TXT } from '../src/data/strings';
 import { CityWeather, fromCode, HOUR } from '../src/net/weather';
+import { SPECIES } from '../src/species';
 import { dragon } from '../src/species/dragon';
 import { CLIMATES, type Climate, type Species, type Variant, type Weather } from '../src/species/species';
 import { GOOD, rng, share, still, week } from '../scripts/sim';
@@ -275,6 +276,39 @@ describe('sopro e clima', () => {
     run(p, 300, 0.1);
     expect([p.pack, p.thawed]).toEqual([0, false]);
   });
+  it('fora do banho, ninguém pisa na lagoa: nem ele, nem as visitas, nem o que rola e cai', () => {
+    for (const sp of SPECIES) for (const stage of ['baby', 'adult'] as const) for (const w of [210, 400]) {
+      const p = new Pet(w, rng(3), T0, sp), bad: string[] = [];
+      p.pauseEvery = 50;
+      p.life.stage = stage;
+      p.life.bornAt = T0 - (stage === 'adult' ? 9 : 0) * DAY;
+      p.traveler = true;
+      p.album = [{ name: 'A', element: Object.keys(sp.variants)[0], temper: Object.keys(sp.tempers)[0], gen: 1, bornAt: 0, leftAt: 0 } as never];
+      for (let i = 0; i < 9 * 3600 * 5; i++) {
+        p.hour = 9 + i / 5 / 3600;
+        if (i % 20_000 === 0) p.sky = (['clear', 'rain', 'hot', 'snow'] as const)[Math.floor(i / 20_000) % 4];
+        if (i % 30_000 === 1000) p.ask((['feed', 'play', 'water', 'pet'] as const)[Math.floor(i / 30_000) % 4]);
+        p.update(0.2);
+        p.fx.length = 0;
+        if (p.y < 0.5 && !['bathe', 'held'].includes(p.act) && p.x > p.dry + 2) bad.push(`${p.act} em ${p.x.toFixed(0)}`);
+        for (const b of [p.ball, p.meat, ...p.drops]) if (b && b.x > p.bank + 0.5) bad.push('coisa na água');
+        if (p.mouse && p.mouse.x > p.bank + 1) bad.push('ratinho na água');
+        for (const v of p.visitors) if (v.y < 1 && v.x > p.shore && v.x < p.width) bad.push('visita na água');
+      }
+      expect([sp.id, stage, w, [...new Set(bad)].slice(0, 5)]).toEqual([sp.id, stage, w, []]);
+    }
+  }, 120_000);
+  it('se a lagoa congela no meio do banho, ele sai andando', () => {
+    for (const sp of SPECIES.filter((x) => x.swims)) {
+      const p = new Pet(210, rng(2), T0, sp);
+      p.begin('bathe');
+      until(p, () => p.act === 'bathe' && p.step === 2, 60);
+      p.iced = true;
+      until(p, () => p.act !== 'bathe', 30);
+      run(p, 0.2);
+      expect(p.x).toBeLessThanOrEqual(p.dry + 2);
+    }
+  });
   it('a chuva de fora também faz poças, fora da lagoa', () => {
     const p = make(90);
     p.sky = 'rain';
@@ -382,7 +416,8 @@ describe('colo e chamado', () => {
     const p = make();
     expect(p.call(180)).toBe(true);
     until(p, () => p.act === 'come' && p.step === 1, 20);
-    expect(Math.abs(p.x - 180)).toBeLessThan(3);
+    // Na lagoa, não entra: para na margem.
+    expect(Math.abs(p.x - Math.min(180, p.dry))).toBeLessThan(3);
   });
 });
 

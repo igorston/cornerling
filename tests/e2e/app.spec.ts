@@ -597,3 +597,31 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
   }
   expect(errors).toEqual([]);
 });
+
+test('primeira vez: escolhe o animal; em Ajustes, recomeça do zero', async ({ page }) => {
+  const { errors } = await boot(page);
+  const start = page.getByRole('region', { name: 'Primeiro pet' });
+  await expect(start.getByRole('button')).toHaveText([/^Drag/, 'Capivara']);
+  await page.screenshot({ path: shot('40-primeira-vez') });
+  await start.getByRole('button', { name: 'Capivara' }).click();
+  await ready(page);
+  expect(await pet(page, (p) => p.sp.id)).toBe('capybara');
+  await expect(start).toHaveCount(0);
+  await pet(page, (p) => { p.coins = 30; });
+  await page.locator('.stage').hover();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await page.getByRole('button', { name: 'Recomeçar do zero' }).click();
+  await page.locator('.stage').screenshot({ path: shot('41-recomecar') });
+  await page.getByRole('button', { name: 'Cancelar' }).last().click();
+  expect(await pet(page, (p) => p.coins)).toBe(30);
+  await page.getByRole('button', { name: 'Recomeçar do zero' }).click();
+  await page.getByRole('button', { name: 'Apagar e recomeçar' }).click();
+  await ready(page);
+  await expect(start.getByRole('button')).toHaveCount(2);
+  expect(await pet(page, (p) => [p.sp.id, p.coins, p.life.gen])).toEqual(['dragon', 0, 1]);
+  // Ficar com o que já está: a escolha some, e ele continua o mesmo.
+  await start.getByRole('button', { name: /^Drag/ }).click();
+  await expect(start).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

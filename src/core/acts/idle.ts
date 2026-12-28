@@ -79,7 +79,9 @@ export function mirror(p: Pet, dt: number): void {
 export function bathe(p: Pet, dt: number): void {
   // De molho no meio da lagoa, virada para a cena; a cabeça fica dentro da tela.
   const deep = p.pondX, out = p.shore - p.reach * 0.6;
-  if (p.iced) return p.finish();
+  // A lagoa congelou: sem entrar, ou saindo dela com calma.
+  if (p.iced && p.step === 0) return p.finish();
+  if (p.iced && p.step < 3) { p.step = 3; p.t = 0; }
   if (p.step === 0) return p.settle(out, 1, dt);
   if (p.step === 1) {
     p.pose = 'walk';

@@ -20,10 +20,11 @@
 - **No foco, só fome e sede o tiram do livro**, e ele volta para o mesmo. Sono e diversão esperam; no foco sem hora para acabar (`end: 0`), o sono também vale. É o único modo de silêncio: não crie outro.
 - **Nada fora de `src/species/` conhece o dragão nem a capivara.** Há um teste para isso.
 - **Mexeu em `balance.ts` ou criou uma espécie?** Rode `npm run balance`, que simula cada espécie. Com 2 cuidados por dia, cada uma deve passar 60% do tempo bem e menos de 10% carente.
+- **Começar e recomeçar:** sem nada salvo, a página mostra abaixo do pet a escolha do animal (`act.choose`); a variação e o temperamento vêm de nascença, nunca se escolhem. "Recomeçar do zero", em Ajustes, pede confirmação e apaga tudo (`Save.clear`), ajustes inclusive.
 - **Nada importante acontece escondido:** o casal só se forma, o ovo só abre (ou o filhote só nasce), e o adulto só parte, com um clique do usuário.
 - **Nada de chão acontece no ar:** `begin()` pousa antes, venha o pedido de onde vier.
 - **Comer e beber:** quem tem `holds` pega a comida e a leva à boca com as patas (`Scene.food`); quem não tem come do chão, onde ela caiu, baixando a cabeça. Para beber, a cabeça desce até a água da lagoa, logo depois da margem (`Pet.sip`, `View.bite`), e ele para a `reach` dela; a pose precisa alcançar a água em toda idade (há um teste e2e que mede). Nunca puxe a cabeça para trás, sobre o corpo. Quem pasta (`graze`) também baixa a cabeça, até o tufo de capim.
-- **Lagoa e capim são de todos:** a lagoa fica no canto direito, não esvazia e congela na neve; passeando, ninguém entra nela, só no banho. Os tufos de capim crescem sozinhos (`BAL.grassGrow`) e só quem pasta come; sem tufo maduro, a fome espera o seu cuidado.
+- **Lagoa e capim são de todos:** a lagoa fica no canto direito, não esvazia e congela na neve; fora do banho, ninguém entra nela: `go()` para em `Pet.dry` (patas na margem), e o que rola ou cai para em `Pet.bank`. Quem começa uma ação dentro d'água sai antes (`WET`, em `begin()`). Ratinho e visitas que andam chegam pela esquerda. Os tufos de capim crescem sozinhos (`BAL.grassGrow`) e só quem pasta come; sem tufo maduro, a fome espera o seu cuidado.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
 - **Moeda no chão vem antes de qualquer pedido.**
 - **`src/core/` não importa Pixi nem toca no navegador**; `src/data/` só importa tipos.
