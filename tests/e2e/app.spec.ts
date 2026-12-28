@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -518,6 +519,30 @@ test('capturas: tudo da casa junto, de dia e à noite', async ({ page }) => {
     await page.waitForTimeout(900);
     await page.locator('.stage').screenshot({ path: shot(n) });
   }
+  expect(errors).toEqual([]);
+});
+
+test('movimento: patas firmes, passo igual, nada arranca nem para de uma vez', () => {
+  const { status, stdout } = spawnSync(process.execPath, ['scripts/motion.mjs', '--check'], { encoding: 'utf8' });
+  expect(stdout.split('\n').slice(-3).join('\n')).toContain('Tudo dentro da meta');
+  expect(status).toBe(0);
+});
+
+test('na lojinha e na cena, dá para mandar brincar com um item', async ({ page }) => {
+  const { errors } = await boot(page);
+  const pip = await float(page);
+  await pet(page, (p) => { p.life.name = 'Brasa'; p.traveler = true; p.coinWait = 9e9; p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.house = ['fountain', 'rug']; p.decor = { side: 'fountain', floor: 'rug' }; p.x = 40; p.begin('sit'); });
+  await page.evaluate(() => { (window as any).__ui.screen = 'shop'; });
+  await pip.getByRole('button', { name: 'Casa', exact: true }).click();
+  await pip.getByRole('radio', { name: /^Fonte/ }).click();
+  await pip.getByRole('button', { name: /^Usar\s+Fonte/ }).click();
+  await expect(pip.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => pet(page, (p) => [p.act, p.toy])).toEqual(['toy', 'fountain']);
+  await pet(page, (p) => { p.x = 40; p.begin('sit'); });
+  await pip.waitForTimeout(300);
+  const at = await pet(page, (p, s) => ({ x: p.sideX * s.scale, y: (s.world.y - 12) * s.scale }));
+  await pip.mouse.click(at.x, at.y);
+  await expect.poll(() => pet(page, (p) => [p.act, p.toy])).toEqual(['toy', 'fountain']);
   expect(errors).toEqual([]);
 });
 

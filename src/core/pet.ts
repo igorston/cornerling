@@ -6,6 +6,7 @@ import { RUN, type Act } from './acts';
 import { ageDays, anySex, anyTraits, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
+import { playOf, toysOf } from './acts/toys';
 import { hoardSize, isTreat, itemById, SPOT_AT, type Decor, type Worn } from './shop';
 import { climateOf, isWet, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
@@ -47,7 +48,7 @@ const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', s
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
 const CASUAL = new Set<Act>([
   'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'read', 'come', 'host', 'cheer', 'nag',
-  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'shelter', 'butterfly', 'rainbow', 'feel', 'sigh',
+  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'shelter', 'toy', 'butterfly', 'rainbow', 'feel', 'sigh',
 ]);
 /** Ações que podem começar com ele no ar. Qualquer outra pousa antes. */
 const AIR = new Set<Act>(['glide', 'land', 'held']);
@@ -166,6 +167,17 @@ export class Pet {
   count = 0;
   v = 0;
   moved = false;
+  /** Coisa da casa com que ele brinca, e o que cada brincadeira deixa em movimento: o balanço (abertura atual e a buscada), o catavento, os olhinhos na porta e o barquinho. */
+  toy = '';
+  sway = 0;
+  push = 0;
+  private swingT = 0;
+  spin = 0;
+  peek = 0;
+  drift = 0;
+  /** Velocidade vertical, e se ele mudou de altura neste passo. */
+  vy = 0;
+  private rose = false;
   /** Até as próximas moedas do chão. */
   coinWait: number = BAL.coins.first;
   /** O que já rendeu hoje: cuidados pagos, moedas e minutos de foco. */
@@ -419,7 +431,8 @@ export class Pet {
     // Vê o tesouro diminuir, desconfia, e depois se orgulha da novidade.
     this.react = { kind: 'glare', t: 2.5 };
     this.prideT = 60;
-    if (this.casual && !this.asleep && !this.focus && this.hoard > 0) this.must.push('count');
+    // Coisa nova da casa: vai experimentar. Roupa nova: vai se olhar na lagoa.
+    if (this.casual && !this.asleep && !this.focus) { if (it.slot) this.must.push('mirror'); else if (!this.playWith(id) && this.hoard > 0) this.must.push('count'); }
     return true;
   }
   /** Veste, coloca na casa ou tira. */
@@ -536,10 +549,37 @@ export class Pet {
     this.moveMate(dt);
     this.moved = false;
     this.jet = null;
+    this.rose = false;
     RUN[this.act](this, dt);
-    if (!this.moved) this.v = 0;
+    // Largou a corrida no meio: escorrega um pouco até parar.
+    if (!this.moved) { if (this.v > 8 && this.y === 0 && this.act !== 'held') this.skid(dt); else this.v = 0; }
+    if (!this.rose) this.vy = 0;
+    this.toys(dt);
   }
 
+  /** O ângulo do balanço agora, em radianos. */
+  get swing(): number { return this.sway * Math.sin(this.swingT * 2.4); }
+  /** Tudo perde força aos poucos, e nada para de repente. */
+  private toys(dt: number): void {
+    this.sway = clamp(this.sway + clamp(this.push - this.sway, -0.09 * dt, 0.3 * dt), 0, 0.5);
+    // O impulso começa sempre com o balanço no meio.
+    this.swingT = this.sway > 0 ? this.swingT + dt : 0;
+    if (this.act !== 'toy' || this.life.stage !== 'baby') this.push = Math.max(0, this.push - 0.07 * dt);
+    this.spin = Math.max(0, this.spin - 0.12 * dt);
+    this.peek = Math.max(0, this.peek - dt);
+    this.drift = Math.max(0, this.drift - dt);
+  }
+  /** Vai brincar com um item da casa, a seu pedido. */
+  playWith(id: string): boolean {
+    const act = playOf(this, id);
+    if (!act || this.unborn || !this.casual || this.asleep || this.focus) return false;
+    this.sinceCare = 0;
+    if (act === 'toy') { if (this.act === 'toy' && this.toy === id) return false; this.toy = id; this.chose = true; }
+    this.must.unshift(act);
+    this.leave();
+    return true;
+  }
+  private chose = false;
   /** O capim cresce devagar; mais na chuva, nada sob a neve. O tufo que está sendo comido espera. */
   private grow(dt: number): void {
     const k = this.pack > 0.3 ? 0 : (dt / BAL.grassGrow) * (this.raining ? 3 : 1);
@@ -717,6 +757,8 @@ export class Pet {
     if (this.decor.back === 'tree') w.shade = 1.6;
     if (this.decor.side === 'rock') w.perch = 1.4;
     if (this.starry) w.stargaze = 3;
+    const toys = toysOf(this);
+    if (toys.length) w.toy = BAL.toy.pull * (1 + 0.25 * (toys.length - 1)) * (c === 'heat' && toys.includes('fountain') ? 1.6 : 1);
     if (this.den && feel && feel.like < 0) w.shelter = BAL.den.pull;
     for (const [k, m] of Object.entries(this.temper.likes)) if (w[k as Act]) w[k as Act]! *= m;
     // Não repete a última, para o dia variar.
@@ -802,6 +844,9 @@ export class Pet {
       this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.bank), y: 10, vx: 0, vy: 0, prep: this.variant.meal ? 'roast' : '' };
     }
     if (act === 'ball' && !this.ball) this.throwBall();
+    // Sem pedido, escolhe um, de preferência outro que não o da última vez.
+    if (act === 'toy' && !this.chose) { const all = toysOf(this), other = all.filter((i) => i !== this.toy); this.toy = pick(other.length ? other : all, this.rnd) ?? ''; }
+    if (act === 'toy') this.chose = false;
     if (act === 'feel') { this.feeling = this.climate; this.target = this.somewhere(); }
     if (act === 'butterfly') this.bug = { x: this.x < this.width / 2 ? this.width + 6 : -6, y: 44, t: 0 };
     if (act === 'coins' && !this.drops.length) {
@@ -942,11 +987,34 @@ export class Pet {
     const d = to - this.x, dir = d > 0 ? 1 : -1, a = BAL.speed.accel;
     if (Math.abs(d) <= near) return true;
     this.moved = true;
+    // Correndo para o outro lado, freia antes de virar.
+    if (dir !== this.facing && this.v > 10) { this.skid(dt); return false; }
     if (dir !== this.facing) { this.facing = dir; this.v = 0; }
     this.v += clamp(speed - this.v, -a * dt, a * dt);
     if (brake) this.v = Math.min(this.v, Math.sqrt(2 * a * Math.max(0, Math.abs(d) - near)) + 4);
     this.x += dir * Math.min(Math.abs(d), this.v * dt);
     return false;
+  }
+  /** Freia com as patas no chão, sem parar de uma vez. */
+  private skid(dt: number): void {
+    this.v = Math.max(0, this.v - BAL.speed.brake * dt);
+    this.x = clamp(this.x + this.facing * this.v * dt, 16, Math.max(this.x, this.dry));
+  }
+  /** Sobe ou desce até uma altura, acelerando na saída e freando na chegada. */
+  fly(to: number, speed: number, dt: number): boolean {
+    const d = to - this.y, a = BAL.speed.lift, want = Math.sign(d) * Math.min(speed, Math.sqrt(a * Math.abs(d)) + 2);
+    this.rose = true;
+    this.vy += clamp(want - this.vy, -a * dt, a * dt);
+    const next = this.y + this.vy * dt;
+    if (Math.abs(d) < 0.3 || (to - next) * d <= 0) { this.y = to; this.vy = 0; return true; }
+    this.y = Math.max(0, next);
+    return false;
+  }
+  /** Cai com o próprio peso. */
+  sink(dt: number): void {
+    this.rose = true;
+    this.vy = Math.max(-BAL.speed.fall, this.vy - BAL.gravity * dt);
+    this.y = Math.max(0, this.y + this.vy * dt);
   }
   every(s: number, dt: number, f: () => void): void {
     this.fxT += dt;

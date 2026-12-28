@@ -40,6 +40,8 @@ export const BAL = {
   sulk: 45,
 
   /** Moedas: só com tédio e sem atenção há este tempo. */
+  /** Brincar com as coisas da casa: vontade, diversão, goles da fonte, e as medidas do balanço (altura do eixo e corda). */
+  toy: { pull: 2.2, fun: 6, sip: 8, swing: { pivot: 43, rope: 27 } },
   /** Missões do começo: moedas por missão, e a mais na última. */
   steps: { each: 2, all: 10 },
   /** Moradia: ajuda, sem anular o clima ruim. Lá dentro, o clima que ele detesta para de incomodar, e o incômodo some `ease` vezes mais rápido que o tempo, por nível. `stay` é quanto fica abrigado, em segundos, e `pull`, a vontade de entrar. */
@@ -88,7 +90,7 @@ export const BAL = {
   afterRain: 1800,
   rainbowFor: 90,
 
-  speed: { walk: 14, slowWalk: 9, run: 42, pounce: 62, mouse: 36, accel: 110 },
+  speed: { walk: 15, slowWalk: 10, run: 45, glide: 30, pounce: 62, mouse: 36, accel: 110, brake: 275, lift: 90, fall: 38 },
   /** Pausa entre uma ação à toa e outra. */
   rest: [5, 14],
   gravity: 190,

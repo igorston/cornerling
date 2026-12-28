@@ -11,6 +11,8 @@ export interface View {
   pose: Pose; facing: 1 | -1; mood: Mood; act: Act; worn: Worn;
   react: { kind: 'glare' | 'angry' | 'wag' } | null;
   life: { stage: Stage; element: string; size: number };
+  /** Quanto andou desde o último quadro, em pixels: é o que move as patas. */
+  gone?: number;
   /** Distância da presa, se houver. */
   prey?: number;
   /** A água que ele bebe: a boca vai até lá. */
@@ -20,6 +22,6 @@ export interface View {
   /** Barriga de quem espera filhote. */
   expecting?: boolean;
 }
-export interface Rig { readonly root: Container; calm: boolean; update(v: View, dt: number): void; /** Onde está a boca agora, nas coordenadas de quem contém a montagem. */ mouth(): { x: number; y: number }; }
+export interface Rig { readonly root: Container; /** Está trocando de postura? */ readonly changing: boolean; calm: boolean; update(v: View, dt: number): void; /** Onde está a boca agora, nas coordenadas de quem contém a montagem. */ mouth(): { x: number; y: number }; }
 /** A montagem animada de cada espécie. */
 export const RIGS: Record<string, new (calm: boolean) => Rig> = { dragon: Dragon, capybara: Capybara };

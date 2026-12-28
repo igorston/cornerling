@@ -1,6 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
 import { artDef } from '../../art/manifest';
 import { drape } from '../drape';
+import { Gait } from '../gait';
 import { tex } from '../../art/textures';
 import type { Mood } from '../../core/mood';
 import type { Pose } from '../../core/pet';
@@ -21,6 +22,8 @@ const BASE: Record<Part, [number, number]> = { legBB: [-7, -7], legFB: [9, -7], 
 const WEAR: Record<Slot, [number, number]> = { hat: [3, -8], eyes: [5, -5], neck: [-2, 3] };
 const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'closed', gloomy: 'sad' };
 const BLEND = 0.25;
+/** Do quadril ao chão, nas medidas da filhote. */
+const LEG = 7;
 const sin = Math.sin, abs = Math.abs;
 
 /** Capivara montada em peças e animada por código. Cada troca de pose mistura a anterior com a nova. */
@@ -40,6 +43,8 @@ export class Rig {
   private dip = 0;
   private stage: Stage = 'baby';
   private caped = false;
+  private gait = new Gait();
+  get changing(): boolean { return this.poseT < 0.4; }
   private bite: { x: number; y: number } | null = null;
 
   constructor(public calm: boolean) {
@@ -69,7 +74,7 @@ export class Rig {
     }
     const { w, face, drop, tilt } = this.shape(v), { stage, size } = v.life, k = GROW[stage];
     this.stage = stage;
-    const m = Math.min(1, this.poseT / BLEND), mix = m * m * (3 - 2 * m);
+    const m = Math.min(1, this.poseT / (BLEND * (0.5 + 0.5 * k))), mix = m * m * (3 - 2 * m);
     for (const p of PARTS) {
       const [bx, by] = BASE[p], [dx, dy, r = 0] = w[p] ?? [0, 0], a = this.from[p];
       const to: Spot = [(bx + dx) * k, (by + dy + drop) * k, r];
@@ -152,9 +157,12 @@ export class Rig {
 
     switch (v.pose) {
       case 'walk': case 'run': case 'glide': {
-        const run = v.pose === 'run', fr = run ? 13 : mood === 'sulky' || mood === 'bored' || mood === 'sleepy' ? 5 : 7;
-        const s = sin(t * fr), up = -abs(s) * (run ? 1.4 : 0.8), low = mood === 'sleepy' || mood === 'needy' ? 1.5 : 0;
-        w = { ...legs(s, run ? 0.7 : 0.4), body: [0, up], head: [run ? 1 : 0, up + low, run ? 0.06 : low * 0.04] };
+        const run = v.pose === 'run', low = mood === 'sleepy' || mood === 'needy' ? 1.5 : 0, g = this.gait;
+        g.step((v.gone ?? 0) / (GROW[v.life.stage] * v.life.size), LEG, run ? 0.7 : 0.42, run ? 0.48 : 0.64);
+        // Andando, uma pata de cada vez; correndo, em diagonal, como todo quadrúpede.
+        const [b, f, bb, fb] = (run ? [0, 0.5, 0.5, 0] : [0, 0.25, 0.5, 0.75]).map((o) => g.leg(o)), lift = run ? 2.5 : 1.6;
+        const up = run ? -abs(g.wave()) * 1.4 : -abs(g.wave(2)) * 0.6;
+        w = { legB: [0, -b.up * lift, b.turn], legF: [0, -f.up * lift, f.turn], legBB: [0, -bb.up * lift, bb.turn], legFB: [0, -fb.up * lift, fb.turn], body: [0, up], head: [run ? 1 : 0, up + low, run ? 0.06 : low * 0.04] };
         break;
       }
       case 'sit': case 'beg': case 'yawn': case 'read': case 'gather': case 'summon': case 'inhale':

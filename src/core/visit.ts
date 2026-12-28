@@ -13,6 +13,8 @@ export interface Visitor {
   x: number; y: number; facing: 1 | -1; pose: Pose;
   /** Lado por onde veio, lugar em que pousa, e segundos até ir embora. */
   from: 1 | -1; at: number; left: number; t: number;
+  /** Velocidade, em px/s. */
+  v: number;
 }
 /** Visitas por dia de 9 h: crescem de forma exponencial com a família, até um teto. */
 export const visitRate = (relatives: number): number => (relatives ? Math.min(BAL.visits.max, BAL.visits.base * BAL.visits.grow ** (relatives - 1)) : 0);
@@ -23,7 +25,7 @@ function arrive(p: Pet, who: { name: string; element: string; size: number; sex?
   let at = Math.min(p.shore - 22, Math.max(24, p.x + side * gap));
   // Nunca em cima da fogueira.
   if (p.fire > 0 && Math.abs(at - p.fireX) < 34) at = Math.min(p.shore - 22, p.fireX + 40);
-  p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.width + 30 : -30, y: p.flies ? 34 : 0, facing: -from as 1 | -1, pose: p.flies ? 'glide' : 'walk', from, at, left: BAL.visits.last, t: 0 });
+  p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.width + 30 : -30, y: p.flies ? 34 : 0, facing: -from as 1 | -1, pose: p.flies ? 'glide' : 'walk', from, at, left: BAL.visits.last, t: 0, v: p.flies ? BAL.speed.glide : BAL.speed.walk });
   return p.visitors[p.visitors.length - 1];
 }
 /** Chega uma pretendente de fora, do sexo oposto. Fica até a pessoa apresentar os dois, ou até o fim do dia. */
@@ -47,6 +49,13 @@ export function startVisit(p: Pet): boolean {
   return true;
 }
 
+/** Vai até `goal` acelerando na saída e freando na chegada, no passo de quem anda ou no voo de quem voa. */
+function travel(p: Pet, v: Visitor, goal: number, dt: number): void {
+  const d = goal - v.x, a = p.flies ? 24 : BAL.speed.accel, top = p.flies ? BAL.speed.glide : BAL.speed.walk;
+  v.v = Math.min(v.v + a * dt, top, Math.sqrt(2 * a * Math.abs(d)) + 2);
+  v.x += Math.sign(d) * Math.min(Math.abs(d), v.v * dt);
+}
+const smooth = (k: number): number => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
 export function updateVisits(p: Pet, dt: number): void {
   const free = !p.focus && !p.asleep && !p.eggReady && p.act !== 'farewell' && p.hour >= 7 && p.hour < 21;
   if (!p.visitors.length && free) {
@@ -66,13 +75,15 @@ export function updateVisits(p: Pet, dt: number): void {
     if (v.left <= 0) {
       v.pose = move;
       v.facing = v.from;
-      if (p.flies) v.y = Math.min(44, v.y + 12 * dt);
-      v.x += Math.sign(d) * Math.min(Math.abs(d), 34 * dt);
+      travel(p, v, goal, dt);
+      // Decola aos poucos, conforme se afasta.
+      if (p.flies) v.y = Math.max(v.y, 44 * smooth(Math.abs(v.x - v.at) / 80));
     } else if (Math.abs(d) > 1 || v.y > 0) {
       v.pose = move;
       if (!p.flies) v.facing = d > 0 ? 1 : -1;
-      v.x += Math.sign(d) * Math.min(Math.abs(d), 34 * dt);
-      if (Math.abs(d) < 60) v.y = Math.max(0, v.y - 18 * dt);
+      travel(p, v, goal, dt);
+      // Desce em curva e toca o chão ao chegar.
+      if (p.flies) v.y = Math.abs(goal - v.x) <= 1 ? 0 : Math.min(v.y, 34 * smooth(Math.abs(goal - v.x) / 70));
       v.t = 0;
     } else if (v.suitor && p.act === 'court') {
       v.facing = p.x > v.x ? 1 : -1;

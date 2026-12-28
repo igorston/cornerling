@@ -76,6 +76,8 @@ export interface Actions {
   court(): void;
   /** Liga ou desliga o foco. */
   focus(on: boolean): void;
+  /** Manda o pet brincar com uma coisa da casa que está na cena. */
+  play(id: string): void;
   treat(id: string): ReturnType<Pet['giveTreat']>;
   /** Põe outra espécie na janelinha. */
   swap(species: string): void;

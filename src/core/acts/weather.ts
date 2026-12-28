@@ -28,7 +28,7 @@ function touch(p: Pet, kind: Touch, dt: number): void {
     case 'heart': return p.every(0.9, dt, () => p.emit('heart', p.x + r() * 24, p.top * 0.7));
     case 'snooze': return p.every(3, dt, () => p.emit('zzz', p.x + f * 18, 18));
     case 'breathe': return p.blow('front');
-    case 'hover': { const left = p.variant.feels[p.feeling!].steps[p.step - 1][1] - p.t; p.y = left < 0.9 ? Math.max(0, p.y - 14 * dt) : Math.min(8, p.y + 12 * dt); return; }
+    case 'hover': { const left = p.variant.feels[p.feeling!].steps[p.step - 1][1] - p.t; p.fly(left < 1.1 ? 0 : 8, 16, dt); return; }
     case 'bolt': return;
   }
 }

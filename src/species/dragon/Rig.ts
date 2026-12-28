@@ -1,6 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
 import { artDef } from '../../art/manifest';
 import { drape } from '../drape';
+import { Gait } from '../gait';
 import { tex } from '../../art/textures';
 import type { Mood } from '../../core/mood';
 import type { Pose } from '../../core/pet';
@@ -34,6 +35,8 @@ const WEAR: Record<Stage, Record<Exclude<Slot, 'neck'>, [number, number]>> = {
 };
 const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'side', gloomy: 'sad' };
 const BLEND = 0.25;
+/** Do quadril ao chão, nas medidas do filhote. */
+const LEG = 8;
 /** Segundos de uma batida de asa: o filhote se esforça, o adulto é amplo e lento. */
 const BEAT: Record<Stage, number> = { baby: 0.4, teen: 0.56, adult: 0.82 };
 /** Uma batida: desce rápido e aberta, sobe devagar e recolhida. `lift`: quanto o corpo sobe com ela. */
@@ -79,6 +82,8 @@ export class Rig {
   private stage: Stage = 'baby';
   private dip = 0;
   private caped = false;
+  private gait = new Gait();
+  get changing(): boolean { return this.poseT < 0.4 || this.spin < 1 || this.headSpin < 1; }
   private bite: { x: number; y: number } | null = null;
 
   constructor(public calm: boolean) {
@@ -120,7 +125,7 @@ export class Rig {
       w.wingR = [form === 'wrap' ? dx + 1 : form === 'fold' ? dx - 1 : dx, form === 'fold' ? dy - 1 : dy, a + (form === 'wrap' ? 0.06 : form === 'fold' ? 0 : 0.16)];
     }
     this.face(back, back && face === 'side', dt);
-    const m = Math.min(1, this.poseT / BLEND), mix = m * m * (3 - 2 * m);
+    const m = Math.min(1, this.poseT / (BLEND * (0.5 + 0.5 * k))), mix = m * m * (3 - 2 * m);
     for (const p of PARTS) {
       const [bx, by] = this.back ? BEHIND.find(([q]) => q === p)?.[1] ?? BASE[p] : BASE[p], [dx, dy, r = 0] = w[p] ?? (p === 'neck' ? w.head ?? [0, 0] : [0, 0]);
       const to: Spot = [(bx + dx) * k, (by + dy + drop) * k, p === 'neck' ? 0 : r], a = this.from[p], spot = this.spots[p];
@@ -228,10 +233,13 @@ export class Rig {
 
     switch (v.pose) {
       case 'walk': case 'run': {
-        const run = v.pose === 'run', f = run ? 13 : droop || mood === 'sulky' || mood === 'bored' ? 5 : 7, a = run ? 0.75 : 0.45;
-        const s = sin(t * f), up = -abs(s) * (mood === 'playful' ? 2.6 : 1.6), low = droop + (mood === 'sulky' || mood === 'bored' ? 2 : 0);
+        const run = v.pose === 'run', slow = mood === 'sulky' || mood === 'bored', low = droop + (slow ? 2 : 0);
+        this.gait.step((v.gone ?? 0) / (GROW[v.life.stage] * v.life.size), LEG, run ? 0.75 : 0.45, run ? 0.5 : 0.56);
+        const F = this.gait.leg(0), B = this.gait.leg(0.5), s = -this.gait.wave(), a = run ? 0.75 : 0.45;
+        // O corpo passa por cima da perna de apoio: sobe no meio do passo e baixa quando elas se abrem.
+        const dip = LEG * (1 - Math.cos(F.up ? B.turn : F.turn)), up = dip - (mood === 'playful' ? 1.6 : 0.4) * abs(s);
         w = {
-          body: [0, up], head: [run ? 3 : 1, up + low, run ? 0.08 : low * 0.04], legF: [0, 0, s * a], legB: [0, 0, -s * a],
+          body: [0, up], head: [run ? 3 : 1, up + low, run ? 0.08 : low * 0.04], legF: [0, dip - F.up * (run ? 3 : 2), F.turn], legB: [0, dip - B.up * (run ? 3 : 2), B.turn],
           armF: [0, up, -s * a], armB: [0, up, s * a], tail: [0, up, s * 0.16], wing: [0, up, run ? s * 0.22 : 0],
         };
         if (v.prey !== undefined && v.prey < 34) face = 'open';

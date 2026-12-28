@@ -38,25 +38,33 @@ export class Floating {
  */
 export class Loop {
   private turn = 0;
+  /** Antecipa o próximo quadro: quem mexe não espera o ritmo baixo de quando tudo está quieto. */
+  wake: () => void = () => {};
   constructor(private fps: () => number, private tick: (dt: number) => void) {}
   attach(w: Window): void {
     // Cada janela tem a sua vez; trocar de janela encerra o laço anterior.
     const turn = ++this.turn;
     let last = 0, raf = 0, timer = 0;
+    // Dorme até perto do próximo quadro, e só então pede um: cada pedido acorda o navegador e a placa de vídeo.
     const next = () => {
       w.cancelAnimationFrame(raf); w.clearTimeout(timer);
-      raf = w.requestAnimationFrame(frame);
-      timer = w.setTimeout(frame, 150);
+      timer = w.setTimeout(() => {
+        if (this.turn !== turn) return;
+        raf = w.requestAnimationFrame(frame);
+        timer = w.setTimeout(frame, 150);
+      }, Math.max(0, last + 1000 / this.fps() - 10 - performance.now()));
     };
     const frame = () => {
       if (this.turn !== turn) return;
-      next();
-      const now = performance.now(), dt = (now - last) / 1000;
-      if (last && dt < 1 / this.fps() - 0.004) return;
+      // O quadro dura um número inteiro de atualizações da tela; sem o arredondamento, o relógio treme e o passo também.
+      const now = performance.now(), real = (now - last) / 1000, even = Math.round(real * 60) / 60, dt = Math.abs(real - even) < 0.005 ? even : real;
       // Depois de uma pausa longa (computador suspenso), o tempo perdido não conta.
-      this.tick(last ? Math.min(dt, 0.5) : 0);
+      const step = last ? Math.min(dt, 0.5) : 0;
       last = now;
+      next();
+      this.tick(step);
     };
+    this.wake = next;
     next();
   }
 }

@@ -5,6 +5,8 @@ import { Pet } from '../src/core/pet';
 import { pack, Save, unpack, type Store } from '../src/core/save';
 import { imagined, isWet, SKIES, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
+import { playOf } from '../src/core/acts/toys';
+import { isNook, ITEMS } from '../src/core/shop';
 import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
 import { fit, TXT } from '../src/data/strings';
@@ -95,6 +97,40 @@ describe('humor', () => {
     expect(rain.mood).not.toBe('needy');
     // Para o de terra, a chuva é boa.
     expect(steady({ element: 'earth', sky: 'rain' }).spiritGoal).toBeGreaterThan(steady({ element: 'earth', sky: 'cloudy' }).spiritGoal);
+  });
+  it('todo item da casa tem o que fazer com ele, nas duas espécies e em toda idade', () => {
+    for (const sp of SPECIES) for (const stage of ['baby', 'teen', 'adult'] as const) for (const i of ITEMS.filter((x) => x.spot && !isNook(x))) {
+      const p = make(80, 5, sp), where = `${sp.id} ${stage} ${i.id}`;
+      Object.assign(p, { traveler: true, coinWait: 1e9, sceneWait: 1e9, hour: i.id === 'telescope' || i.id === 'lights' || i.id === 'lantern' ? 21 : 12, x: 60 });
+      p.life.stage = stage;
+      p.life.bornAt = T0 - { baby: 0.1, teen: 3, adult: 9 }[stage] * DAY;
+      p.decor = { [i.spot!]: i.id };
+      const act = playOf(p, i.id);
+      expect(act, where).toBeTruthy();
+      expect(p.playWith(i.id), where).toBe(true);
+      const fun = p.needs.fun, poses = new Set<string>();
+      let top = 0;
+      until(p, () => { if (p.act === act) { poses.add(p.pose); top = Math.max(top, p.y); } return poses.size > 1 && p.act !== act; }, 90);
+      expect(p.act, where).not.toBe(act);
+      expect(poses.size, where).toBeGreaterThan(2);
+      if (act === 'toy') expect(p.needs.fun, where).toBeGreaterThan(fun - 2);
+      // Só o filhote sobe no balanço; os maiores empurram.
+      if (i.id === 'swing') expect(top > 10, where).toBe(stage === 'baby');
+      until(p, () => p.y === 0, 10);
+      expect(p.y, where).toBe(0);
+    }
+  });
+  it('brinca sozinho, varia, e coisa nova ele vai experimentar', () => {
+    const p = make(85, 11), seen = new Set<string>();
+    Object.assign(p, { traveler: true, coinWait: 1e9, coins: 500 });
+    p.house = ['castle', 'fountain', 'rug', 'boat'];
+    p.decor = { back: 'castle', side: 'fountain', floor: 'rug', pond: 'boat' };
+    for (let t = 0; t < 3 * 3600; t += 0.2) { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.update(0.2); p.fx.length = 0; if (p.act === 'toy') seen.add(p.toy); }
+    expect([...seen].sort()).toEqual(['boat', 'castle', 'fountain', 'rug']);
+    p.begin('rest');
+    p.buy('fence');
+    until(p, () => p.act === 'toy', 5);
+    expect(p.toy).toBe('fence');
   });
   it('a moradia abriga do clima que ele detesta: incomoda menos, e mais ainda a cada nível', () => {
     for (const sp of SPECIES) {

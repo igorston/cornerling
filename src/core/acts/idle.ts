@@ -37,14 +37,14 @@ export function glide(p: Pet, dt: number): void {
   if (!p.flies) return p.finish('walk');
   p.pose = 'glide';
   const top = clamp(p.headroom - p.build.tall - 11, 3, 14);
-  if (p.step === 0 && p.go(p.target, 24, dt)) p.step = 1;
-  p.y = p.step ? Math.max(0, p.y - 14 * dt) : Math.min(top, p.y + 12 * dt);
+  if (p.step === 0 && p.go(p.target, BAL.speed.glide, dt)) p.step = 1;
+  p.fly(p.step ? 0 : top, 16, dt);
   if (p.step && p.y <= 0) p.finish();
 }
 export function land(p: Pet, dt: number): void {
   // Quem não voa só cai, de patas abertas.
   p.pose = p.flies ? 'glide' : 'held';
-  p.y = Math.max(0, p.y - 26 * dt);
+  if (p.flies) p.fly(0, 28, dt); else p.sink(dt);
   if (p.y <= 0) p.finish();
 }
 export const stretch = (p: Pet): void => p.hold('stretch', 1.8);
@@ -142,7 +142,7 @@ export function stargaze(p: Pet, dt: number): void {
 export function perch(p: Pet, dt: number): void {
   if (p.decor.side !== 'rock' && p.y === 0) return p.finish();
   if (p.step === 0) return p.settle(p.sideX, -1, dt);
-  if (p.step === 1) { p.pose = p.flies ? 'glide' : 'hop'; p.y = Math.min(9, p.y + 22 * dt); if (p.y >= 9) { p.step = 2; p.t = 0; } return; }
+  if (p.step === 1) { p.pose = p.flies ? 'glide' : 'hop'; if (p.fly(9, 24, dt)) { p.step = 2; p.t = 0; } return; }
   p.pose = p.t < 5 ? 'proud' : 'sit';
   if (p.t > 16) p.leave();
 }

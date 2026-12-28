@@ -120,7 +120,7 @@ export const TXT = {
       chili: 'Arde muito!', icecream: 'Gela a cabeça!', mushroom: 'Muda de tamanho.', cheesebread: 'Alegra por horas.',
       den: 'Abriga do tempo ruim.', tree: 'Dá sombra para descansar.', rock: 'Para subir e olhar longe.', telescope: 'Para ver as estrelas.', lantern: 'Acende à noite.', lights: 'Acende à noite.', windmill: 'Gira com o vento.', swing: 'Balança com o vento.', boat: 'Flutua na água.',
     } as Record<string, string>,
-    locked: 'Depois', lockedNote: 'Cresce um nível por vez. Compre antes o anterior.',
+    play: 'Usar', locked: 'Depois', lockedNote: 'Cresce um nível por vez. Compre antes o anterior.',
     earn: 'Ganhe moedas cuidando {dele|dela} e com o foco.',
   },
   buy: 'Comprar',

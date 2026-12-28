@@ -1,6 +1,7 @@
 <script lang="ts">
   import { artDef, itemArt, itemTint } from '../art/manifest';
   import { artUrl } from '../art/textures';
+  import { playOf } from '../core/acts/toys';
   import { isNook, isTreat, ITEMS, type Item } from '../core/shop';
   import { season } from '../data/calendar';
   import { fit, TXT } from '../data/strings';
@@ -89,6 +90,8 @@
       <b>{x.name}</b>
       <p role="status">{#if message}<span class="news">{message}</span>{:else}{where(x.i)}. {about(x.i)}{/if}</p>
     </div>
+    <div class="deals">
+    {#if x.used && playOf(act.pet, x.i.id)}<button type="button" class="btn" onclick={() => act.play(x.i.id)}>{TXT.shop.play}<span class="sr"> {x.name}</span></button>{/if}
     <button type="button" class="btn buy" class:quiet={x.owned} aria-disabled={poor(x)} onclick={() => press(x)}>
       {#if x.owned}{x.used ? TXT.takeOff : x.i.spot ? TXT.place : TXT.wear}
       {:else if x.locked}{TXT.shop.locked}
@@ -96,6 +99,7 @@
       {:else}{isTreat(x.i) ? TXT.give : TXT.buy} <img src={artUrl('thing/coin')} alt="" />{x.i.price}{/if}
       <span class="sr"> {x.owned ? '' : x.locked || x.lack <= 0 ? '' : TXT.coins} {x.name}</span>
     </button>
+    </div>
   </section>
 </div>
 
@@ -130,7 +134,9 @@
   .detail b { display: block; }
   .detail p { margin: 0; color: #94b0c2; }
   .news { color: #ffcd75; }
-  .buy { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 2px 2px; padding-inline: 4px; }
+  .deals { display: flex; }
+  .deals .btn:not(.buy) { padding-inline: 6px; }
+  .buy { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 2px 2px; padding-inline: 4px; }
   @container (max-width: 359px) { .shop { grid-template-columns: auto minmax(0, 1fr) 112px; gap: 5px; } }
   :global(.stage.big) .shop { grid-template-columns: auto minmax(0, 1fr) 192px; }
   /* Letra grande em janela estreita: sai o desenho da moeda, fica o que se lê. */

@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { BED_X, type Body, type Fx, type FxKind, type Pet } from '../core/pet';
+import { playOf } from '../core/acts/toys';
 import { SPOT_AT } from '../core/shop';
 import { DEN } from '../species/den';
 import { BAL } from '../data/balance';
@@ -53,6 +54,8 @@ export class Scene {
   /** De 0 a 1: a vela (escuro) no lugar da ampulheta (dia), e a redoma contra a chuva. */
   private dim = 0;
   private cover = 0;
+  /** De 0 a 1: os olhinhos de quem mora ali espiam da porta. */
+  private eyes = 0;
   /** De 0 a 1: o barquinho afastado para o banho. */
   private aside = 0;
   private isCalm = false;
@@ -111,6 +114,16 @@ export class Scene {
     if (p.egg && p.act !== 'farewell' && Math.abs(x - p.egg.x) < 11 && y > -4 && y < 26) return 'egg';
     if (s && Math.abs(x - s.x) < p.sp.build.adult.reach && y > s.y - 4 && y < s.y + p.sp.build.adult.tall * 0.8) return 'suitor';
     return Math.abs(x - p.x) < p.build.reach * 1.3 && y > p.y - 4 && y < p.y + tall ? 'pet' : null;
+  }
+
+  /** A coisa da casa que está neste ponto, se ele puder brincar com ela. */
+  thing(cssX: number, cssY: number): string | null {
+    const { x, y } = this.toWorld(cssX, cssY), p = this.pet, at = { back: Math.round(this.w * SPOT_AT.back), side: p.sideX, floor: Math.round(this.w * SPOT_AT.floor), pond: p.shore + 23 };
+    for (const s of ['side', 'pond', 'floor', 'back'] as const) {
+      const id = p.decor[s];
+      if (id && y > 1 && y < artDef(`home/${id}`).h && Math.abs(x - at[s]) < artDef(`home/${id}`).w / 2 && playOf(p, id)) return id;
+    }
+    return null;
   }
 
   update(dt: number): void {
@@ -227,7 +240,7 @@ export class Scene {
     this.show('castle', 'home/castle', back === 'castle' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     // O assento balança devagar, e mais com o vento.
     const seat = this.show('seat', 'home/seat', back === 'swing' ? { x: at('back'), y: 43 } : null, 1, '', this.backs);
-    if (seat) seat.rotation = this.calm ? 0 : Math.sin(this.t * 1.1) * (0.05 + 0.16 * this.sky.amount.wind);
+    if (seat) seat.rotation = p.swing + (this.calm || p.y > 0 ? 0 : Math.sin(this.t * 1.1) * (0.03 + 0.16 * this.sky.amount.wind) * Math.max(0, 1 - p.sway * 6));
     this.show('swing', 'home/swing-frame', back === 'swing' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     this.show('tree', 'home/tree', back === 'tree' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     // O vento balança a copa.
@@ -235,7 +248,7 @@ export class Scene {
     if (tree) tree.skew.x = this.calm ? 0 : Math.sin(this.t * 2.2) * 0.05 * this.sky.amount.wind;
     this.show('pole', 'home/windmill-pole', back === 'windmill' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     const blades = this.show('blades', 'home/blades', back === 'windmill' ? { x: at('back'), y: 46 } : null, 1, '', this.backs);
-    if (blades) { blades.anchor.set(0.5); blades.rotation += dt * (this.calm ? 0.15 : 0.5 + this.sky.amount.wind * 3 + this.sky.amount.rain); }
+    if (blades) { blades.anchor.set(0.5); blades.rotation += dt * (this.calm ? 0.15 : 0.5 + this.sky.amount.wind * 3 + this.sky.amount.rain + p.spin * 7); }
     this.show('rock', 'home/rock', side === 'rock' ? { x: p.sideX, y: -2 } : null, 1, '', this.backs);
     this.show('lantern', 'home/lantern', side === 'lantern' ? { x: p.sideX, y: -1 } : null, 1, '', this.backs);
 
@@ -257,7 +270,7 @@ export class Scene {
     this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: p.hoardX, y: -2 } : null);
     this.snowOn('hoard', `thing/hoard-${Math.max(1, p.hoard)}`);
     // O barquinho fica atrás da água, que cobre o fundo do casco. Congelada, ele fica parado; no banho, dá licença, devagar.
-    this.aside += (Number(p.act === 'bathe') - this.aside) * Math.min(1, dt * 0.8);
+    this.aside += (Number(p.act === 'bathe' || p.drift > 0) - this.aside) * Math.min(1, dt * 0.8);
     const rock = this.calm || p.iced ? 0 : Math.sin(this.t * 1.2), boat = this.show('boat', 'home/boat', float === 'boat' ? { x: Math.round(p.shore + 23 + this.aside * 44), y: -5 + Math.round(rock * 0.8) } : null, 1, '', this.backs);
     if (boat) boat.rotation = rock * 0.04;
     // A lagoa, rente ao chão. No banho, uma cópia por cima esconde a parte do corpo que está dentro d'água.
@@ -331,6 +344,11 @@ export class Scene {
     s?.scale.set(p.facing * k, k);
   }
 
+  /** Quanto cada um andou desde o último quadro. Um salto grande é troca de lugar, e não passo. */
+  private gone(r: Rig, x: number): number { const d = Math.abs(x - (this.wasAt.get(r) ?? x)); this.wasAt.set(r, x); return d > 12 ? 0 : d; }
+  private wasAt = new Map<Rig, number>();
+  /** Há algo se mexendo além da respiração? O laço usa para escolher o ritmo. */
+  get lively(): boolean { return this.rig.changing || this.bits.some((b) => b.life > 0 && b.kind !== 'zzz') || Math.abs((this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR) - this.floor) > 0.2 || Math.abs(Number(this.pet.act === 'bathe' || this.pet.drift > 0) - this.aside) > 0.02; }
   private pets(dt: number): void {
     const p = this.pet, f = p.farness, root = this.rig.root;
     // Ao partir, encolhe rumo às montanhas, por trás delas.
@@ -341,7 +359,7 @@ export class Scene {
       r.position.set(Math.round(x0 + (aim - x0) * ease), Math.round(-(y0 + ease * 52) + (parent === this.horizon ? this.world.y : 0)));
       if (k !== 1) r.scale.set(r.scale.x * k, r.scale.y * k);
     };
-    this.rig.update({ pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
+    this.rig.update({ gone: this.gone(this.rig, p.x), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
     away(root, p.x, p.y, this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
     // Na lagoa, afunda aos poucos conforme entra, e sobe ao sair.
@@ -377,7 +395,7 @@ export class Scene {
       const v = p.visitors[i];
       g.root.visible = !!v;
       if (!v) return;
-      g.update({ pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: v.worn ?? {}, react: null, life: v.life }, dt);
+      g.update({ gone: this.gone(g, v.x), pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: v.worn ?? {}, react: null, life: v.life }, dt);
       g.root.position.set(Math.round(v.x), -Math.round(v.y));
       if (v.y < 20) this.shade.ellipse(Math.round(v.x), 0, 16, 2).fill({ color: 0x1a1c2c, alpha: 0.25 });
     });
@@ -390,6 +408,11 @@ export class Scene {
     // O cristal respira devagar.
     if (p.fire > 0) halo(p.fireX, -8 * p.hearth, p.hearth, shine * (p.lit === 'crystal' ? 0.8 + 0.2 * Math.sin(this.t * 0.9) : 1), color);
     if (p.decor.side === 'lantern' && Math.max(night, this.sky.gloom) > 0.1) halo(p.sideX, -24, 0.75, Math.max(night, this.sky.gloom * 0.8));
+    this.eyes += Math.max(-0.04, Math.min(0.06, Number(p.peek > 0) - this.eyes));
+    if (this.eyes > 0.02) {
+      const x = p.toy === 'castle' ? Math.round(this.w * SPOT_AT.back) : p.sideX, y = p.toy === 'castle' ? 8 : 6, open = this.t % 2.6 > 0.18 ? 2 : 1;
+      for (const s of [-2, 1]) g.rect(x + s, -y, 1, open).fill({ color: 0xffcd75, alpha: this.eyes });
+    }
     const lamp = p.den ? p.sp.dens[p.den - 1].light : null, late = Math.max(night, this.sky.gloom * 0.8);
     if (lamp && late > 0.1) halo(BED_X + 2 + lamp.x, -lamp.y, lamp.size, late, lamp.color);
     // As luzes do varal acendem ao escurecer, sem piscar.

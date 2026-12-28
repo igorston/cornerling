@@ -18,6 +18,7 @@ import { LIVES, PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
 import './ui/letter.css';
 import './style.css';
 import { Floating, Loop } from './window/pip';
+import { rhythm } from './window/rhythm';
 
 const $ = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 const home = $('home'), stage = $('stage'), hint = $('hint'), button = $<HTMLButtonElement>('float');
@@ -144,6 +145,7 @@ async function start(): Promise<void> {
     egg() { const r = pet.touchEgg(); if (r) say(own(r, TXT.egg[r])); sync(); persist(); },
     court() { if (pet.court()) say(TXT.courted); sync(); persist(); },
     focus(on) { if (on) pet.startFocus(); else pet.stopFocus(); sync(); persist(); },
+    play(id) { if (pet.playWith(id)) { ui.screen = null; say(TXT.called); } sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
     choose(species) {
@@ -183,7 +185,7 @@ async function start(): Promise<void> {
 
   // ---------- laço ----------
   let sinceSync = 0, sinceSave = 0, size = '';
-  const loop = new Loop(() => (pet.asleep || pet.pose === 'lie' ? 8 : 20), (dt) => {
+  const loop = new Loop(() => rhythm(pet, scene.lively), (dt) => {
     if (!running) return;
     const w = floating.win ?? window, key = `${stage.clientWidth}x${stage.clientHeight}@${w.devicePixelRatio}`;
     if (key !== size) { size = key; scene.fit(stage.clientWidth, stage.clientHeight, w.devicePixelRatio || 1); }
@@ -227,6 +229,8 @@ async function start(): Promise<void> {
   let press: { x: number; y: number } | null = null;
   // Durante o arraste o ponteiro passa por cima de outras coisas, e offsetX mudaria de referência.
   const local = (e: PointerEvent) => { const r = app.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // Qualquer gesto pede um quadro já, mesmo com a cena em ritmo baixo.
+  for (const e of ['pointerdown', 'pointermove', 'keydown', 'click']) stage.addEventListener(e, () => loop.wake(), true);
   stage.addEventListener('pointerdown', () => { ui.byKeys = false; }, true);
   stage.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') { touch = 8; sync(); }
@@ -235,6 +239,7 @@ async function start(): Promise<void> {
     if (what === 'egg') act.egg();
     else if (what === 'suitor') act.court();
     else if (what === 'pet') { press = at; app.canvas.setPointerCapture(e.pointerId); }
+    else if (pet.act !== 'ball' && scene.thing(at.x, at.y)) { if (pet.playWith(scene.thing(at.x, at.y)!)) say(TXT.called); }
     else if (pet.act === 'ball') { pet.ask('play', x); persist(); }
     else if (pet.call(x)) say(TXT.called);
   });
@@ -245,7 +250,7 @@ async function start(): Promise<void> {
     if (press && !carrying && Math.hypot(at.x - press.x, at.y - press.y) > 6 && pet.grab(hand.x, hand.y)) { carrying = true; say(TXT.held); queueMicrotask(sync); }
     if (carrying) pet.drag(hand.x, hand.y);
     const over = e.target === app.canvas ? scene.at(at.x, at.y) : null;
-    app.canvas.style.cursor = carrying ? 'grabbing' : over === 'pet' ? 'grab' : over ? 'pointer' : '';
+    app.canvas.style.cursor = carrying ? 'grabbing' : over === 'pet' ? 'grab' : over || (e.target === app.canvas && scene.thing(at.x, at.y)) ? 'pointer' : '';
     if (Math.abs(p.x - pet.x) < 46) pet.notice();
   });
   const letGo = (e: PointerEvent) => {
@@ -292,7 +297,7 @@ async function start(): Promise<void> {
   hint.textContent = floating.supported ? TXT.hint : TXT.noPip;
   loop.attach(window);
   if (trial) { fixedSky = 'clear'; demo(pet, scene, hint, (s) => { fixedSky = s; }); }
-  if (debug) Object.assign(window, { __pet: pet, __scene: scene, __floating: floating, __ui: ui, __prefs: prefs, __sky: (s: Sky | null) => { fixedSky = s; }, __speed: (v: number) => { speed = v; } });
+  if (debug) Object.assign(window, { __pet: pet, __scene: scene, __floating: floating, __ui: ui, __bal: BAL, __fps: () => rhythm(pet, scene.lively), __prefs: prefs, __sky: (s: Sky | null) => { fixedSky = s; }, __speed: (v: number) => { speed = v; } });
 }
 
 /** Outra aba está no comando: avisa, e assume sozinha se a outra fechar. */
