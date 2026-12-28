@@ -135,5 +135,5 @@ export const artDef = (id: string): ArtDef => {
 };
 /** Pasta da arte de cada item da lojinha. */
 /** A arte de um item, e a troca de cores dela: as capas são o mesmo livro. */
-export const itemArt = (i: { id: string; slot?: string; spot?: string }): string => (i.spot === 'book' ? 'thing/book' : `${i.slot ? 'item' : i.spot ? 'home' : 'treat'}/${i.id}`);
+export const itemArt = (i: { id: string; slot?: string; spot?: string }, species: string): string => (i.spot === 'book' ? 'thing/book' : i.spot === 'den' ? `${species}/${i.id}` : `${i.slot ? 'item' : i.spot ? 'home' : 'treat'}/${i.id}`);
 export const itemTint = (i: { id: string; spot?: string }): string => (i.spot === 'book' ? `cover:${i.id}` : '');

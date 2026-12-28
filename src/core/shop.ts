@@ -2,7 +2,7 @@ import type { Season } from '../data/calendar';
 
 /** O que ele veste, e os lugares da casa: um item em cada. */
 export type Slot = 'hat' | 'neck' | 'eyes';
-export type Spot = 'back' | 'side' | 'floor' | 'pond' | 'sky' | 'bed' | 'book';
+export type Spot = 'back' | 'side' | 'floor' | 'pond' | 'sky' | 'den' | 'bed' | 'book';
 export const SLOTS: Slot[] = ['hat', 'neck', 'eyes'];
 /** A caminha e o livro ficam em uma seção própria da lojinha. */
 export const isNook = (i: Item): boolean => i.spot === 'bed' || i.spot === 'book';
@@ -11,6 +11,8 @@ export interface Item {
   /** Veste (`slot`), enfeita a casa (`spot`) ou se come (nenhum dos dois). */
   slot?: Slot; spot?: Spot;
   season?: Season;
+  /** Nível da moradia: cada um só depois do anterior. O nome e a arte são da espécie. */
+  level?: 1 | 2 | 3;
 }
 /** Tudo o que se compra é para sempre e fica para as próximas gerações. Só petisco acaba. */
 export const ITEMS: Item[] = [
@@ -29,6 +31,9 @@ export const ITEMS: Item[] = [
   { id: 'propeller', slot: 'hat', price: 20, season: 'criancas' },
   { id: 'santa', slot: 'hat', price: 20, season: 'natal' },
   { id: 'party', slot: 'hat', price: 20, season: 'anonovo' },
+  { id: 'den-1', spot: 'den', level: 1, price: 100 },
+  { id: 'den-2', spot: 'den', level: 2, price: 200 },
+  { id: 'den-3', spot: 'den', level: 3, price: 350 },
   { id: 'rug', spot: 'floor', price: 35 },
   { id: 'fence', spot: 'floor', price: 40 },
   { id: 'rock', spot: 'side', price: 45 },

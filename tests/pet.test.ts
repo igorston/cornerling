@@ -427,15 +427,27 @@ describe('lojinha', () => {
     const p = make();
     p.coins = 9999;
     for (const i of ITEMS) {
-      expect(TXT.items[i.id], i.id).toBeTruthy();
-      expect(() => draw(itemArt(i))).not.toThrow();
+      if (!i.level) expect(TXT.items[i.id], i.id).toBeTruthy();
+      for (const sp of SPECIES) { expect(() => draw(itemArt(i, sp.id))).not.toThrow(); if (i.level) { expect(sp.dens[i.level - 1].name).toBeTruthy(); expect(() => draw(`${itemArt(i, sp.id)}-front`)).not.toThrow(); } }
       if (i.spot) expect(TXT.shop.spots[i.spot]).toBeTruthy();
       if (!isTreat(i)) expect(p.buy(i.id), i.id).toBe(true);
     }
     const q = make();
     q.load(JSON.parse(JSON.stringify(p.save())));
     expect([q.house, q.worn, q.decor]).toEqual([p.house, p.worn, p.decor]);
-    expect(Object.keys(q.decor).sort()).toEqual(['back', 'bed', 'book', 'floor', 'pond', 'side', 'sky']);
+    expect(Object.keys(q.decor).sort()).toEqual(['back', 'bed', 'book', 'den', 'floor', 'pond', 'side', 'sky']);
+  });
+  it('a moradia cresce um nível por vez, fica para o filhote e dá para voltar a um nível anterior', () => {
+    const p = make();
+    p.coins = 9999;
+    expect([p.den, p.buy('den-2'), p.buy('den-3')]).toEqual([0, false, false]);
+    for (const n of [1, 2, 3]) { expect(p.buy(`den-${n}`)).toBe(true); expect(p.den).toBe(n); }
+    p.use('den-1');
+    expect(p.den).toBe(1);
+    p.x = p.bedX;
+    expect(p.indoors).toBe(true);
+    p.x += 60;
+    expect(p.indoors).toBe(false);
   });
   it('os enfeites de um pet salvo antes vão para a casa, sem repetir', () => {
     const p = make();

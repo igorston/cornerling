@@ -40,6 +40,8 @@ export const BAL = {
   sulk: 45,
 
   /** Moedas: só com tédio e sem atenção há este tempo. */
+  /** Moradia: ajuda, sem anular o clima ruim. Lá dentro, o clima que ele detesta para de incomodar, e o incômodo some `ease` vezes mais rápido que o tempo, por nível. `stay` é quanto fica abrigado, em segundos, e `pull`, a vontade de entrar. */
+  den: { ease: [0.6, 1.2, 2], stay: [40, 70], pull: 0.7 },
   /** Moedas. Do chão, a cada `every` segundos, com ou sem cuidado. Cada cuidado de que ele precisava (abaixo de `useful`) rende `care`, até `careMax` vezes por dia. O foco rende 1 a cada `focusPaid` minutos, até `focusMax` por dia. */
   coins: { every: 16_200, first: 600, drop: [3, 5], care: 2, careMax: 4, useful: 75, focusMax: 6 },
   coinFun: 5,

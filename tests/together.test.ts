@@ -96,6 +96,28 @@ describe('humor', () => {
     // Para o de terra, a chuva é boa.
     expect(steady({ element: 'earth', sky: 'rain' }).spiritGoal).toBeGreaterThan(steady({ element: 'earth', sky: 'cloudy' }).spiritGoal);
   });
+  it('a moradia abriga do clima que ele detesta: incomoda menos, e mais ainda a cada nível', () => {
+    for (const sp of SPECIES) {
+      const week = (den: number) => {
+        const p = make(80, 3, sp); p.sky = sp.id === 'dragon' ? 'rain' : 'snow';
+        if (sp.id === 'dragon') p.life.element = 'fire';
+        expect(p.variant.feels[p.climate!].like).toBe(-1);
+        // Sem o poder, que aliviaria de outro jeito.
+        p.powerWait = 1e9;
+        if (den) p.decor = { den: `den-${den}` };
+        let inside = 0, sum = 0;
+        for (let t = 0; t < 4 * 3600; t += 0.2) { p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.update(0.2); p.fx.length = 0; if (p.act === 'shelter' && p.step === 1) { inside += 0.2; expect(p.indoors).toBe(true); } sum += p.spirit * 0.2; }
+        return { inside: inside / (4 * 3600), irked: p.irked, spirit: sum / (4 * 3600) };
+      };
+      const none = week(0), one = week(1), three = week(3);
+      expect([none.inside, one.inside > 0.05, one.inside < 0.5]).toEqual([0, true, true]);
+      expect(one.irked).toBeLessThan(none.irked);
+      expect(three.irked).toBeLessThan(one.irked);
+      expect(three.spirit).toBeGreaterThan(none.spirit + 3);
+      // Abriga, mas não resolve: mesmo no melhor nível, o clima ruim vai pesando.
+      expect(three.irked).toBeGreaterThan(900);
+    }
+  });
   it('a ficha diz o que alegra e o que abate', () => {
     const p = steady({ element: 'fire', sky: 'hot' });
     Object.assign(p, { needs: { food: 80, water: 80, energy: 80, fun: 80 }, love: 80, irked: 0, joyT: 0, prideT: 0 });
@@ -631,7 +653,7 @@ describe('outras espécies', () => {
     build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
     variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
-    moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', say: {}, places: ['no lago'],
+    moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', dens: [{ name: 'Gota', light: null }, { name: 'Poça', light: null }, { name: 'Lago', light: null }], say: {}, places: ['no lago'],
   };
   it('vive um dia, cresce e deixa filhote sem nada de dragão', () => {
     const p = make(60, 4, blob), seen = new Set<string>();

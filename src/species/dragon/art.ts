@@ -1,6 +1,7 @@
 import type { ArtDef } from '../../art/manifest';
 import { Px } from '../../art/px';
 import type { Stage } from '../species';
+import { den, DEN_ART } from './den';
 import { arm, body, GROW, head, headBack, leg, legBack, tail, tailBack, wing, WING_FORMS, wingBox, type Face, type WingForm } from './parts';
 
 /** Lista e desenho das peças do dragão. Não importa Pixi. */
@@ -55,6 +56,7 @@ function pieces(stage: Stage): ArtDef[] {
 }
 export const ART: ArtDef[] = [
   ...(['baby', 'teen', 'adult'] as const).flatMap(pieces),
+  ...DEN_ART,
   { id: 'dragon/egg', w: 20, h: 24, ox: 0.5, oy: 1, prompt: 'one white dragon egg with green spots', note: 'ovo; as manchas verdes mudam de cor com o elemento' },
   { id: 'dragon/egg-cracked', w: 20, h: 24, ox: 0.5, oy: 1, from: { id: 'dragon/egg', area: [0, 9, 20, 8] }, prompt: 'one white dragon egg with green spots, cracked across the middle', note: 'ovo rachando' },
 ];
@@ -70,6 +72,7 @@ function egg(cracked: boolean): Px {
 }
 /** `path`: idade e peça, como `baby/head-happy`, ou o ovo. */
 export function draw(path: string): Px {
+  if (path.startsWith('den-')) return den(path);
   if (path === 'egg' || path === 'egg-cracked') return egg(path === 'egg-cracked');
   const [stage, name] = path.split('/') as [Stage, string];
   switch (name) {

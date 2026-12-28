@@ -80,6 +80,9 @@ export class Sky {
   /** Redoma da cena (nas medidas do chão): o que cai desvia dela. */
   dome: { x: number; y: number; rx: number; ry: number } | null = null;
 
+  /** Vão coberto da moradia: ali dentro não chove nem neva. */
+  roof: { x0: number; x1: number; h: number } | null = null;
+
   constructor(private pet: Pet) {
     this.power.addChild(...this.moods);
     this.back.addChild(...this.plain, this.power, this.reveal, this.lamp);
@@ -206,7 +209,7 @@ export class Sky {
     const { snow, rain, wind, fog, petals, haze } = this.amount, p = this.pet, g = this.air.clear(), t = this.t, slow = this.calm ? 0.4 : 1;
     const wrap = (v: number) => ((v % this.w) + this.w) % this.w;
     // Dentro da redoma não chove: a gota some ao tocar nela.
-    const d = this.dome, out = (x: number, y: number) => !d || ((x - d.x) / d.rx) ** 2 + ((y - y0 - d.y) / d.ry) ** 2 > 1;
+    const d = this.dome, r = this.roof, out = (x: number, y: number) => !(r && x > r.x0 && x < r.x1 && y > y0 - r.h) && (!d || ((x - d.x) / d.rx) ** 2 + ((y - y0 - d.y) / d.ry) ** 2 > 1);
     // O que cai começa embaixo de onde o poder surgiu e depois toma a cena.
     const from = p.weather, reach = from ? 24 + from.age * 20 : Infinity, near = (x: number) => Math.abs(x - (from?.x ?? 0)) < reach, { pack } = p;
     if (pack > 0.02) {

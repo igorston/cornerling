@@ -123,6 +123,14 @@ export function shade(p: Pet, dt: number): void {
   if (p.step === 0) return p.settle(p.width * SPOT_AT.back - 8, 1, dt);
   p.hold('sit', 18);
 }
+/** Entra na moradia e espera o clima que ele detesta passar, olhando para fora de vez em quando. */
+export function shelter(p: Pet, dt: number): void {
+  if (!p.den) return p.finish();
+  if (p.step === 0) { const [a, b] = BAL.den.stay; p.wait = a + p.rnd() * (b - a); return p.settle(p.bedX, 1, dt); }
+  const c = p.climate;
+  p.pose = p.t < 2 ? 'shake' : p.t % 18 < 13 ? 'lie' : 'look';
+  if (p.t > p.wait || (p.t > 6 && !(c && p.variant.feels[c].like < 0))) p.finish('stretch');
+}
 /** À noite, olha as estrelas pelo telescópio. */
 export function stargaze(p: Pet, dt: number): void {
   if (!p.starry) return p.finish();

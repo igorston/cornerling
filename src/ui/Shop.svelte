@@ -18,18 +18,21 @@
   const kind = $derived(kinds[at]);
   // Os de época só aparecem na época, ou se a casa já tiver.
   const list = $derived((ui.rev, ITEMS.filter((i) => kind.of(i) && (!i.season || i.season === now || act.pet.owns(i.id))).map((i) => ({
-    i, owned: act.pet.owns(i.id), used: act.pet.inUse(i.id), lack: i.price - act.pet.coins,
+    i, owned: act.pet.owns(i.id), used: act.pet.inUse(i.id), lack: i.price - act.pet.coins, locked: act.pet.locked(i.id),
+    // A moradia tem o nome e a arte de cada espécie.
+    name: i.level ? act.pet.sp.dens[i.level - 1].name : TXT.items[i.id], art: itemArt(i, act.pet.sp.id),
   }))));
   let message = $state('');
-  function press({ i, owned, lack }: { i: Item; owned: boolean; lack: number }) {
+  function press({ i, owned, lack, locked, name }: { i: Item; owned: boolean; lack: number; locked: boolean; name: string }) {
     message = '';
     if (owned) act.pet.use(i.id);
+    else if (locked) { message = TXT.shop.lockedNote; return; }
     else if (lack > 0) { message = `${TXT.treated.short} ${TXT.short(lack)}.`; return; }
     else if (isTreat(i)) {
       const r = act.treat(i.id);
       if (r === 'ok') ui.screen = null; else message = fit(TXT.treated[r], act.pet.life.sex);
       return;
-    } else { act.pet.buy(i.id); message = TXT.bought(TXT.items[i.id]); }
+    } else { act.pet.buy(i.id); message = TXT.bought(name); }
     act.changed();
   }
 </script>
@@ -43,13 +46,14 @@
 <p class="note" class:news={!!message} role="status">{message || fit(kind.note, act.pet.life.sex)}</p>
 <ul class:roomy={at === 2 || at === 3}>
   {#each list as x (x.i.id)}
-    {@const name = TXT.items[x.i.id]}
+    {@const poor = !x.owned && (x.locked || x.lack > 0)}
     <li>
-      <button type="button" class="btn quiet tile" class:used={x.used} class:poor={!x.owned && x.lack > 0} aria-disabled={!x.owned && x.lack > 0} onclick={() => press(x)}>
-        {#if x.used}<span class="tag">{TXT.inUse}</span>{:else if x.i.season}<span class="tag season">{TXT.season[x.i.season]}</span>{:else if x.i.spot}<span class="tag place">{TXT.shop.spots[x.i.spot]}</span>{/if}
-        <span class="pic"><img src={artUrl(itemArt(x.i), itemTint(x.i))} alt="" style:width={`${Math.min(52, artDef(itemArt(x.i)).w * 2)}px`} /></span>
-        <span class="name">{name}</span>
+      <button type="button" class="btn quiet tile" class:used={x.used} class:poor aria-disabled={poor} onclick={() => press(x)}>
+        {#if x.used}<span class="tag">{TXT.inUse}</span>{:else if x.i.season}<span class="tag season">{TXT.season[x.i.season]}</span>{:else if x.i.spot}<span class="tag place">{TXT.shop.spots[x.i.spot]}{x.i.level ? ` ${x.i.level}` : ''}</span>{/if}
+        <span class="pic"><img src={artUrl(x.art, itemTint(x.i))} alt="" style:width={`${Math.min(52, artDef(x.art).w * 2)}px`} /></span>
+        <span class="name">{x.name}</span>
         {#if x.owned}<span class="do">{x.used ? TXT.takeOff : x.i.spot ? TXT.place : TXT.wear}</span>
+        {:else if x.locked}<span class="do lack">{TXT.shop.locked}</span>
         {:else if x.lack > 0}<span class="do lack">{TXT.short(x.lack)}</span><span class="sr"> {TXT.coins}</span>
         {:else}<span class="sr">{isTreat(x.i) ? TXT.give(x.i.price) : TXT.buy(x.i.price)}</span><span class="do price" aria-hidden="true"><img src={artUrl('thing/coin')} alt="" />{x.i.price}</span>{/if}
       </button>

@@ -176,6 +176,10 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await audit('loja, enfeites');
   await page.locator('.stage').screenshot({ path: shot('09-loja') });
   await kind('Casa');
+  // A moradia tem o nome da espécie, e cada nível espera o anterior.
+  await expect(page.getByRole('button', { name: /Moradia 1\s+Toca de pedra/ })).toBeVisible();
+  await page.getByRole('button', { name: /Moradia 2\s+Gruta de cristal\s+Depois/ }).click({ force: true });
+  await expect(page.getByText('um nível por vez')).toBeVisible();
   await page.getByRole('button', { name: /Tapete\s+Comprar por 35/ }).click();
   expect(await pet(page, (p) => [p.coins, p.decor.floor])).toEqual([20, 'rug']);
   // O que falta não se compra, e a tela diz quanto falta.
@@ -475,8 +479,8 @@ test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {
 
 test('capturas: tudo da casa junto, de dia e à noite', async ({ page }) => {
   const { errors } = await boot(page);
-  for (const [n, back, side, floor, bed, hour] of [['50-casa-dia', 'castle', 'fountain', 'fence', 'bed-cushion', 12], ['51-casa-noite', 'swing', 'telescope', 'rug', 'bed-cloud', 21], ['52-casa-cogumelo', 'tree', 'toadstool', 'fence', 'bed-leaf', 12]] as const) {
-    await pet(page, (p, s, o) => { p.house = Object.values(o.decor); p.decor = o.decor; p.life.stage = 'adult'; s.hour = o.hour; p.begin('sit'); }, { decor: { back, side, floor, bed, pond: 'boat', sky: 'lights' }, hour });
+  for (const [n, back, side, floor, bed, hour, den] of [['50-casa-dia', 'castle', 'fountain', 'fence', 'bed-cushion', 12, 'den-1'], ['51-casa-noite', 'swing', 'telescope', 'rug', 'bed-cloud', 21, 'den-3'], ['52-casa-cogumelo', 'tree', 'toadstool', 'fence', 'bed-leaf', 12, 'den-2']] as const) {
+    await pet(page, (p, s, o) => { p.house = Object.values(o.decor); p.decor = o.decor; p.life.stage = 'adult'; s.hour = o.hour; p.begin('sit'); }, { decor: { back, side, floor, bed, den, pond: 'boat', sky: 'lights' }, hour });
     await page.waitForTimeout(900);
     await page.locator('.stage').screenshot({ path: shot(n) });
   }

@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { BED_X, type Body, type Fx, type FxKind, type Pet } from '../core/pet';
 import { SPOT_AT } from '../core/shop';
+import { DEN } from '../species/den';
 import { BAL } from '../data/balance';
 import { RIGS, type Rig } from '../species/rigs';
 import { Jet } from './Jet';
@@ -25,6 +26,8 @@ export class Scene {
   private soil = new Graphics();
   private world = new Container();
   private backs = new Container();
+  /** A moradia fica à frente dos enfeites do fundo e atrás de tudo o que se move. */
+  private dens = new Container();
   /** Brilho translúcido por cima dele, no ritual. */
   private veil = new Graphics();
   private glow = new Graphics();
@@ -70,7 +73,7 @@ export class Scene {
     this.jet = new Jet(this.front);
     this.calm = calm;
     app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.world, this.sky.air);
-    this.world.addChild(this.backs, this.glow, this.water, this.things, this.shade, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root, this.veil, this.front, this.reading);
+    this.world.addChild(this.backs, this.dens, this.glow, this.water, this.things, this.shade, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root, this.veil, this.front, this.reading);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
   }
   set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, this.mate, ...this.guests]) r.calm = v; }
@@ -116,7 +119,7 @@ export class Scene {
     const goal = this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR;
     if (Math.abs(goal - this.floor) > 0.2) { this.floor += (goal - this.floor) * (this.calm ? 1 : Math.min(1, dt * 9)); this.place(); }
     this.sky.update(dt, hour, this.month ?? now.getMonth(), this.world.y);
-    this.ground.tint = this.soil.tint = this.backs.tint = this.sky.ground;
+    this.ground.tint = this.soil.tint = this.backs.tint = this.dens.tint = this.sky.ground;
     this.bloom += Math.max(-dt / 8, Math.min(dt / 4, (this.pet.weather?.kind === 'bloom' ? 1 : 0) - this.bloom));
 
     this.water.clear();
@@ -240,6 +243,14 @@ export class Scene {
 
     for (const [key, id] of ['tree', 'rock', 'lantern', 'toadstool', 'fountain', 'telescope', 'castle', 'fence'].map((k) => [k, `home/${k}`])) this.snowOn(key, id, this.backs);
 
+    const home = p.den ? `${p.sp.id}/den-${p.den}` : '', x = BED_X + 2;
+    this.show('den', home || `${p.sp.id}/den-1`, home ? { x, y: -1 } : null, 1, '', this.dens);
+    this.snowOn('den', home || `${p.sp.id}/den-1`, this.dens);
+    // A beirada passa na frente dele: é o que o põe do lado de dentro.
+    const edge = this.show('den-front', `${home || `${p.sp.id}/den-1`}-front`, home ? { x, y: -1 } : null, 1, '', this.front);
+    if (edge) edge.tint = this.sky.ground;
+    const { w, open } = DEN;
+    this.sky.roof = home ? { x0: x - w / 2 + open.x - 4, x1: x - w / 2 + open.x + open.w + 4, h: open.h } : null;
     const nest = bed ? `home/${bed}` : 'thing/bed';
     this.show('bed', nest, { x: BED_X, y: -3 });
     this.snowOn('bed', nest);
@@ -379,6 +390,8 @@ export class Scene {
     // O cristal respira devagar.
     if (p.fire > 0) halo(p.fireX, -8 * p.hearth, p.hearth, shine * (p.lit === 'crystal' ? 0.8 + 0.2 * Math.sin(this.t * 0.9) : 1), color);
     if (p.decor.side === 'lantern' && Math.max(night, this.sky.gloom) > 0.1) halo(p.sideX, -24, 0.75, Math.max(night, this.sky.gloom * 0.8));
+    const lamp = p.den ? p.sp.dens[p.den - 1].light : null, late = Math.max(night, this.sky.gloom * 0.8);
+    if (lamp && late > 0.1) halo(BED_X + 2 + lamp.x, -lamp.y, lamp.size, late, lamp.color);
     // As luzes do varal acendem ao escurecer, sem piscar.
     if (p.decor.sky === 'lights' && Math.max(night, this.sky.gloom) > 0.1) {
       const k = Math.max(night, this.sky.gloom * 0.8), x0 = Math.round(this.w * SPOT_AT.back) - 63;

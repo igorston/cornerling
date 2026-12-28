@@ -9,7 +9,7 @@ import { rng } from './sim';
 
 /** Cuidados por dia, horas de foco por dia e petiscos por semana. */
 const CASES: [string, number, number, number][] = [['ninguém cuida', 0, 0, 0], ['2 cuidados', 2, 0, 1], ['4 cuidados e 2 h de foco', 4, 2, 2]];
-const DAYS = 150;
+const DAYS = 240;
 
 function live(sp: string, care: number, focus: number, treats: number, seed: number): object {
   const H = 9, step = 0.25, n = (H * 3600) / step, base = new Date(2026, 1, 2), asks: Req[] = ['feed', 'play', 'water', 'pet'];

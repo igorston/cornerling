@@ -30,6 +30,11 @@ export const capybara: Species = {
   family: 'pair',
   diet: 'graze',
   food: 'thing/melon',
+  dens: [
+    { name: 'Abrigo de junco', light: null },
+    { name: 'Cabana de palha', light: { x: 0, y: 34, size: 0.5, color: 0xffcd75 } },
+    { name: 'Palafita', light: { x: 10, y: 49, size: 0.55, color: 0xffcd75 } },
+  ],
   say: {
     scorch: '{Ele|Ela} perdeu a paciência e jogou terra na barra. Os botões vão se recuperar aos poucos.',
     egg: 'Há um ninho na cena. O filhote vai nascer daqui a algumas horas.',

@@ -45,6 +45,11 @@ export const dragon: Species = {
   family: 'egg',
   diet: 'hunt',
   food: 'thing/meat-raw',
+  dens: [
+    { name: 'Toca de pedra', light: null },
+    { name: 'Gruta de cristal', light: { x: 0, y: 50, size: 0.7, color: 0x73eff7 } },
+    { name: 'Torre do tesouro', light: { x: 17, y: 46, size: 0.55, color: 0xffcd75 } },
+  ],
   say: {
     scorch: 'Ele perdeu a paciência e soprou na barra. Os botões vão se recuperar aos poucos.',
     left: 'O adulto voou para o horizonte. Dê um nome ao filhote na Ficha.',

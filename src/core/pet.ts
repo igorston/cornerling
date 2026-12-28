@@ -47,7 +47,7 @@ const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', s
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
 const CASUAL = new Set<Act>([
   'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'read', 'come', 'host', 'cheer', 'nag',
-  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'butterfly', 'rainbow', 'feel', 'sigh',
+  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'shelter', 'butterfly', 'rainbow', 'feel', 'sigh',
 ]);
 /** Ações que podem começar com ele no ar. Qualquer outra pousa antes. */
 const AIR = new Set<Act>(['glide', 'land', 'held']);
@@ -265,6 +265,10 @@ export class Pet {
   get climate(): Climate | null { return climateOf(this.sky, this.weather?.kind, this.night); }
   /** Molhado demais para cuspir fogo. A pimenta vence a chuva. */
   get doused(): boolean { return this.variant.needsDry && this.raining && !this.mega; }
+  /** Nível da moradia, ou 0 sem ela. */
+  get den(): number { return itemById(this.decor.den ?? '')?.level ?? 0; }
+  /** Está dentro da moradia, no chão? */
+  get indoors(): boolean { return this.den > 0 && this.y < 1 && Math.abs(this.x - this.bedX) < 16; }
   /** Noite de céu aberto, com o telescópio na cena. */
   get starry(): boolean { return this.night && this.decor.side === 'telescope' && !this.raining && !this.weather && !['cloudy', 'fog', 'snow'].includes(this.sky); }
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
@@ -404,9 +408,11 @@ export class Pet {
   }
 
   owns(id: string): boolean { return this.house.includes(id); }
+  /** Falta o nível anterior da moradia? */
+  locked(id: string): boolean { const n = itemById(id)?.level ?? 1; return n > 1 && !this.owns(`den-${n - 1}`); }
   buy(id: string): boolean {
     const it = itemById(id);
-    if (!it || isTreat(it) || this.owns(id) || this.coins < it.price) return false;
+    if (!it || isTreat(it) || this.owns(id) || this.locked(id) || this.coins < it.price) return false;
     this.coins -= it.price;
     this.house.push(id);
     this.use(id);
@@ -514,7 +520,9 @@ export class Pet {
     if (this.bug) this.bug.t += dt;
     if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
     const c = this.climate;
-    this.irked = c && this.variant.feels[c].like < 0 ? this.irked + dt : Math.max(0, this.irked - dt * 2);
+    // Dentro de casa, o clima ruim não incomoda, e o incômodo passa.
+    const bad = !!c && this.variant.feels[c].like < 0;
+    this.irked = bad && !this.indoors ? this.irked + dt : Math.max(0, this.irked - dt * (bad ? BAL.den.ease[this.den - 1] : 2));
     const hurt = this.patience.isBroken;
     this.patience.update(dt);
     if (hurt && !this.patience.isBroken) this.events.push('healed');
@@ -709,6 +717,7 @@ export class Pet {
     if (this.decor.back === 'tree') w.shade = 1.6;
     if (this.decor.side === 'rock') w.perch = 1.4;
     if (this.starry) w.stargaze = 3;
+    if (this.den && feel && feel.like < 0) w.shelter = BAL.den.pull;
     for (const [k, m] of Object.entries(this.temper.likes)) if (w[k as Act]) w[k as Act]! *= m;
     // Não repete a última, para o dia variar.
     if (w[this.lastIdle]) w[this.lastIdle] = 0;

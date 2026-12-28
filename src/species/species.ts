@@ -57,6 +57,8 @@ export interface Temper {
   /** Peso de cada necessidade no humor, e o quanto petiscos e moedas alegram (1 = normal). */
   cares: { food: number; water: number; energy: number; fun: number; treats: number };
 }
+/** Um nível da moradia. `light` é a janela que se acende à noite, em pixels a partir do meio do chão dela. */
+export interface Den { name: string; light: { x: number; y: number; size: number; color: number } | null; }
 export interface Species {
   id: string;
   name: string;
@@ -82,6 +84,8 @@ export interface Species {
   swims: boolean;
   /** A arte da comida que você dá, como chega. */
   food: string;
+  /** A moradia, em três níveis, da mais simples à melhor. A arte é `<id>/den-1` a `den-3`, com uma beirada `-front`. */
+  dens: readonly [Den, Den, Den];
   /** Textos que mudam com a espécie (acontecimentos e o botão do ovo); o resto vem de `TXT`. */
   say: Partial<Record<Said, string>>;
   /** Onde quem partiu é visto, nos cartões-postais. */
