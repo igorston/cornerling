@@ -363,7 +363,7 @@ test('colo, chamado e foco na janelinha', async ({ page }) => {
 test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ page, context }) => {
   const asked: string[] = [];
   let reply: 'ok' | 'fail' = 'ok';
-  await context.route(/^https?:/, (route) => { asked.push(route.request().url()); return reply === 'ok' ? route.fulfill({ json: { current: { weather_code: 63, wind_speed_10m: 4, temperature_2m: 19 } }, headers: { 'access-control-allow-origin': '*' } }) : route.abort(); });
+  await context.route(/^https?:/, (route) => { asked.push(route.request().url()); return reply === 'ok' ? route.fulfill({ json: { current: { weather_code: 63, wind_speed_10m: 4, temperature_2m: 19 }, daily: { time: ['2026-12-28'], temperature_2m_max: [24], temperature_2m_min: [17] } }, headers: { 'access-control-allow-origin': '*' } }) : route.abort(); });
   await page.goto(`${FILE}?debug=1`);
   await ready(page);
   await page.waitForTimeout(800);
@@ -376,7 +376,7 @@ test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ p
   await page.locator('.stage').screenshot({ path: shot('25-ajustes') });
   await page.waitForTimeout(1500);
   expect(asked.length).toBe(1);
-  expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m,temperature_2m$/);
+  expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1$/);
   reply = 'fail';
   await page.getByLabel('Tempo lá fora').selectOption({ label: 'Recife (PE)' });
   await page.waitForTimeout(600);

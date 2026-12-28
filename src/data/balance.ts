@@ -60,6 +60,9 @@ export const BAL = {
    */
   spirit: { start: 70, tau: 900, love: 0.4, stress: 0.45, joy: 14, pride: 6, lift: 5, coin: 1, liked: 6, hated: 14, soothe: 2400, relief: 5400, gloomy: 32, happy: 66 },
 
+  /** Tempo da cidade: calor quando a máxima do dia passa `above` graus do normal do mês, frio quando a mínima fica `below` abaixo. Sem o normal, `hot` e `cold` valem para a temperatura de agora. */
+  heat: { above: 4, below: 4, hot: 31, cold: 13 },
+
   /** Cenas especiais: a primeira, e o intervalo entre elas (mínimo e o quanto pode variar). */
   firstScene: 2400,
   scene: [8400, 5400],

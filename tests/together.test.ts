@@ -8,7 +8,8 @@ import { startVisit, visitRate } from '../src/core/visit';
 import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
 import { fit, TXT } from '../src/data/strings';
-import { CityWeather, fromCode, HOUR } from '../src/net/weather';
+import { NORMALS } from '../src/data/normals';
+import { CityWeather, fromCode, heatOf, HOUR, skyUrl } from '../src/net/weather';
 import { SPECIES } from '../src/species';
 import { dragon } from '../src/species/dragon';
 import { CLIMATES, type Climate, type Species, type Variant, type Weather } from '../src/species/species';
@@ -599,7 +600,14 @@ describe('tempo lá fora', () => {
     expect([w.now(c, HOUR + 1), calls]).toEqual([null, 2]);
     expect([0, 3, 45, 53, 63, 81, 95].map((k) => fromCode(k, 5))).toEqual(['clear', 'cloudy', 'fog', 'drizzle', 'rain', 'rain', 'storm']);
     expect(fromCode(1, 40)).toBe('wind');
-    expect([[0, 33], [0, 31], [1, 22], [0, 9], [73, -2], [61, 33]].map(([k, c]) => fromCode(k, 5, c))).toEqual(['hot', 'hot', 'clear', 'cold', 'snow', 'rain']);
+    expect([fromCode(0, 5, 'hot'), fromCode(3, 5, 'cold'), fromCode(73, 5, 'hot'), fromCode(61, 5, 'hot'), fromCode(1, 40, 'hot')]).toEqual(['hot', 'cold', 'snow', 'rain', 'wind']);
+    // Calor e frio pelo normal de cada cidade no mês: o mesmo dia de 32 °C é onda de calor em Curitiba, e não em Manaus.
+    const day = (city: string, month: number, max: number, min: number) => heatOf({ city, month, max, min, now: 25 });
+    expect([day('belo-horizonte-mg', 11, 34, 21), day('belo-horizonte-mg', 11, 29, 19), day('curitiba-pr', 11, 32, 18), day('manaus-am', 11, 32, 24), day('belo-horizonte-mg', 6, 22, 8), day('manaus-am', 6, 30, 23)]).toEqual(['hot', null, 'hot', null, 'cold', null]);
+    // Sem o normal ou sem a máxima do dia, vale a temperatura de agora.
+    expect([heatOf({ now: 33 }), heatOf({ now: 9 }), heatOf({ now: 22 }), heatOf({ city: 'belo-horizonte-mg', month: 11, now: 33 }), heatOf({})]).toEqual(['hot', 'cold', null, 'hot', null]);
+    for (const x of CITIES) expect(NORMALS[x.id]?.map((a) => a.length), x.id).toEqual([12, 12]);
+    expect(skyUrl(CITIES[0])).toMatch(/current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1$/);
     for (const x of CITIES) expect(x.lat > -34 && x.lat < 6 && x.lon > -75 && x.lon < -34 && !!x.name).toBe(true);
     expect(new Set(CITIES.map((x) => x.id)).size).toBe(CITIES.length);
   });

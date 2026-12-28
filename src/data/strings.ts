@@ -70,7 +70,7 @@ export const TXT = {
   },
   sky: {
     label: 'Tempo lá fora', off: 'Imaginário, sem internet',
-    note: 'Ao escolher uma cidade, o jogo passa a consultar o tempo e a temperatura dela uma vez por hora pela internet. Só a localização aproximada da cidade é enviada. No trabalho, confirme antes com a TI. Dados:',
+    note: 'Ao escolher uma cidade, o jogo passa a consultar o tempo e a temperatura dela uma vez por hora pela internet, e compara com o normal da cidade para saber se é calor ou frio fora do comum. Só a localização aproximada da cidade é enviada. No trabalho, confirme antes com a TI. Dados:',
   },
   skies: { clear: 'Céu limpo', cloudy: 'Nublado', drizzle: 'Garoa', rain: 'Chuva', storm: 'Tempestade', wind: 'Vento', fog: 'Neblina', hot: 'Calor', cold: 'Frio', snow: 'Neve' } as Record<Sky, string>,
   backup: 'Cópia de segurança',
