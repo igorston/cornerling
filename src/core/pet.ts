@@ -1081,7 +1081,8 @@ export class Pet {
     this.v += clamp(speed - this.v, -a * dt, a * dt);
     // Para os lados e para o fundo ao mesmo tempo, chegando nos dois juntos. Cada direção freia por conta própria.
     const left = Math.max(far - near, 0), hurry = Math.max(this.v, BAL.speed.walk);
-    if (brake) this.v = Math.min(this.v, Math.sqrt(2 * a * left) + 4);
+    // Se o alvo vem ao encontro dele, freia forte, mas nunca de uma vez.
+    if (brake) this.v = Math.min(this.v, Math.max(Math.sqrt(2 * a * left) + 4, this.v - BAL.speed.brake * dt));
     if (left > 0) this.x += dir * Math.min(far, this.v * dt);
     const deep = Math.abs(dz), pace = left > 1 ? Math.min(hurry, (hurry * deep) / left) : Math.min(hurry, Math.sqrt(2 * a * deep) + 2);
     this.z += Math.sign(dz) * Math.min(deep, pace * dt);
