@@ -1,6 +1,7 @@
 import type { Mood } from '../core/mood';
 import type { Needs, Pet } from '../core/pet';
 import type { Req } from '../core/requests';
+import type { Step } from '../core/steps';
 import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
 
@@ -10,6 +11,8 @@ export interface Prefs {
   city: string;
   /** Dicas já vistas. */
   seen: string[];
+  /** Missões do começo já cumpridas. */
+  steps: string[];
   /** Ciclos de gerações, ou o mesmo pet para sempre. */
   life: Life;
 }
@@ -44,6 +47,14 @@ export const ui = $state({
   open: false,
   /** Lista suspensa aberta, e a tela escolhida nela. */
   menu: false,
+  /** Tela de início: menu, confirmação, escolha do animal, ovo e nascimento. Nulo durante o jogo. */
+  title: null as 'menu' | 'wipe' | 'pick' | 'egg' | 'born' | null,
+  hasSave: false,
+  /** Quem está salvo, em uma linha, abaixo de Continuar. */
+  saveLine: '',
+  canFloat: false,
+  /** Missão mostrada agora. */
+  step: null as Step | null,
   screen: null as Screen | null,
   last: 'pet' as Screen,
   /** Dica mostrada agora, uma única vez cada. */
@@ -54,7 +65,7 @@ export const ui = $state({
   /** Muda quando algo que as telas leem direto do pet mudou. */
   rev: 0,
 });
-export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, pause: 50, city: '', seen: [], life: 'cycles' });
+export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, pause: 50, city: '', seen: [], steps: [], life: 'cycles' });
 
 /** O que a interface pode pedir ao jogo. */
 export interface Actions {
@@ -68,7 +79,13 @@ export interface Actions {
   treat(id: string): ReturnType<Pet['giveTreat']>;
   /** Põe outra espécie na janelinha. */
   swap(species: string): void;
-  /** Começa do zero com este animal, sem guardar o de agora. */
+  /** Continua de onde parou: abre a janelinha, ou volta ao ovo que ainda não abriu. */
+  resume(): void;
+  /** Sai da tela de início para o jogo, na janelinha ou nesta página. */
+  enter(float: boolean): void;
+  nameIt(name: string): void;
+  skipSteps(): void;
+  /** Começa do zero com este animal, sem guardar o de agora. As opções ficam. */
   choose(species: string): void;
   /** Apaga todos os pets e ajustes e recomeça. */
   reset(): void;

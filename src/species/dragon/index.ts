@@ -3,7 +3,8 @@ import * as feels from './feels';
 
 export const dragon: Species = {
   id: 'dragon',
-  name: 'Dragãozinho',
+  name: 'Dragão',
+  about: 'Voa, sopra e muda o tempo. Pode nascer de cinco elementos.',
   stages: { baby: 'filhote', teen: 'jovem', adult: 'adulto' },
   build: {
     baby: { reach: 17, mouth: 27, tall: 48 },

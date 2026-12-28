@@ -10,7 +10,9 @@
   import Dropdown from './Dropdown.svelte';
   import Settings from './Settings.svelte';
   import Shop from './Shop.svelte';
-  import { ICONS, SCREENS, ui, type Actions, type Screen } from './state.svelte';
+  import Title from './Title.svelte';
+  import { STEPS } from '../core/steps';
+  import { ICONS, prefs, SCREENS, ui, type Actions, type Screen } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
   const icons: [Need, string][] = [['food', 'feed'], ['water', 'water'], ['energy', 'sleep'], ['fun', 'play']];
@@ -18,15 +20,17 @@
   const views = { pet: Card, shop: Shop, album: Album, settings: Settings };
   let over = $state<HTMLElement>();
   let tabs = $state<HTMLElement>();
+  let alone = $state<HTMLElement>();
   let wasOpen = false;
 
   // Ao abrir uma tela, o foco vai para a aba dela; ao fechar tudo, volta para o botão do menu.
   $effect(() => {
     const screen = ui.screen, open = !!screen || ui.menu;
     void tick().then(() => {
-      if (screen) tabs?.querySelector<HTMLElement>('[aria-selected=true]')?.focus();
+      if (screen && ui.title) alone?.focus();
+      else if (screen) tabs?.querySelector<HTMLElement>('[aria-selected=true]')?.focus();
       // Só para quem está no teclado: com o mouse, o foco no botão deixaria a barra aberta.
-      else if (!open && wasOpen && ui.byKeys) over?.querySelector<HTMLElement>('[data-menu]')?.focus();
+      else if (!open && wasOpen && ui.byKeys && !ui.title) over?.querySelector<HTMLElement>('[data-menu]')?.focus();
       wasOpen = open;
     });
   });
@@ -41,6 +45,7 @@
   function outside(e: PointerEvent) { e.stopPropagation(); ui.menu = false; }
 </script>
 
+{#if ui.title}<Title {act} />{:else}
 <div class="over" inert={!!ui.screen} bind:this={over}>
   <div class="alerts">
     {#if !ui.open}
@@ -54,7 +59,11 @@
     {#if ui.suitor}
       <button type="button" class="btn" onclick={() => act.court()}><img src={artUrl('icon/pet')} alt="" />{TXT.court}</button>
     {/if}
-    {#if !ui.named && ui.open && !ui.tip}<button type="button" class="btn" onclick={() => choose('pet')}><img src={artUrl('icon/card')} alt="" />{TXT.giveName}</button>{/if}
+    {#if ui.step}
+      <p class="tip frame"><span><b>{TXT.steps.title(prefs.steps.length + 1, STEPS.length)}:</b> {fit(TXT.steps.ask[ui.step], ui.sex)}</span><span class="prize">+{BAL.steps.each}<img src={artUrl('thing/coin')} alt={TXT.coins} /></span>
+        {#if ui.step === 'name'}<button type="button" class="btn" onclick={() => choose('pet')}>{TXT.screens.pet}</button>{/if}
+        <button type="button" class="btn quiet" aria-label={TXT.steps.skip} title={TXT.steps.skip} onclick={() => act.skipSteps()}><img src={artUrl('icon/close')} alt="" /></button></p>
+    {:else if !ui.named && ui.open && !ui.tip}<button type="button" class="btn" onclick={() => choose('pet')}><img src={artUrl('icon/card')} alt="" />{TXT.giveName}</button>{/if}
     {#if ui.tip}<p class="tip frame">{fit(TXT.tips[ui.tip], ui.sex)} <button type="button" class="btn" onclick={() => act.tipSeen()}>{TXT.gotIt}</button></p>{/if}
   </div>
   <Bar {act} />
@@ -63,20 +72,21 @@
     <Dropdown {choose} close={() => (ui.menu = false)} />
   {/if}
 </div>
+{/if}
 
 {#if ui.screen}
   {@const View = views[ui.screen]}
   <div class="sheet" role="dialog" aria-label={TXT.screens[ui.screen]}>
     <header>
-      <div class="tabs" role="tablist" aria-label={TXT.menu} tabindex="-1" bind:this={tabs} onkeydown={keys}>
+      {#if ui.title}<h2 class="alone" bind:this={alone} tabindex="-1">{TXT.screens.settings}</h2>{:else}<div class="tabs" role="tablist" aria-label={TXT.menu} tabindex="-1" bind:this={tabs} onkeydown={keys}>
         {#each SCREENS as s (s)}
           <button type="button" role="tab" id={`tab-${s}`} aria-selected={ui.screen === s} aria-controls="screen" tabindex={ui.screen === s ? 0 : -1} onclick={() => choose(s)}><img src={artUrl(`icon/${ICONS[s]}`)} alt="" /><span>{TXT.screens[s]}</span></button>
         {/each}
-      </div>
+      </div>{/if}
       <button type="button" class="btn quiet close" aria-label={TXT.close} title={`${TXT.close} (Esc)`} onclick={() => (ui.screen = null)}><img src={artUrl('icon/close')} alt="" /></button>
     </header>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="body" id="screen" role="tabpanel" aria-labelledby={`tab-${ui.screen}`} tabindex="0">
+    <div class="body" id="screen" role={ui.title ? 'region' : 'tabpanel'} aria-label={TXT.screens[ui.screen]} tabindex="0">
       {#key ui.screen}<View {act} />{/key}
     </div>
   </div>
@@ -89,6 +99,8 @@
   .alerts .btn { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
   .pill { display: flex; align-items: center; margin: 2px; padding: 2px 3px; }
   .tip { display: flex; align-items: center; gap: 8px; margin: 2px; padding: 2px 3px 2px 8px; }
+  .prize { display: flex; align-items: center; gap: 3px; font: var(--px)/1.2 var(--pix); color: #ffcd75; }
+  .sheet .alone { flex: 1; margin: 4px 4px 6px; outline: none; }
   .outside { position: absolute; inset: 0; }
   .sheet { position: absolute; inset: 0; display: flex; flex-direction: column; background: #1a1c2c; line-height: 1.4; }
   header { display: flex; align-items: flex-end; gap: 8px; padding: 4px 6px 0; background: #333c57; box-shadow: inset 0 -2px #566c86; }

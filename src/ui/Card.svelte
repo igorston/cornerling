@@ -24,7 +24,7 @@
 <div class="card">
   <div class="portrait frame"><img src={portrait} alt="" /></div>
   <div class="about">
-    <label>{TXT.name} <input type="text" maxlength="16" value={life.name} placeholder={TXT.noName} oninput={rename} autocomplete="off" spellcheck="false" /></label>
+    <label>{TXT.name} <input type="text" maxlength="16" value={life.name} placeholder={TXT.noName} oninput={rename} onchange={() => act.nameIt(act.pet.life.name)} autocomplete="off" spellcheck="false" /></label>
     {#if pet.unborn}
       <p>{TXT.unborn}</p>
     {:else}

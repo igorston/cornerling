@@ -106,7 +106,7 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   await pip.waitForTimeout(300);
   await pip.screenshot({ path: shot('13-lista') });
   await pip.keyboard.press('ArrowUp');
-  await expect(pip.getByRole('menuitem', { name: 'Ajustes' })).toBeFocused();
+  await expect(pip.getByRole('menuitem', { name: 'Opções' })).toBeFocused();
   await pip.keyboard.press('ArrowUp');
   await pip.keyboard.press('Enter');
   await expect(pip.getByRole('dialog', { name: 'Álbum' })).toBeVisible();
@@ -114,7 +114,7 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   const tab = (name: string) => pip.getByRole('tab', { name });
   await expect(tab('Álbum')).toBeFocused();
   await pip.keyboard.press('ArrowRight');
-  await expect(tab('Ajustes')).toBeFocused();
+  await expect(tab('Opções')).toBeFocused();
   await pip.keyboard.press('ArrowRight');
   await expect(tab('Ficha')).toBeFocused();
   await expect(pip.getByRole('dialog', { name: 'Ficha' })).toBeVisible();
@@ -155,7 +155,7 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await page.mouse.click(...(await page.locator('.stage').boundingBox().then((b) => [b!.x + b!.width * 0.45, b!.y + b!.height * 0.6] as const)));
   await expect(page.getByRole('menu')).toHaveCount(0);
   expect(await pet(page, (p) => p.love)).toBeLessThanOrEqual(love);
-  await go('Ajustes');
+  await go('Opções');
   await audit('ajustes');
   await page.locator('.stage').screenshot({ path: shot('07-menu') });
   await page.getByLabel('Texto e botões maiores').check();
@@ -201,7 +201,7 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await go('Álbum');
   await audit('album');
   await page.locator('.stage').screenshot({ path: shot('10-album') });
-  await go('Ajustes');
+  await go('Opções');
   const pick = (name: string, buffer: Buffer) => page.locator('input[type=file]').setInputFiles({ name, mimeType: 'text/plain', buffer });
   await pick('ruim.txt', Buffer.from('nada'));
   await expect(page.getByText('não é uma cópia válida')).toBeVisible();
@@ -313,13 +313,13 @@ test('a interface cabe em toda largura, com letra comum ou grande, e os alvos t�
   const { errors } = await boot(page);
   const set = (code: string) => page.evaluate((c) => new Function('ui', 'prefs', 'pet', c)((window as any).__ui, (window as any).__prefs, (window as any).__pet), code);
   await set("prefs.pinned = true; prefs.seen = ['drag', 'focus']; pet.life.name = 'Brasa'; pet.coins = 188; pet.needs.food = 10");
-  for (const width of [300, 420, 900]) for (const big of [false, true]) for (const screen of [null, 'pet', 'shop', 'album', 'settings']) {
+  for (const width of [300, 420, 900]) for (const big of [false, true]) for (const screen of [null, 'pet', 'shop', 'album', 'settings', 'title:menu', 'title:wipe', 'title:pick', 'title:born']) {
     await page.locator('#home').evaluate((el, w) => { el.style.width = `${w}px`; }, width);
-    await set(`prefs.big = ${big}; ui.screen = ${JSON.stringify(screen)}`);
+    await set(`prefs.big = ${big}; ui.hasSave = ui.canFloat = true; ui.saveLine = 'Brasa, adulto, 12ª geração'; ui.screen = ${JSON.stringify(screen?.startsWith('title') ? null : screen)}; ui.title = ${JSON.stringify(screen?.startsWith('title') ? screen.slice(6) : null)}`);
     await page.waitForTimeout(260);
     const bad = await page.evaluate(() => {
       const box = document.querySelector('.stage')!.getBoundingClientRect(), out: string[] = [];
-      const open = !!document.querySelector('.sheet'), all = [...document.querySelectorAll<HTMLElement>(open ? '.sheet *' : '.bar *')];
+      const open = !!document.querySelector('.sheet'), all = [...document.querySelectorAll<HTMLElement>(open ? '.sheet *' : document.querySelector('.title') ? '.title *' : '.bar *')];
       const seen = (e: HTMLElement) => e.checkVisibility() && !e.closest('.sr') && e.getBoundingClientRect().width > 1;
       for (const e of all.filter(seen)) { const r = e.getBoundingClientRect(); if (r.right > box.right + 1 || r.left < box.left - 1) out.push(`fora: ${e.className || e.tagName}`); }
       // Alvos de pelo menos 24 px, como pede a WCAG 2.2.
@@ -329,7 +329,7 @@ test('a interface cabe em toda largura, com letra comum ou grande, e os alvos t�
     });
     expect(bad, `${width} px, ${big ? 'grande' : 'normal'}, ${screen ?? 'barra'}`).toEqual([]);
   }
-  await set("ui.screen = null; prefs.plain = true");
+  await set("ui.screen = ui.title = null; prefs.plain = true");
   await expect(page.locator('body')).toHaveClass(/plain/);
   expect(errors).toEqual([]);
 });
@@ -344,7 +344,7 @@ test('alto contraste e movimento reduzido', async ({ page }) => {
   await page.locator('.stage').screenshot({ path: shot('11-alto-contraste') });
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.locator('.stage').screenshot({ path: shot('12-alto-contraste-menu') });
-  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await page.getByRole('menuitem', { name: 'Opções' }).click();
   expect(errors).toEqual([]);
 });
 
@@ -428,7 +428,7 @@ test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ p
   expect(asked).toEqual([]);
   await page.locator('.stage').hover();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await page.getByRole('menuitem', { name: 'Opções' }).click();
   await page.getByLabel('Cidade').selectOption({ label: 'Brasília (DF)' });
   await expect.poll(() => pet(page, (p) => p.sky)).toBe('rain');
   await page.locator('.stage').screenshot({ path: shot('25-ajustes') });
@@ -667,19 +667,84 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
   expect(errors).toEqual([]);
 });
 
-test('primeira vez: escolhe o animal; em Ajustes, recomeça do zero', async ({ page }) => {
-  const { errors } = await boot(page);
-  const start = page.getByRole('region', { name: 'Primeiro pet' });
-  await expect(start.getByRole('button')).toHaveText([/^Drag/, 'Capivara']);
-  await page.screenshot({ path: shot('40-primeira-vez') });
-  await start.getByRole('button', { name: 'Capivara' }).click();
+test('tela de início: começar, escolher, chocar, dar nome, cumprir missões, continuar e começar de novo', async ({ page }) => {
+  const errors: string[] = [];
+  page.context().on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)));
+  page.on('pageerror', (e) => errors.push(e.message));
+  const open = async () => { await page.goto('about:blank'); await page.goto(`${FILE}?debug=1&title`); await ready(page); };
+  const audit = async (where: string) => { await page.waitForTimeout(600); const { violations } = await new AxeBuilder({ page }).include('body').analyze(); expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]); await page.screenshot({ path: shot(`40-${where}`) }); };
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  await open();
+  await expect(button('Continuar')).toHaveCount(0);
+  await expect(button('Começar')).toBeFocused();
+  await audit('inicio');
+  // Só com o teclado: as opções abrem sem abas, e Esc volta ao menu.
+  await page.keyboard.press('ArrowDown');
+  await expect(button('Opções')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Opções' })).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Opções' })).toBeFocused();
+  await expect(button('Fechar')).toBeVisible();
+  await audit('opcoes');
+  await page.keyboard.press('Escape');
+  await expect(button('Começar')).toBeFocused();
+  // Enquanto ninguém escolhe, nada é guardado.
+  await page.waitForTimeout(3500);
+  expect(await page.evaluate(() => localStorage.getItem('work-companion:a') ?? localStorage.getItem('work-companion:b'))).toBeNull();
+  await page.keyboard.press('Enter');
+  await audit('escolha');
+  await button(/^Capivara/).click();
   await ready(page);
-  expect(await pet(page, (p) => p.sp.id)).toBe('capybara');
-  await expect(start).toHaveCount(0);
+  await expect(button('Conhecer o filhote')).toBeVisible();
+  expect(await pet(page, (p) => [p.sp.id, p.unborn])).toEqual(['capybara', true]);
+  await audit('ovo');
+  await button('Conhecer o filhote').click();
+  await expect(page.getByRole('heading', { name: 'Nasceu!' })).toBeVisible({ timeout: 15_000 });
+  await audit('nasceu');
+  await page.getByLabel(/Que nome/).fill('Pipoca');
+  // Dar o nome e soltar a janelinha são as duas primeiras missões.
+  const [pip] = await Promise.all([page.context().waitForEvent('page'), button('Soltar a janelinha').click()]);
+  await pip.waitForTimeout(700);
+  expect(await pet(page, (p) => [p.life.name, p.coins])).toEqual(['Pipoca', 4]);
+  await pip.mouse.move(200, 60);
+  await expect(pip.getByText('Missão 3 de 6:')).toBeVisible();
+  await pip.screenshot({ path: shot('40-missao') });
+  for (const n of ['Alimentar', 'Levar para beber', 'Brincar', 'Fazer carinho']) { await pip.getByRole('button', { name: new RegExp(`^${n}`) }).click(); await pip.waitForTimeout(150); }
+  expect(await page.evaluate(() => (window as any).__prefs.steps.length)).toBe(6);
+  await expect(pip.getByText(/^Missão/)).toHaveCount(0);
+  // Fechar a janelinha volta ao início, agora com Continuar.
+  await page.evaluate(() => (window as any).__floating.win.close());
+  await expect(button(/^Continuar\s*Pipoca, filhote/)).toBeFocused();
+  await audit('continuar');
+  await open();
+  const [again] = await Promise.all([page.context().waitForEvent('page'), button(/^Continuar/).click()]);
+  await expect(again.locator('canvas')).toBeVisible();
+  await page.evaluate(() => (window as any).__floating.win.close());
+  // Começar de novo avisa, e até a escolha nada se perde.
+  await button('Começar de novo').click();
+  await expect(button('Voltar')).toBeFocused();
+  await audit('de-novo');
+  await button('Escolher outro').click();
+  await page.keyboard.press('Escape');
+  await expect(button(/^Continuar\s*Pipoca/)).toBeVisible();
+  await page.evaluate(() => { (window as any).__prefs.big = true; });
+  await button('Começar de novo').click();
+  await button('Escolher outro').click();
+  await button(/^Dragão/).click();
+  await ready(page);
+  await expect(button('Abrir o ovo')).toBeVisible();
+  expect(await pet(page, (p) => [p.sp.id, p.coins, p.life.gen, p.unborn])).toEqual(['dragon', 0, 1, true]);
+  expect(await page.evaluate(() => [(window as any).__prefs.big, (window as any).__prefs.steps])).toEqual([true, []]);
+  expect(errors).toEqual([]);
+});
+
+test('em Opções, recomeçar do zero apaga tudo', async ({ page }) => {
+  const { errors } = await boot(page);
   await pet(page, (p) => { p.coins = 30; });
   await page.locator('.stage').hover();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await page.getByRole('menuitem', { name: 'Opções' }).click();
   await page.getByRole('button', { name: 'Recomeçar do zero' }).click();
   await page.locator('.stage').screenshot({ path: shot('41-recomecar') });
   await page.getByRole('button', { name: 'Cancelar' }).last().click();
@@ -687,11 +752,7 @@ test('primeira vez: escolhe o animal; em Ajustes, recomeça do zero', async ({ p
   await page.getByRole('button', { name: 'Recomeçar do zero' }).click();
   await page.getByRole('button', { name: 'Apagar e recomeçar' }).click();
   await ready(page);
-  await expect(start.getByRole('button')).toHaveCount(2);
   expect(await pet(page, (p) => [p.sp.id, p.coins, p.life.gen])).toEqual(['dragon', 0, 1]);
-  // Ficar com o que já está: a escolha some, e ele continua o mesmo.
-  await start.getByRole('button', { name: /^Drag/ }).click();
-  await expect(start).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

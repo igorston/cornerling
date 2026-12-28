@@ -4,6 +4,7 @@ import type { Req, Verdict } from '../core/requests';
 import type { Sky } from '../core/sky';
 import type { Sex } from '../core/life';
 import type { Climate } from '../species/species';
+import type { Step } from '../core/steps';
 import type { Spot } from '../core/shop';
 import type { Season } from './calendar';
 
@@ -20,7 +21,7 @@ export const TXT = {
   away: 'Seu pet está na janelinha. Pode minimizar esta aba, mas não a feche.',
   noPip: 'Este navegador não abriu a janelinha sempre visível. Seu pet continua aqui na página.',
   crash: 'Não foi possível desenhar o pet neste navegador. Tente abrir no Edge ou no Chrome atualizado.',
-  noSave: 'O navegador não está guardando os dados. Use a cópia de segurança, em Ajustes.',
+  noSave: 'O navegador não está guardando os dados. Use a cópia de segurança, em Opções.',
   other: 'Seu pet já está aberto em outra aba ou janela.',
   takeOver: 'Cuidar {dele|dela} aqui',
   toolbar: 'Cuidar do pet',
@@ -60,7 +61,7 @@ export const TXT = {
     sleepy: 'com sono', nervous: 'nervos{o|a}', furious: 'furios{o|a}', sulky: 'emburrad{o|a}', proud: 'orgulhos{o|a}', gloomy: 'abatid{o|a}',
   } as Record<Mood, string>,
 
-  screens: { pet: 'Ficha', shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
+  screens: { pet: 'Ficha', shop: 'Lojinha', album: 'Álbum', settings: 'Opções' },
   close: 'Fechar',
   name: 'Nome',
   swap: 'Pet na janelinha',
@@ -89,7 +90,15 @@ export const TXT = {
   loadBad: 'Este arquivo não é uma cópia válida.',
   loadDone: 'Cópia restaurada.',
   unborn: 'Um ovo, pronto para abrir. Use o botão Abrir o ovo.',
-  start: { label: 'Primeiro pet', ask: 'Com quem você quer começar? O jeito e as cores ele já traz de nascença.' },
+  title: {
+    label: 'Começo', resume: 'Continuar', again: 'Começar de novo', begin: 'Começar', options: 'Opções', here: 'Jogar nesta página', back: 'Voltar', play: 'Jogar',
+    wipe: 'Seus pets, moedas, compras e álbum serão apagados quando você escolher o novo animal. As opções ficam como estão. Não dá para desfazer: se quiser guardar, baixe uma cópia antes.', wipeYes: 'Escolher outro',
+    pick: 'Quem vai nascer?', egg: 'Seu ovo está pronto!', nest: 'O ninho está pronto!', born: 'Nasceu!', name: 'Que nome {ele|ela} vai ter?',
+  },
+  steps: {
+    title: (n: number, all: number) => `Missão ${n} de ${all}`, skip: 'Pular missões', done: (n: number) => `Missão cumprida: ${n} moedas.`, last: (n: number) => `Todas as missões cumpridas: ${n} moedas!`,
+    ask: { name: 'dê um nome, na Ficha', float: 'solte a janelinha, pela página', feed: 'dê algo para comer', water: 'leve para beber água', play: 'brinque com a bolinha', pet: 'faça um carinho' } as Record<Step, string>,
+  },
   reset: { button: 'Recomeçar do zero', ask: 'Apagar todos os pets, moedas, enfeites, álbum e ajustes, e recomeçar? Não dá para desfazer. Se quiser guardar, baixe uma cópia antes.', yes: 'Apagar e recomeçar', no: 'Cancelar' },
 
   focus: {

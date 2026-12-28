@@ -2,11 +2,11 @@
 
 Um companion em pixel art que deixa o seu dia e a sua tela mais animados, sem tirar a sua atenção.
 
-O seu pet mora em uma janelinha sempre visível, cuida de si, cresce e tem humor próprio. Comece com um dragãozinho ou uma capivara, e troque quando quiser em Ajustes. Sem som, sem notificações e sem cobrança: olhe quando quiser, brinque quando der.
+O seu pet mora em uma janelinha sempre visível, cuida de si, cresce e tem humor próprio. Escolha um dragão ou uma capivara, abra o ovo, dê um nome e cumpra as primeiras missões; dá para trocar de animal quando quiser, em Opções. Sem som, sem notificações e sem cobrança: olhe quando quiser, brinque quando der.
 
 **[Abrir o Cornerling](https://igorston.github.io/cornerling/)**
 
-<img src="docs/img/demo.png" width="630" alt="Um dragãozinho verde em pixel art recebe um pedaço de carne, assa com o próprio fogo, come e lambe os beiços.">
+<img src="docs/img/demo.png" width="630" alt="Um dragão verde em pixel art recebe um pedaço de carne, assa com o próprio fogo, come e lambe os beiços.">
 
 ## Como usar
 
@@ -45,7 +45,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **A capivara é uma capivara comum.** Não sopra nem muda o tempo: anda, pasta o capim que cresce pelo chão, come melancia do chão, toma banho na lagoa, rola na lama quando chove e treme na neve. Cada uma tem o seu temperamento e o seu tamanho, e nasce macho ou fêmea.
 
-**Deixa descendentes, se você quiser.** O dragão adulto bota um ovo, que só abre quando você clicar. A capivara adulta recebe a visita de alguém de fora; se você os apresentar, nasce um filhote, com um clique, depois de algumas horas no ninho. Depois o adulto parte para o horizonte (a capivara vai com o par), manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas. Prefere ficar com o mesmo pet? Em Ajustes, escolha **Vida: Para sempre**, e ele fica adulto ao seu lado, sem partir.
+**Deixa descendentes, se você quiser.** O dragão adulto bota um ovo, que só abre quando você clicar. A capivara adulta recebe a visita de alguém de fora; se você os apresentar, nasce um filhote, com um clique, depois de algumas horas no ninho. Depois o adulto parte para o horizonte (a capivara vai com o par), manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas. Prefere ficar com o mesmo pet? Em Opções, escolha **Vida: Para sempre**, e ele fica adulto ao seu lado, sem partir.
 
 **Vai para o seu colo.** Arraste para pegar, ou clique no chão para chamar.
 
@@ -63,13 +63,13 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 | M | Menu |
 | Esc | Fechar |
 
-Tudo funciona por teclado e toque, com descrições para leitores de tela, suporte ao alto contraste do Windows, opção de texto maior e de letra comum no lugar da pixelada. Os atalhos podem ser desligados em Ajustes.
+Tudo funciona por teclado e toque, com descrições para leitores de tela, suporte ao alto contraste do Windows, opção de texto maior e de letra comum no lugar da pixelada. Os atalhos podem ser desligados em Opções.
 
 ## Privacidade
 
-De fábrica, nada é enviado a lugar nenhum. Há uma única opção que usa a internet, desligada até você escolher: em Ajustes, o tempo da cena pode seguir o de uma cidade. Nesse caso, uma vez por hora, o jogo consulta o [Open-Meteo](https://open-meteo.com) com a localização aproximada da cidade escolhida. Sem GPS e sem pedir permissão de localização.
+De fábrica, nada é enviado a lugar nenhum. Há uma única opção que usa a internet, desligada até você escolher: em Opções, o tempo da cena pode seguir o de uma cidade. Nesse caso, uma vez por hora, o jogo consulta o [Open-Meteo](https://open-meteo.com) com a localização aproximada da cidade escolhida. Sem GPS e sem pedir permissão de localização.
 
-O pet vive no armazenamento do seu navegador, e por isso não acompanha você para outro navegador ou computador. Para levá-lo, use **Baixar cópia** e **Abrir cópia**, em Ajustes. Vale fazer isso de vez em quando, caso o navegador limpe os dados.
+O pet vive no armazenamento do seu navegador, e por isso não acompanha você para outro navegador ou computador. Para levá-lo, use **Baixar cópia** e **Abrir cópia**, em Opções. Vale fazer isso de vez em quando, caso o navegador limpe os dados.
 
 Usa no trabalho? Há uma [nota para a equipe de segurança](docs/seguranca.md).
 

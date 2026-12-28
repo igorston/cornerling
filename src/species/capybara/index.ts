@@ -5,6 +5,7 @@ import { capybara as feels } from './feels';
 export const capybara: Species = {
   id: 'capybara',
   name: 'Capivara',
+  about: 'Tranquila: pasta, nada na lagoa e forma família.',
   stages: { baby: 'filhote', teen: 'jovem', adult: 'adult{o|a}' },
   build: {
     baby: { reach: 22, mouth: 12, tall: 24 },

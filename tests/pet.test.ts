@@ -6,6 +6,7 @@ import { RUN } from '../src/core/acts';
 import { Pet, type Act } from '../src/core/pet';
 import { Patience, REQS } from '../src/core/requests';
 import { isTreat, ITEMS } from '../src/core/shop';
+import { complete, nextStep, STEPS } from '../src/core/steps';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
 import { carnival, easter, season } from '../src/data/calendar';
@@ -466,6 +467,19 @@ describe('lojinha', () => {
     expect(p.x).toBeLessThan(p.sideX);
     p.sky = 'rain';
     expect(p.starry).toBe(false);
+  });
+});
+
+describe('missões do começo', () => {
+  it('cada uma rende uma vez, em qualquer ordem, e a última rende mais', () => {
+    const done: string[] = [], b = BAL.steps;
+    expect(nextStep(done)).toBe('name');
+    expect([complete(done, 'feed', b.each, b.all), complete(done, 'feed', b.each, b.all)]).toEqual([b.each, 0]);
+    expect(nextStep(done)).toBe('name');
+    const rest = STEPS.filter((s) => s !== 'feed').map((s) => complete(done, s, b.each, b.all));
+    expect(rest).toEqual([b.each, b.each, b.each, b.each, b.each + b.all]);
+    expect(nextStep(done)).toBeNull();
+    for (const s of STEPS) expect(TXT.steps.ask[s]).toBeTruthy();
   });
 });
 

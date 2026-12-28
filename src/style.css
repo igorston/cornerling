@@ -11,13 +11,14 @@ body.plain { --pix: system-ui, sans-serif; }
 h1 { margin: 0; font: 32px/40px var(--pix); color: #ffcd75; text-shadow: 0 4px #b13e53; }
 #home { width: max(300px, min(840px, 92vw, (100vh - 300px) * 2.2)); aspect-ratio: 420 / 190; box-shadow: 0 -4px #566c86, 0 4px #566c86, -4px 0 #566c86, 4px 0 #566c86; }
 body.away #home { display: none; }
+/* Na tela de início, a cena é a protagonista: o resto da página espera. */
+body.titled:not(.away) > :is(header, #hint, #float) { display: none; }
+body.titled #home { width: max(300px, min(1050px, 94vw, (100vh - 60px) * 2.2)); }
 #hint { margin: 0; padding: 0 16px; text-align: center; color: #94b0c2; }
 #float { min-height: 44px; padding: 0 22px; }
-.start, .demo { display: grid; gap: 10px; justify-items: center; margin: 2px; padding: 12px 16px; background: #29366f; --rim: #566c86; }
-.start p, .demo p { margin: 0; text-align: center; }
-.start div, .demo div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; }
-.start button { display: grid; justify-items: center; align-content: end; gap: 6px; min-width: 128px; padding: 10px 14px 8px; }
-.start img { height: 52px; image-rendering: pixelated; }
+.demo { display: grid; gap: 10px; justify-items: center; margin: 2px; padding: 12px 16px; background: #29366f; --rim: #566c86; }
+.demo p { margin: 0; text-align: center; }
+.demo div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; }
 .demo select { min-height: 32px; padding: 4px 8px; font: inherit; color: #f4f4f4; background: #1a1c2c; border: 2px solid #566c86; }
 
 /* ---------- o palco ---------- */
@@ -31,16 +32,15 @@ body.away #home { display: none; }
 @container (min-width: 640px) { .over, .sheet { --fs: 17px; --px: 24px; --btn: 52px; } }
 
 /* ---------- peças de jogo: moldura com quina de pixel, luz em cima e sombra embaixo ---------- */
-.frame, .btn, #float, .start, .demo, .start button, .demo button { box-shadow: 0 -2px var(--rim), 0 2px var(--rim), -2px 0 var(--rim), 2px 0 var(--rim), inset 0 2px var(--lit, transparent), inset 0 -2px var(--shade, transparent); }
+.frame, .btn, #float, .demo, .demo button { box-shadow: 0 -2px var(--rim), 0 2px var(--rim), -2px 0 var(--rim), 2px 0 var(--rim), inset 0 2px var(--lit, transparent), inset 0 -2px var(--shade, transparent); }
 .frame { --rim: #566c86; background: #1a1c2c; }
-.btn, #float, .start button, .demo button { --face: #3b5dc9; --lit: #41a6f6; --shade: #29366f; --rim: #0b0c16; position: relative; margin: 2px; padding: 0 10px 1px; min-height: 28px; font: var(--px)/1.25 var(--pix); color: #f4f4f4; background: var(--face); border: 0; border-radius: 0; cursor: pointer; }
-.btn:hover, #float:hover, .start button:hover, .demo button:hover { --rim: #f4f4f4; }
+.btn, #float, .demo button { --face: #3b5dc9; --lit: #41a6f6; --shade: #29366f; --rim: #0b0c16; position: relative; margin: 2px; padding: 0 10px 1px; min-height: 28px; font: var(--px)/1.25 var(--pix); color: #f4f4f4; background: var(--face); border: 0; border-radius: 0; cursor: pointer; }
+.btn:hover, #float:hover, .demo button:hover { --rim: #f4f4f4; }
 /* Afundado: a luz e a sombra trocam de lado. */
-.btn:active, #float:active, .start button:active, .demo button:active { --lit: #29366f; --shade: #41a6f6; padding: 2px 10px 0; }
+.btn:active, #float:active, .demo button:active { --lit: #29366f; --shade: #41a6f6; padding: 2px 10px 0; }
 .btn.quiet { --face: #333c57; --lit: #566c86; --shade: #29366f; }
 .btn.danger { --face: #b13e53; --lit: #ef7d57; --shade: #5d275d; }
 .btn[aria-disabled='true'] { --face: #333c57; --lit: #333c57; --shade: #333c57; --rim: #0b0c16; cursor: not-allowed; }
-.start button[aria-pressed='true'] { --rim: #a7f070; }
-.btn:focus-visible, #float:focus-visible, .start :focus-visible, .demo :focus-visible { --rim: #ffcd75; outline: 2px solid #ffcd75; outline-offset: 2px; z-index: 1; }
-@media (forced-colors: active) { .frame, .btn, #float, .start, .start button, .demo button { border: 1px solid ButtonText; } .btn:focus-visible, #float:focus-visible { outline: 3px solid Highlight; } }
+.btn:focus-visible, #float:focus-visible, .demo :focus-visible { --rim: #ffcd75; outline: 2px solid #ffcd75; outline-offset: 2px; z-index: 1; }
+@media (forced-colors: active) { .frame, .btn, #float, .demo button { border: 1px solid ButtonText; } .btn:focus-visible, #float:focus-visible { outline: 3px solid Highlight; } }
 @media (prefers-reduced-motion: reduce) { .stage * { transition: none !important; } }

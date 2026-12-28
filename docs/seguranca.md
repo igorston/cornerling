@@ -15,7 +15,7 @@ O Cornerling é um bichinho virtual que roda em uma página do navegador. Esta n
 
 ## A única opção que usa a internet
 
-Em Ajustes, "Tempo lá fora" vem em **Imaginário, sem internet**. Se a pessoa escolher uma cidade da lista, o jogo passa a fazer, uma vez por hora, uma consulta como esta:
+Em Opções, "Tempo lá fora" vem em **Imaginário, sem internet**. Se a pessoa escolher uma cidade da lista, o jogo passa a fazer, uma vez por hora, uma consulta como esta:
 
 ```
 GET https://api.open-meteo.com/v1/forecast?latitude=-15.8&longitude=-47.9&current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1

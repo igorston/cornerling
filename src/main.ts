@@ -1,17 +1,18 @@
 import { Application } from 'pixi.js';
 import { mount } from 'svelte';
 import { Scene } from './art/Scene';
-import { artUrl, loadArt } from './art/textures';
+import { loadArt } from './art/textures';
 import { Pet } from './core/pet';
 import { REQS, type Req } from './core/requests';
 import { pack, Save, unpack } from './core/save';
 import { imagined, type Sky } from './core/sky';
+import { complete, nextStep, STEPS, type Step } from './core/steps';
 import { BAL } from './data/balance';
 import { cityById } from './data/cities';
 import { fit, TXT } from './data/strings';
 import { demo } from './demo';
 import { CityWeather } from './net/weather';
-import { SPECIES, speciesById } from './species';
+import { speciesById } from './species';
 import App from './ui/App.svelte';
 import { LIVES, PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
 import './ui/letter.css';
@@ -27,6 +28,7 @@ function loadPrefs(old: any): void {
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
   if (LIVES.includes(old?.life)) prefs.life = old.life;
+  if (Array.isArray(old?.steps)) prefs.steps = STEPS.filter((s) => old.steps.includes(s));
   if (Array.isArray(old?.seen)) prefs.seen = old.seen.filter((x: unknown) => typeof x === 'string');
 }
 
@@ -48,7 +50,11 @@ async function start(): Promise<void> {
   // ---------- estado ----------
   const saved = save.read();
   loadPrefs(saved?.prefs);
-  // Na demonstração e na depuração, `pet=` escolhe a espécie sem passar por Ajustes.
+  // A tela de início abre o jogo; na demonstração, nunca, e na depuração, só com `&title`.
+  const titled = !trial && (!debug || q.has('title')), hadPets = !!saved && Object.keys(saved.pets).length > 0;
+  // Quem já jogava antes de haver missões não precisa delas.
+  if (!titled || (hadPets && !Array.isArray((saved.prefs as { steps?: unknown } | null)?.steps))) prefs.steps = [...STEPS];
+  // Na demonstração e na depuração, `pet=` escolhe a espécie sem passar por Opções.
   const chosen = trial || debug ? q.get('pet') : null;
   const pet = new Pet(210, Math.random, Date.now(), speciesById(chosen ?? saved?.active));
   // Antes de o relógio andar: uma ausência longa não pode botar um ovo no modo "para sempre".
@@ -59,7 +65,7 @@ async function start(): Promise<void> {
   scene.fit(stage.clientWidth, stage.clientHeight, devicePixelRatio || 1);
   pet.load(pets[pet.sp.id]);
   // O primeiro de cada espécie nasce de um ovo, com o jeito sorteado. Na depuração, só com `&egg`.
-  if (!pets[pet.sp.id] && !trial && (!debug || q.has('egg'))) pet.startAsEgg();
+  if (!pets[pet.sp.id] && (titled || q.has('egg'))) pet.startAsEgg();
 
   let speed = debug ? Number(q.get('speed') ?? 1) : 1, running = true, warned = false;
   const city = new CityWeather();
@@ -73,11 +79,16 @@ async function start(): Promise<void> {
   const options = () => JSON.parse(JSON.stringify(prefs));
   const all = () => ({ ...pets, [pet.sp.id]: pet.save() });
   const persist = (active = pet.sp.id) => {
-    if (!running || trial) return;
+    // Antes da escolha do animal, não há nada a guardar.
+    if (!running || trial || (!ui.hasSave && (ui.title === 'menu' || ui.title === 'pick'))) return;
     if (!save.write(active, all(), options()) && !warned) { warned = true; hint.textContent = TXT.noSave; }
   };
 
   // ---------- interface ----------
+  ui.hasSave = hadPets;
+  // Salvo sem nenhum pet: o animal acabou de ser escolhido, e falta abrir o ovo.
+  ui.title = !titled ? null : saved && !hadPets ? 'egg' : 'menu';
+  let bornT = 0;
   let hover = false, focused = false, touch = 0, sayT = 0, played = 0, carrying = false;
   const say = (s: string) => { if (s) { ui.say = fit(s, pet.life.sex); sayT = 6; } };
   /** Texto da espécie, se ela tiver um próprio. */
@@ -92,11 +103,16 @@ async function start(): Promise<void> {
     ui.sex = pet.life.sex;
     ui.egg = !pet.egg || pet.act === 'farewell' ? null : pet.eggReady ? 'ready' : pet.now - pet.egg.warmedAt > BAL.warmAgainMin * 60_000 ? 'cold' : 'warm';
     ui.focusFor = pet.focus ? pet.focusFor : null;
-    ui.open = !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
+    ui.canFloat = floating.supported;
+    if (ui.title === 'menu') ui.saveLine = pet.unborn ? TXT.title[pet.sp.family === 'pair' ? 'nest' : 'egg'] : fit([pet.life.name || pet.sp.name, pet.sp.stages[pet.life.stage], TXT.gen(pet.life.gen)].join(', '), pet.life.sex);
+    ui.open = !ui.title && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
     // Uma dica por vez, só com a barra aberta, e cada uma uma única vez.
+    ui.step = ui.open && !pet.unborn && !pet.focus ? nextStep(prefs.steps) : null;
     const tip = played > 240 ? 'focus' : 'drag';
-    ui.tip = ui.open && floating.win && !pet.focus && !prefs.seen.includes(tip) ? tip : '';
+    ui.tip = ui.open && !ui.step && floating.win && !pet.focus && !prefs.seen.includes(tip) ? tip : '';
     stage.classList.toggle('big', prefs.big);
+    stage.classList.toggle('calm', prefs.calm);
+    document.body.classList.toggle('titled', !!ui.title);
     // A letra vale nas duas janelas: na página e na janelinha.
     for (const b of [document.body, stage.ownerDocument.body]) b.classList.toggle('plain', prefs.plain);
     scene.calm = prefs.calm;
@@ -105,15 +121,39 @@ async function start(): Promise<void> {
     pet.forever = prefs.life === 'forever';
     app.canvas.setAttribute('aria-label', pet.unborn ? TXT.unborn : fit(`${pet.life.name || pet.sp.name}, ${pet.sp.stages[pet.life.stage]}, ${TXT.mood[pet.mood]}${pet.act === 'read' ? ', lendo' : ''}`, pet.life.sex));
   };
+  /** Cumpre uma missão do começo, se faltava: moedas, faíscas e o aviso para leitores de tela. */
+  const mission = (s: Step) => {
+    const n = complete(prefs.steps, s, BAL.steps.each, BAL.steps.all);
+    if (!n) return;
+    pet.coins += n;
+    pet.burst('spark', nextStep(prefs.steps) ? 4 : 10);
+    say(nextStep(prefs.steps) ? TXT.steps.done(n) : TXT.steps.last(n));
+  };
   const act: Actions = {
     pet,
-    ask(req: Req) { say(TXT.did[pet.ask(req)]); sync(); persist(); },
+    ask(req: Req) {
+      const r = pet.ask(req);
+      say(TXT.did[r]);
+      if ((r === 'ok' || r === 'queued') && req !== 'sleep') mission(req);
+      sync(); persist();
+    },
+    resume() { if (pet.unborn) ui.title = 'egg'; else act.enter(true); },
+    enter(float) { ui.title = null; ui.hasSave = true; sync(); persist(); if (float && floating.supported) void release(); },
+    nameIt(name) { const s = name.trim().slice(0, 16); if (!s) return; pet.life.name = s; mission('name'); act.changed(); },
+    skipSteps() { prefs.steps = [...STEPS]; sync(); persist(); },
     egg() { const r = pet.touchEgg(); if (r) say(own(r, TXT.egg[r])); sync(); persist(); },
     court() { if (pet.court()) say(TXT.courted); sync(); persist(); },
     focus(on) { if (on) pet.startFocus(); else pet.stopFocus(); sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
-    choose(species) { pets = {}; if (!trial) save.write(species, {}, options()); running = false; save.release(); location.reload(); },
+    choose(species) {
+      prefs.steps = [];
+      // Na primeira vez, o ovo que já está na cena serve, sem recarregar.
+      if (!ui.hasSave && pet.unborn && species === pet.sp.id) { ui.title = 'egg'; sync(); persist(); return; }
+      pets = {};
+      if (!trial) save.write(species, {}, options());
+      running = false; save.release(); location.reload();
+    },
     reset() { running = false; save.clear(); save.release(); location.reload(); },
     tipSeen() { if (ui.tip) prefs.seen.push(ui.tip); sync(); persist(); },
     changed() { ui.rev++; tell(); sync(); persist(); },
@@ -141,28 +181,6 @@ async function start(): Promise<void> {
     },
   };
 
-  // ---------- primeira vez ----------
-  // Sem nada salvo, ele já aparece, e abaixo dá para escolher com qual animal começar. O elemento e o temperamento vêm com ele.
-  if (!saved && !trial && SPECIES.length > 1) {
-    const box = document.createElement('section'), row = document.createElement('div'), note = document.createElement('p');
-    box.className = 'start';
-    box.setAttribute('aria-label', TXT.start.label);
-    note.textContent = TXT.start.ask;
-    for (const s of SPECIES) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      const face = document.createElement('img');
-      face.src = artUrl(`${s.id}/baby/head-happy`, `${s.id}:${s.first.element}`);
-      face.alt = '';
-      b.append(face, s.name);
-      b.setAttribute('aria-pressed', String(s.id === pet.sp.id));
-      b.onclick = () => { if (s.id === pet.sp.id) box.remove(); else act.choose(s.id); };
-      row.append(b);
-    }
-    box.append(note, row);
-    hint.after(box);
-  }
-
   // ---------- laço ----------
   let sinceSync = 0, sinceSave = 0, size = '';
   const loop = new Loop(() => (pet.asleep || pet.pose === 'lie' ? 8 : 20), (dt) => {
@@ -173,7 +191,9 @@ async function start(): Promise<void> {
     for (let left = dt * speed; left > 0; left -= 0.1) pet.update(Math.min(left, 0.1));
     scene.update(dt);
     app.render();
-    for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['left', 'grew', 'egg', 'paired', 'focusDone', 'hatched'].includes(e)) ui.rev++; if (e === 'hatched') document.querySelector('.start')?.remove(); persist(); }
+    for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['left', 'grew', 'egg', 'paired', 'focusDone', 'hatched'].includes(e)) ui.rev++; if (e === 'hatched' && ui.title === 'egg') bornT = 3; persist(); }
+    // O filhote aparece, comemora, e só então vem a apresentação dele.
+    if (bornT > 0 && (bornT -= dt) <= 0 && ui.title === 'egg') ui.title = 'born';
     touch = Math.max(0, touch - dt);
     if (floating.win) played += dt;
     if (sayT > 0 && (sayT -= dt) <= 0) ui.say = '';
@@ -189,6 +209,9 @@ async function start(): Promise<void> {
     hint.textContent = here ? TXT.hint : TXT.away;
     button.hidden = !here;
     document.body.classList.toggle('away', !here);
+    if (!here) mission('float');
+    // Fechou a janelinha: de volta à tela de início.
+    else if (titled) { ui.screen = null; ui.menu = false; ui.title = 'menu'; }
     persist();
     hover = focused = false;
     size = '';
@@ -244,7 +267,7 @@ async function start(): Promise<void> {
     ui.byKeys = true;
     if (e.key === 'Escape' && (ui.screen || ui.menu)) { ui.screen = null; ui.menu = false; return; }
     const el = e.target as HTMLElement | null;
-    if (!prefs.keys || ui.screen || ui.menu || e.ctrlKey || e.altKey || e.metaKey || el?.closest?.('input, select')) return;
+    if (!prefs.keys || ui.title || ui.screen || ui.menu || e.ctrlKey || e.altKey || e.metaKey || el?.closest?.('input, select')) return;
     const n = Number(e.key), key = e.key.toLowerCase(), side = key === 'arrowleft' ? -1 : key === 'arrowright' ? 1 : 0;
     if (side) { if (pet.call(pet.act === 'come' ? pet.target + side * 12 : pet.x + side * 40)) say(TXT.called); }
     else if (e.repeat) return;
@@ -260,10 +283,12 @@ async function start(): Promise<void> {
   const release = async () => { if (!(await floating.open())) hint.textContent = TXT.noPip; };
   button.addEventListener('click', (e) => { e.stopPropagation(); void release(); });
   // Clicar na página também solta, menos em botões, telas e no próprio palco.
-  document.addEventListener('click', (e) => { if (running && !(e.target as HTMLElement).closest('button, input, select, label, a, .stage')) void release(); });
+  document.addEventListener('click', (e) => { if (running && !ui.title && !(e.target as HTMLElement).closest('button, input, select, label, a, .stage')) void release(); });
   addEventListener('pagehide', () => { persist(); if (running) save.release(); });
 
   button.hidden = !floating.supported;
+  // Sem janelinha neste navegador, essa missão não existe.
+  if (!floating.supported && !prefs.steps.includes('float')) prefs.steps.push('float');
   hint.textContent = floating.supported ? TXT.hint : TXT.noPip;
   loop.attach(window);
   if (trial) { fixedSky = 'clear'; demo(pet, scene, hint, (s) => { fixedSky = s; }); }

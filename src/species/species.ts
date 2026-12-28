@@ -62,6 +62,8 @@ export interface Den { name: string; light: { x: number; y: number; size: number
 export interface Species {
   id: string;
   name: string;
+  /** Uma frase para a escolha no começo do jogo. */
+  about: string;
   stages: Record<Stage, string>;
   /** Medidas de cada idade, em pixels: onde fica a boca em relação aos pés, e a altura. */
   build: Record<Stage, { reach: number; mouth: number; tall: number }>;
