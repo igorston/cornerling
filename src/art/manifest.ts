@@ -65,6 +65,19 @@ export const ART: ArtDef[] = [
   home('rock', 34, 15, 'one grey boulder with green moss on top, flat top', 'pedra com musgo'),
   home('lantern', 14, 32, 'one garden lantern on a short pole, warm light', 'lanterna'),
   home('rug', 80, 8, 'one red woven rug with yellow fringe, seen from the side, very flat', 'tapete'),
+  home('fence', 84, 17, 'low white picket fence with small colorful flowers, side view', 'cerca florida'),
+  home('toadstool', 32, 34, 'one giant red mushroom house with white dots and a small door', 'cogumelo gigante'),
+  home('lights', 126, 50, 'string of colorful party lights hanging between two wooden poles', 'varal de luzes; o brilho é do jogo'),
+  home('boat', 36, 30, 'one small red sailboat with white and orange sails, side view', 'barquinho da lagoa'),
+  home('swing', 48, 48, 'wooden swing set with one yellow seat, front view', 'balanço, na vitrine'),
+  home('swing-frame', 48, 48, 'wooden swing set frame without the seat, front view', 'armação do balanço'),
+  { ...home('seat', 16, 32, 'one yellow swing seat hanging from two ropes', 'assento do balanço; balança'), oy: 0 },
+  home('fountain', 36, 30, 'one small grey stone garden fountain with two basins', 'fonte; a água é do jogo'),
+  home('castle', 60, 62, 'one small grey stone castle with three towers, red roofs and a yellow flag', 'mini castelo'),
+  home('telescope', 30, 32, 'one blue and gold telescope on a wooden tripod pointing up to the right', 'telescópio'),
+  home('bed-leaf', 50, 16, 'round nest of leaves and twigs, side view, low and wide', 'ninho de folhas, caminha'),
+  home('bed-cushion', 50, 16, 'big round blue cushion with yellow tassels, side view, low and wide', 'almofadão, caminha'),
+  home('bed-cloud', 50, 16, 'fluffy white cloud bed, side view, low and wide', 'nuvem, caminha'),
   treat('chili', 'one red chili pepper', 'pimenta'),
   treat('icecream', 'one pink ice cream cone', 'sorvete'),
   treat('mushroom', 'one red mushroom with white dots', 'cogumelo'),
@@ -73,6 +86,12 @@ export const ART: ArtDef[] = [
   item('hat', 22, 13, 0.5, 0.9, 'one dark grey top hat with a red band, side view', 'chapéu'),
   item('scarf', 22, 13, 0.5, 0.3, 'one red winter scarf with yellow stripes, wrapped, one end hanging at the left', 'cachecol'),
   item('glasses', 17, 8, 0.5, 0.5, 'one pair of round glasses with light blue lenses, side view', 'óculos'),
+  item('bow', 18, 13, 0.5, 0.8, 'one red ribbon bow', 'laço'),
+  item('beret', 22, 11, 0.5, 0.85, 'one red beret, side view', 'boina'),
+  item('crown', 22, 9, 0.5, 0.75, 'one flower crown with orange, yellow, red and white flowers', 'coroa de flores'),
+  item('bowtie', 16, 10, 0.2, 0.2, 'one blue bow tie with a yellow knot', 'gravata-borboleta'),
+  item('shades', 17, 8, 0.5, 0.5, 'one pair of black sunglasses, side view', 'óculos escuros'),
+  item('cape', 28, 26, 0.72, 0.16, 'one red hero cape flowing to the left, yellow collar', 'capa'),
   item('mask', 21, 14, 0.52, 0.62, 'one purple carnival eye mask with green and yellow feathers at the left', 'máscara de Carnaval'),
   item('bunny', 20, 20, 0.5, 0.9, 'headband with two white bunny ears', 'orelhas de coelho, Páscoa'),
   item('straw', 28, 12, 0.5, 0.85, 'one yellow straw hat with a red ribbon', 'chapéu de palha, Festa Junina'),
@@ -115,4 +134,6 @@ export const artDef = (id: string): ArtDef => {
   return a;
 };
 /** Pasta da arte de cada item da lojinha. */
-export const itemArt = (i: { id: string; slot?: string; spot?: string }): string => `${i.slot ? 'item' : i.spot ? 'home' : 'treat'}/${i.id}`;
+/** A arte de um item, e a troca de cores dela: as capas são o mesmo livro. */
+export const itemArt = (i: { id: string; slot?: string; spot?: string }): string => (i.spot === 'book' ? 'thing/book' : `${i.slot ? 'item' : i.spot ? 'home' : 'treat'}/${i.id}`);
+export const itemTint = (i: { id: string; spot?: string }): string => (i.spot === 'book' ? `cover:${i.id}` : '');

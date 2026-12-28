@@ -4,6 +4,7 @@ import type { Req, Verdict } from '../core/requests';
 import type { Sky } from '../core/sky';
 import type { Sex } from '../core/life';
 import type { Climate } from '../species/species';
+import type { Spot } from '../core/shop';
 import type { Season } from './calendar';
 
 /** Escolhe a forma de cada marca `{ele|ela}`: a segunda para fêmea, a primeira para os outros. */
@@ -51,7 +52,7 @@ export const TXT = {
     scorch: '{Ele|Ela} perdeu a paciência e estragou a barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: '{Ele|Ela} cresceu!',
     egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: '{O adulto|A adulta} partiu rumo ao horizonte. Dê um nome ao filhote na Ficha.',
     fire: '{Ele|Ela} acendeu uma fogueira.', crystal: '{Ele|Ela} ergueu um cristal de gelo que brilha.', glow: '{Ele|Ela} fez nascer cogumelos que brilham.', weather: '{Ele|Ela} mudou o tempo.', pause: '{Ele|Ela} se espreguiça e vai beber água.', coin: '{Ele|Ela} juntou todas as moedas.',
-    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: '{Ele|Ela} abriu um livro e começou a ler.', focusDone: 'O foco terminou. Ele ganhou moedas pela leitura.', focusLong: '{Ele|Ela} está lendo há muito tempo e olha para você: talvez seja hora de encerrar o foco.', focusOff: '{Ele|Ela} fechou o livro.',
+    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: '{Ele|Ela} abriu um livro e começou a ler.', focusDone: 'O foco terminou. {Ele|Ela} ganhou moedas pela leitura.', focusLong: '{Ele|Ela} está lendo há muito tempo e olha para você: talvez seja hora de encerrar o foco.', focusOff: '{Ele|Ela} fechou o livro.',
     suitor: 'Chegou alguém de fora para {conhecê-lo|conhecê-la}. Use o botão Apresentar.', paired: 'Os dois formaram um casal.',
   } as Record<Event, string>,
   mood: {
@@ -102,9 +103,12 @@ export const TXT = {
   gotIt: 'Ok',
 
   shop: {
-    treats: 'Petiscos', treatsNote: 'Um a cada meia hora.',
-    wear: 'Enfeites', wearNote: 'São {dele|dela}, e vão embora com {ele|ela}. Os de época ficam na casa.',
-    home: 'Casa', homeNote: 'Ficam para as próximas gerações.',
+    treats: 'Petiscos', treatsNote: 'Um a cada meia hora. O resto da lojinha é para sempre.',
+    wear: 'Enfeites', wearNote: 'Para sempre. Quando {ele|ela} partir, ficam para o filhote.',
+    home: 'Casa', homeNote: 'Para sempre. Um item por lugar, para trocar quando quiser.',
+    nook: 'Cantinho', nookNote: 'Para sempre. Tirar volta à caminha ou à capa de sempre.',
+    spots: { back: 'Ao fundo', side: 'Ao lado', floor: 'No chão', pond: 'Na lagoa', sky: 'No alto', bed: 'Caminha', book: 'Livro' } as Record<Spot, string>,
+    earn: 'As moedas vêm dos cuidados de que {ele|ela} precisa, da leitura no foco e do chão, algumas vezes por dia.',
   },
   buy: (n: number) => `Comprar por ${n}`,
   bought: (item: string) => `${item}: na sua coleção.`,
@@ -118,6 +122,9 @@ export const TXT = {
   items: {
     hat: 'Cartola', scarf: 'Cachecol', glasses: 'Óculos', mask: 'Máscara de Carnaval', bunny: 'Orelhas de coelho', straw: 'Chapéu de palha',
     propeller: 'Boné de hélice', santa: 'Gorro de Natal', party: 'Chapéu de festa',
+    bow: 'Laço', beret: 'Boina', crown: 'Coroa de flores', bowtie: 'Gravatinha', shades: 'Óculos escuros', cape: 'Capa',
+    fence: 'Cerca florida', toadstool: 'Cogumelo gigante', lights: 'Varal de luzes', boat: 'Barquinho', swing: 'Balanço', fountain: 'Fonte', castle: 'Mini castelo', telescope: 'Telescópio',
+    'bed-leaf': 'Ninho de folhas', 'bed-cushion': 'Almofadão', 'bed-cloud': 'Nuvem', 'book-blue': 'Capa azul', 'book-green': 'Capa verde', 'book-plum': 'Capa roxa', 'book-grey': 'Capa cinza',
     rug: 'Tapete', rock: 'Pedra com musgo', lantern: 'Lanterna', windmill: 'Catavento', tree: 'Árvore',
     chili: 'Pimenta', icecream: 'Sorvete', mushroom: 'Cogumelo', cheesebread: 'Pão de queijo',
   } as Record<string, string>,

@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "art:kit": "tsx scripts/art-kit.ts",
     "balance": "tsx scripts/balance.ts",
+    "economy": "tsx scripts/economy.ts",
     "assets:check": "node scripts/assets-check.mjs"
   },
   "dependencies": {

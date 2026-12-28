@@ -17,7 +17,7 @@
 - **Sopro:** as regras só dizem para onde (`pet.blow(aim, alvo)`: frente, chão ou barra; vale para aquele passo). A cena pergunta a boca à montagem (`Rig.mouth()`); nunca calcule a posição dela nas regras. O tamanho vem de `force`, na espécie.
 - **O tempo do poder toma o lugar do de fora**, com céu, nuvens e paisagem próprios; não some os dois.
 - **Raios:** quem decide quando é `Pet.strike()`, com intervalo mínimo (`boltAgain`). O brilho da cena não pode saltar: há um teste e2e que mede.
-- **O foco não tem hora para acabar:** só liga e desliga pelo botão (`startFocus()`, `stopFocus()`; `end` é sempre 0, e focos antigos com hora viram sem hora). Só fome, sede e sono o tiram do livro, e ele volta para o mesmo. Esquecido por `focusForget`, reclama sem palavras a cada `focusNag` (`nag`). Encerrar depois de `focusPaid` minutos dá moedas. De dia não há vela; à noite, uma vela mágica que não diminui; na chuva e na neve, uma redoma (`Scene.dome`, a chuva desvia por `Sky.dome`). É o único modo de silêncio: não crie outro.
+- **O foco não tem hora para acabar:** só liga e desliga pelo botão (`startFocus()`, `stopFocus()`; `end` é sempre 0, e focos antigos com hora viram sem hora). Só fome, sede e sono o tiram do livro, e ele volta para o mesmo. Esquecido por `focusForget`, reclama sem palavras a cada `focusNag` (`nag`). Ao encerrar, cada `focusPaid` minutos do dia valem 1 moeda, até `coins.focusMax`. De dia não há vela; à noite, uma vela mágica que não diminui; na chuva e na neve, uma redoma (`Scene.dome`, a chuva desvia por `Sky.dome`). É o único modo de silêncio: não crie outro.
 - **Nada fora de `src/species/` conhece o dragão nem a capivara.** Há um teste para isso.
 - **Mexeu em `balance.ts` ou criou uma espécie?** Rode `npm run balance`, que simula cada espécie. Com 2 cuidados por dia, cada uma deve passar 60% do tempo bem e menos de 10% carente.
 - **Começar e recomeçar:** sem nada salvo, a página mostra abaixo do pet a escolha do animal (`act.choose`); a variação, o temperamento, o tamanho e o sexo vêm de nascença, nunca se escolhem. O primeiro de cada espécie começa no ovo (`Pet.startAsEgg`, `unborn`), com tudo sorteado, e nasce com um clique (`hatch`); no ovo, nada acontece além do tempo. Na depuração, só com `&egg`. "Recomeçar do zero", em Ajustes, pede confirmação e apaga tudo (`Save.clear`), ajustes inclusive.
@@ -31,6 +31,9 @@
 - **Lagoa e capim são de todos:** a lagoa fica no canto direito, não esvazia e congela na neve; fora do banho, ninguém entra nela: `go()` para em `Pet.dry` (patas na margem), e o que rola ou cai para em `Pet.bank`. Quem começa uma ação dentro d'água sai antes (`WET`, em `begin()`). Ratinho e visitas que andam chegam pela esquerda. Os tufos de capim crescem sozinhos (`BAL.grassGrow`) e só quem pasta come; sem tufo maduro, a fome espera o seu cuidado.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
 - **Moeda no chão vem antes de qualquer pedido.**
+- **Cuidar rende mais do que ignorar** (`BAL.coins`): as moedas do chão caem de tempos em tempos, com ou sem cuidado; um cuidado de que ele precisava rende moedas, até um limite por dia; insistir não rende. Os limites do dia ficam em `pet.purse`. Há um teste que compara, nas duas espécies.
+- **O que se compra é para sempre** (`pet.house`), e as moedas passam para o filhote: nada se perde na partida, nem nos ciclos. O adulto parte vestido como estava e volta assim nas visitas (`Relative.worn`). Só petisco acaba.
+- **Mexeu em preço, ganho ou catálogo?** Rode `npm run economy`, que joga até comprar tudo. Com 2 cuidados por dia, a loja inteira deve levar de 4 a 6 meses, sem passar mais de 2 semanas úteis entre duas compras.
 - **`src/core/` não importa Pixi nem toca no navegador**; `src/data/` só importa tipos.
 - Números de ajuste ficam em `src/data/balance.ts`. Textos em pt-BR ficam em `src/data/strings.ts`.
 - **Textos com gênero:** o que muda com o sexo usa marcas `{Ele|Ela}`, `satisfeit{o|a}`, inclusive nomes de idade e temperamento nas espécies. Passe sempre por `fit(texto, pet.life.sex)` antes de mostrar; sem sexo, vale a primeira forma. Há um teste que confere que nenhuma marca sobra.
@@ -50,7 +53,7 @@
 | `src/core/requests.ts` | Paciência e barra estragada |
 | `src/core/mood.ts` | Humor, pose de cada um, e sinais de necessidade leve (`hintOf`) |
 | `src/core/life.ts`, `visit.ts` | Idade, sexo, ovo ou ninho com a parceira, herança de um ou de dois, álbum; visitas e a pretendente |
-| `src/core/shop.ts` | Enfeites, casa, petiscos e tamanho do tesouro |
+| `src/core/shop.ts` | Enfeites, casa (um item por lugar: fundo, lado, chão, lagoa e alto), caminha, capa do livro, petiscos e tamanho do tesouro |
 | `src/core/sky.ts` | Tempo imaginário, sorteado pela data |
 | `src/core/save.ts` | Versão 3: um estado por espécie, duas cópias com verificação, trava entre abas |
 | `src/data/calendar.ts` | Datas especiais da lojinha (Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal, Ano-Novo) |
@@ -85,7 +88,7 @@ Pontos que não são óbvios:
 
 - **Nova ação:** função em `src/core/acts/`, registro em `acts/index.ts`, peso em `decide()`, pose em `Rig.ts`, teste. Se ele puder largá-la para atender você, entre em `CASUAL`.
 - **Novo pet:** pasta em `src/species/`, com dados, arte e montagem, e uma linha em cada registro. A montagem desenha todas as poses de `Pose`, nem que seja com uma parecida. A arte inclui `<id>/egg` e `<id>/egg-cracked` (ovo ou ninho) e as cabeças `head` e `head-happy`, que o álbum usa. Acrescente a espécie ao teste de isolamento e rode `npm run balance`. A opção de trocar aparece sozinha em Ajustes.
-- **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`.
+- **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`; se for da casa, a posição em `Scene.furniture()`. Capas de livro são só cores, em `COVERS` (`textures.ts`).
 - **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
 - **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png` (com `capybara` como segundo argumento, a capivara; `ONLY=sit,eat BIG=1` mostra só algumas, maiores). Batida de asa, quadro a quadro: `node scripts/flight.mjs saida.png`.
 - **Capturas da interface:** `node scripts/ui.mjs pasta` junta todos os estados (largo, estreito, letra grande, alto contraste) em `tudo.png`, `tudo2.png` e `paginas.png`, e avisa se algo sai da janela.

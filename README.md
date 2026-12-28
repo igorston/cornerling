@@ -49,7 +49,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Vai para o seu colo.** Arraste para pegar, ou clique no chão para chamar.
 
-**Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Na Lojinha, elas compram petiscos com reações engraçadas, enfeites e coisas para a casa. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
+**Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Ele ganha moedas quando recebe um cuidado de que precisava, quando lê com você no foco e, algumas vezes por dia, quando caem do céu. Na Lojinha, as moedas compram petiscos com reações engraçadas, enfeites, coisas para a casa, caminhas e capas para o livro. Tudo, menos petisco, é para sempre e fica para o filhote. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
 
 <img src="docs/img/casa.png" width="630" alt="A casa do dragão com árvore, pedra, tapete e um monte de moedas.">
 

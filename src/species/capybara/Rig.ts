@@ -1,5 +1,6 @@
 import { Container, Sprite } from 'pixi.js';
 import { artDef } from '../../art/manifest';
+import { drape } from '../drape';
 import { tex } from '../../art/textures';
 import type { Mood } from '../../core/mood';
 import type { Pose } from '../../core/pet';
@@ -38,6 +39,7 @@ export class Rig {
   private tilt = 0;
   private dip = 0;
   private stage: Stage = 'baby';
+  private caped = false;
   private bite: { x: number; y: number } | null = null;
 
   constructor(public calm: boolean) {
@@ -87,6 +89,7 @@ export class Rig {
       s.visible = !!id;
       if (!id) continue;
       this.put(s, `item/${id}`);
+      if (slot === 'neck') { this.caped = id === 'cape'; s.rotation = 0; }
       s.scale.set(slot === 'hat' ? Math.min(k, 1.2) : k);
       s.position.set(Math.round(WEAR[slot][0] * k), Math.round(WEAR[slot][1] * k));
     }
@@ -104,8 +107,14 @@ export class Rig {
     this.root.rotation = a;
     this.root.pivot.set(Math.sin(a) * high * sgn, -high + Math.cos(a) * high);
   }
-  /** Encosta a boca no que bebe ou come do chão: mede onde ela está e move a cabeça pela diferença. */
   private reachDown(): void {
+    this.dipHead();
+    // De quatro patas, a capa cai para trás, sobre as costas, e se deita mais quando ela se abaixa. Não acompanha a cabeça.
+    const s = this.extras.neck, h = this.spots.head;
+    if (this.caped) s.rotation = Math.max(0.95, drape(-h.y - s.y * Math.cos(h.rotation) - s.x * Math.sin(h.rotation), s.scale.y)) - h.rotation;
+  }
+  /** Encosta a boca no que bebe ou come do chão: mede onde ela está e move a cabeça pela diferença. */
+  private dipHead(): void {
     if (this.dip < 0.02 || !this.bite) return;
     const m = this.mouth(), s = this.root.scale, cap = (v: number) => Math.max(-9, Math.min(9, v)) * this.dip;
     this.spots.head.x += Math.round(cap((this.bite.x - m.x) / s.x));

@@ -40,8 +40,8 @@ export const BAL = {
   sulk: 45,
 
   /** Moedas: só com tédio e sem atenção há este tempo. */
-  ignoredAfter: 600,
-  coinCooldown: 5400,
+  /** Moedas. Do chão, a cada `every` segundos, com ou sem cuidado. Cada cuidado de que ele precisava (abaixo de `useful`) rende `care`, até `careMax` vezes por dia. O foco rende 1 a cada `focusPaid` minutos, até `focusMax` por dia. */
+  coins: { every: 16_200, first: 600, drop: [3, 5], care: 2, careMax: 4, useful: 75, focusMax: 6 },
   coinFun: 5,
   /** Carência: tanto tempo de janela aberta sem nenhum cuidado. */
   needyAfter: 30000,
@@ -89,10 +89,8 @@ export const BAL = {
   rest: [5, 14],
   gravity: 190,
 
-  /** Foco, em minutos (0 = sem hora para acabar), e o prêmio por terminar. */
-  /** Foco: só termina quando você encerra. Depois de `focusPaid` minutos, encerrar dá moedas. Esquecido por `focusForget` segundos, ele reclama, e de novo a cada `focusNag`. */
+  /** Foco: só termina quando você encerra. Cada `focusPaid` minutos valem 1 moeda, ao encerrar. Esquecido por `focusForget` segundos, ele reclama, e de novo a cada `focusNag`. */
   focusPaid: 15,
-  focusCoins: 2,
   focusForget: 7200,
   focusNag: 1200,
   treatAgain: 1800,
@@ -110,7 +108,6 @@ export const BAL = {
   warmAgainMin: 10,
   warmMin: 10,
   warmMaxMin: 60,
-  giftCoins: 10,
   postcardDays: 5,
 
   /** Ausência: abaixo de `awayMin` a cena continua igual; as necessidades param em `awayFloor`. */

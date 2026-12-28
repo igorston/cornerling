@@ -31,7 +31,7 @@ export type Event =
 /** Ele lê ao seu lado. `end` é 0 quando não há hora para acabar. */
 /** Para onde ele sopra agora. A cena sabe onde fica a boca; `to` é o alvo, se houver um. */
 export interface JetState { aim: 'front' | 'ground' | 'bar'; power: number; to: { x: number; y: number } | null; }
-export interface Focus { start: number; end: number; book: number; }
+export interface Focus { start: number; end: number; }
 /** A nuvem que o ritual forma. `want` é o tamanho que ela busca. */
 export interface Cloud { x: number; size: number; want: number; kind: 'snow' | 'rain'; }
 /** Um raio ao longe, que dura `BOLT` segundos. */
@@ -47,7 +47,7 @@ const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', s
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
 const CASUAL = new Set<Act>([
   'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'read', 'come', 'host', 'cheer', 'nag',
-  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'butterfly', 'rainbow', 'feel', 'sigh',
+  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'butterfly', 'rainbow', 'feel', 'sigh',
 ]);
 /** Ações que podem começar com ele no ar. Qualquer outra pousa antes. */
 const AIR = new Set<Act>(['glide', 'land', 'held']);
@@ -72,7 +72,6 @@ export class Pet {
   egg: Egg | null = null;
   album: Relative[] = [];
   cards: Postcard[] = [];
-  items: string[] = [];
   house: string[] = [];
   worn: Worn = {};
   decor: Decor = {};
@@ -167,7 +166,10 @@ export class Pet {
   count = 0;
   v = 0;
   moved = false;
-  coinWait = 0;
+  /** Até as próximas moedas do chão. */
+  coinWait: number = BAL.coins.first;
+  /** O que já rendeu hoje: cuidados pagos, moedas e minutos de foco. */
+  purse = { day: 0, care: 0, focus: 0, min: 0 };
   sceneWait: number = BAL.firstScene;
   fireWait = 0;
   afterRain = 0;
@@ -263,6 +265,8 @@ export class Pet {
   get climate(): Climate | null { return climateOf(this.sky, this.weather?.kind, this.night); }
   /** Molhado demais para cuspir fogo. A pimenta vence a chuva. */
   get doused(): boolean { return this.variant.needsDry && this.raining && !this.mega; }
+  /** Noite de céu aberto, com o telescópio na cena. */
+  get starry(): boolean { return this.night && this.decor.side === 'telescope' && !this.raining && !this.weather && !['cloudy', 'fog', 'snow'].includes(this.sky); }
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
   get puddles(): number[] { return [0.3, 0.5, 0.7].map((f) => Math.min(Math.round(this.width * f), this.shore - 12)); }
   get eggReady(): boolean { return !!this.egg && this.now >= eggReadyAt(this.egg); }
@@ -295,7 +299,11 @@ export class Pet {
     if (p.broken[req] > 0) return 'broken';
     if (this.act === 'farewell' || this.act === 'held' || p.bounced(req)) return 'ignored';
     this.cared();
-    if (req === 'pet') return this.stroke();
+    if (req === 'pet') {
+      const was = this.love, v = this.stroke();
+      if (v === 'ok' && p.pets <= 1.2) this.thank(was);
+      return v;
+    }
     if (req === 'sleep' && this.asleep) { this.wokeAgo = 0; this.leave(); return 'woke'; }
     // Jogar a bolinha de novo durante a brincadeira faz parte dela.
     if (req === 'play' && at !== undefined && this.act === 'ball') { this.throwBall(at); return 'ok'; }
@@ -395,12 +403,12 @@ export class Pet {
     this.events.push('paired');
   }
 
-  owns(id: string): boolean { return this.items.includes(id) || this.house.includes(id); }
+  owns(id: string): boolean { return this.house.includes(id); }
   buy(id: string): boolean {
     const it = itemById(id);
     if (!it || isTreat(it) || this.owns(id) || this.coins < it.price) return false;
     this.coins -= it.price;
-    (it.season || it.spot ? this.house : this.items).push(id);
+    this.house.push(id);
     this.use(id);
     // Vê o tesouro diminuir, desconfia, e depois se orgulha da novidade.
     this.react = { kind: 'glare', t: 2.5 };
@@ -436,7 +444,7 @@ export class Pet {
   startFocus(): void {
     if (this.unborn || this.focus) return;
     this.cared();
-    this.focus = { start: this.now, end: 0, book: Math.floor(this.rnd() * 5) };
+    this.focus = { start: this.now, end: 0 };
     this.nagWait = BAL.focusForget;
     this.visitors.forEach((v) => { v.left = 0; });
     this.events.push('focusOn');
@@ -445,11 +453,29 @@ export class Pet {
   /** Encerra o foco. Depois de uma boa leitura, ganha moedas e comemora. */
   stopFocus(): void {
     if (!this.focus) return;
-    const done = this.now - this.focus.start >= BAL.focusPaid * 60_000;
+    const min = this.focusFor, done = min >= BAL.focusPaid, q = this.today();
     this.focus = null;
-    if (done) this.coins += BAL.focusCoins;
-    this.events.push(done ? 'focusDone' : 'focusOff');
+    // Os minutos do dia se somam: ligar e desligar não rende mais nem menos.
+    q.min += min;
+    const due = Math.max(0, Math.min(BAL.coins.focusMax, Math.floor(q.min / BAL.focusPaid)) - q.focus);
+    q.focus += due;
+    this.coins += due;
+    this.events.push(due ? 'focusDone' : 'focusOff');
     if (this.act === 'read' || this.act === 'nag') this.finish(done ? 'cheer' : 'rest');
+  }
+  /** As contas de moedas do dia, que recomeçam à meia-noite. */
+  private today(): Pet['purse'] {
+    const d = new Date(this.now), day = d.getFullYear() * 10_000 + d.getMonth() * 100 + d.getDate();
+    if (this.purse.day !== day) this.purse = { day, care: 0, focus: 0, min: 0 };
+    return this.purse;
+  }
+  /** Um cuidado de que ele precisava rende moedas; insistir com quem está bem, não. */
+  private thank(level: number): void {
+    const b = BAL.coins, q = this.today();
+    if (level >= b.useful || q.care >= b.careMax) return;
+    q.care++;
+    this.coins += b.care;
+    for (let i = 0; i < b.care; i++) this.emit('spark', this.x + (i * 2 - 1) * 7, this.top);
   }
   /** Há quanto tempo está no foco, em minutos. */
   get focusFor(): number { return this.focus ? Math.max(0, (this.now - this.focus.start) / 60_000) : 0; }
@@ -656,7 +682,8 @@ export class Pet {
     if (n.water < low.water) return 'drink';
     // Quem pasta só come o capim que já cresceu; sem capim, a fome espera você.
     if (n.food < low.food && (this.sp.diet === 'hunt' || this.ripeTuft >= 0)) return this.sp.diet === 'graze' ? 'graze' : 'hunt';
-    if (n.fun < low.fun) return this.sinceCare >= BAL.ignoredAfter && this.coinWait <= 0 ? 'coins' : 'ball';
+    if (this.coinWait <= 0) return 'coins';
+    if (n.fun < low.fun) return 'ball';
     if (this.sulkT > 0) return 'express';
     if (this.visitors.some((v) => !v.suitor)) return 'host';
     if (this.pauseEvery > 0 && this.sincePause > this.pauseEvery * 60) return 'pause';
@@ -681,6 +708,7 @@ export class Pet {
     if (this.hoard > 0) { w.count = 0.7; w.hoard = this.hoard * 0.5; }
     if (this.decor.back === 'tree') w.shade = 1.6;
     if (this.decor.side === 'rock') w.perch = 1.4;
+    if (this.starry) w.stargaze = 3;
     for (const [k, m] of Object.entries(this.temper.likes)) if (w[k as Act]) w[k as Act]! *= m;
     // Não repete a última, para o dia variar.
     if (w[this.lastIdle]) w[this.lastIdle] = 0;
@@ -726,8 +754,9 @@ export class Pet {
     this.begin(this.focus ? this.duringFocus() : then);
   }
   private serve(r: Req): void {
-    const gain = r === 'pet' || this.needs[NEED_OF[r]] < BAL.full;
+    const level = r === 'pet' ? 100 : this.needs[NEED_OF[r]], gain = r === 'pet' || level < BAL.full;
     this.begin(ACT_OF[r]);
+    this.thank(level);
     this.serving = r;
     this.byUser = true;
     this.noGain = !gain;
@@ -767,8 +796,8 @@ export class Pet {
     if (act === 'feel') { this.feeling = this.climate; this.target = this.somewhere(); }
     if (act === 'butterfly') this.bug = { x: this.x < this.width / 2 ? this.width + 6 : -6, y: 44, t: 0 };
     if (act === 'coins' && !this.drops.length) {
-      this.coinWait = BAL.coinCooldown;
-      const n = 3 + Math.floor(this.rnd() * 3);
+      const [a, b] = BAL.coins.drop, n = a + Math.floor(this.rnd() * (b - a + 1));
+      this.coinWait = BAL.coins.every;
       for (let i = 0; i < n; i++) this.drops.push({ x: 20 + ((i + this.rnd() * 0.8) / n) * (this.bank - 24), y: 50 + i * 16, vx: 0, vy: 0 });
     }
   }
@@ -966,6 +995,8 @@ export class Pet {
     this.album = this.album.filter(known).map((r: any) => {
       const out: Relative = { ...like({ name: '', element: r.element, temper: r.temper, gen: 1, bornAt: 0, leftAt: 0 }, r), sex: this.sexOf(r.sex) };
       if (r.mate && typeof r.mate.name === 'string' && sp.variants[r.mate.element]) out.mate = { name: r.mate.name, element: r.mate.element };
+      const worn = Object.entries(r.worn ?? {}).filter(([s, id]) => itemById(id as string)?.slot === s);
+      if (worn.length) out.worn = Object.fromEntries(worn);
       return out;
     });
     this.egg = known(d.egg) ? { ...like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0 }, d.egg), sex: this.sexOf(d.egg.sex), mate: null } : null;
@@ -977,14 +1008,14 @@ export class Pet {
     // Na versão 2 o ovo ficava onde hoje está o tesouro.
     if (this.egg) this.egg.x = this.eggX;
     this.cards = this.cards.filter((c) => c && Number.isFinite(c.gen) && Number.isFinite(c.place) && Number.isFinite(c.at));
-    this.items = this.items.filter((i) => itemById(i));
-    this.house = this.house.filter((i) => itemById(i));
+    // Antes, os enfeites eram só do pet; agora tudo o que se compra fica na casa.
+    this.house = [...new Set([...this.house, ...(Array.isArray(d.items) ? d.items : [])])].filter((i) => itemById(i));
     const mine = (o: any, key: 'slot' | 'spot') => Object.fromEntries(Object.entries(o ?? {}).filter(([s, id]) => this.owns(id as string) && itemById(id as string)?.[key] === s));
     this.worn = mine(d.worn, 'slot');
     this.decor = mine(d.decor, 'spot');
-    this.focus = d.focus && Number.isFinite(d.focus.start) && (d.focus.end === 0 || (d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY)) ? { ...like({ start: 0, end: 0, book: 0 }, d.focus), end: 0 } : null;
+    this.focus = d.focus && Number.isFinite(d.focus.start) && (d.focus.end === 0 || (d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY)) ? { ...like({ start: 0, end: 0 }, d.focus), end: 0 } : null;
     // O antigo modo quieto virou um foco sem hora para acabar.
-    if (d.quiet === true && !this.focus) this.focus = { start: this.now, end: 0, book: 0 };
+    if (d.quiet === true && !this.focus) this.focus = { start: this.now, end: 0 };
     // Salvo antes de haver reclamação: conta a partir de quando o foco começou.
     if (this.focus && typeof d.nagWait !== 'number') this.nagWait = Math.max(0, BAL.focusForget - (this.now - this.focus.start) / 1000);
     this.weather = ['sun', 'heat', 'snow', 'rain', 'bloom'].includes(d.weather?.kind) && d.weather.t > 0 ? { ...like({ t: 0, age: 0, x: this.x }, d.weather), kind: d.weather.kind } : null;
@@ -1028,7 +1059,7 @@ export class Pet {
 const SIMPLE = [
   'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
   'wait', 'target', 'unborn', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
-  'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops', 'tufts', 'tuft',
+  'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'house', 'purse', 'drops', 'tufts', 'tuft',
 ];
 const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */

@@ -123,6 +123,13 @@ export function shade(p: Pet, dt: number): void {
   if (p.step === 0) return p.settle(p.width * SPOT_AT.back - 8, 1, dt);
   p.hold('sit', 18);
 }
+/** À noite, olha as estrelas pelo telescópio. */
+export function stargaze(p: Pet, dt: number): void {
+  if (!p.starry) return p.finish();
+  if (p.step === 0) return p.settle(p.sideX - p.reach - 9, 1, dt);
+  p.pose = p.t < 9 ? 'look' : p.t < 17 ? 'gaze' : 'sit';
+  if (p.t > 22) p.finish();
+}
 /** Sobe na pedra e olha ao longe. */
 export function perch(p: Pet, dt: number): void {
   if (p.decor.side !== 'rock' && p.y === 0) return p.finish();

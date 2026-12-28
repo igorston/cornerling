@@ -50,6 +50,8 @@ export class Scene {
   /** De 0 a 1: a vela (escuro) no lugar da ampulheta (dia), e a redoma contra a chuva. */
   private dim = 0;
   private cover = 0;
+  /** De 0 a 1: o barquinho afastado para o banho. */
+  private aside = 0;
   private isCalm = false;
   /** Altura do chão pedida pela barra, em pixels da página; 0 = barra escondida. */
   barHeight = 0;
@@ -215,8 +217,15 @@ export class Scene {
   private get cloudY(): number { return this.world.y - 8; }
 
   private furniture(dt: number): void {
-    const p = this.pet, e = p.egg, { back, side, floor } = p.decor, at = (s: keyof typeof SPOT_AT) => Math.round(this.w * SPOT_AT[s]);
+    const p = this.pet, e = p.egg, { back, side, floor, pond: float, sky, bed } = p.decor, at = (s: keyof typeof SPOT_AT) => Math.round(this.w * SPOT_AT[s]);
     this.show('rug', 'home/rug', floor === 'rug' ? { x: at('floor'), y: -4 } : null, 1, '', this.backs);
+    this.show('fence', 'home/fence', floor === 'fence' ? { x: at('floor'), y: -1 } : null, 1, '', this.backs);
+    this.show('lights', 'home/lights', sky === 'lights' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
+    this.show('castle', 'home/castle', back === 'castle' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
+    // O assento balança devagar, e mais com o vento.
+    const seat = this.show('seat', 'home/seat', back === 'swing' ? { x: at('back'), y: 43 } : null, 1, '', this.backs);
+    if (seat) seat.rotation = this.calm ? 0 : Math.sin(this.t * 1.1) * (0.05 + 0.16 * this.sky.amount.wind);
+    this.show('swing', 'home/swing-frame', back === 'swing' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     this.show('tree', 'home/tree', back === 'tree' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     // O vento balança a copa.
     const tree = this.sprites.get('tree');
@@ -227,12 +236,19 @@ export class Scene {
     this.show('rock', 'home/rock', side === 'rock' ? { x: p.sideX, y: -2 } : null, 1, '', this.backs);
     this.show('lantern', 'home/lantern', side === 'lantern' ? { x: p.sideX, y: -1 } : null, 1, '', this.backs);
 
-    for (const [key, id] of [['tree', 'home/tree'], ['rock', 'home/rock'], ['lantern', 'home/lantern']]) this.snowOn(key, id, this.backs);
+    for (const id of ['toadstool', 'fountain', 'telescope']) this.show(id, `home/${id}`, side === id ? { x: p.sideX, y: -1 } : null, 1, '', this.backs);
 
-    this.show('bed', 'thing/bed', { x: BED_X, y: -3 });
-    this.snowOn('bed', 'thing/bed');
+    for (const [key, id] of ['tree', 'rock', 'lantern', 'toadstool', 'fountain', 'telescope', 'castle', 'fence'].map((k) => [k, `home/${k}`])) this.snowOn(key, id, this.backs);
+
+    const nest = bed ? `home/${bed}` : 'thing/bed';
+    this.show('bed', nest, { x: BED_X, y: -3 });
+    this.snowOn('bed', nest);
     this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: p.hoardX, y: -2 } : null);
     this.snowOn('hoard', `thing/hoard-${Math.max(1, p.hoard)}`);
+    // O barquinho fica atrás da água, que cobre o fundo do casco. Congelada, ele fica parado; no banho, dá licença, devagar.
+    this.aside += (Number(p.act === 'bathe') - this.aside) * Math.min(1, dt * 0.8);
+    const rock = this.calm || p.iced ? 0 : Math.sin(this.t * 1.2), boat = this.show('boat', 'home/boat', float === 'boat' ? { x: Math.round(p.shore + 23 + this.aside * 44), y: -5 + Math.round(rock * 0.8) } : null, 1, '', this.backs);
+    if (boat) boat.rotation = rock * 0.04;
     // A lagoa, rente ao chão. No banho, uma cópia por cima esconde a parte do corpo que está dentro d'água.
     // A lagoa começa na margem e segue para fora da tela, à direita.
     const pond = p.iced ? 'thing/pond-ice' : 'thing/pond';
@@ -350,7 +366,7 @@ export class Scene {
       const v = p.visitors[i];
       g.root.visible = !!v;
       if (!v) return;
-      g.update({ pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: {}, react: null, life: v.life }, dt);
+      g.update({ pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: v.worn ?? {}, react: null, life: v.life }, dt);
       g.root.position.set(Math.round(v.x), -Math.round(v.y));
       if (v.y < 20) this.shade.ellipse(Math.round(v.x), 0, 16, 2).fill({ color: 0x1a1c2c, alpha: 0.25 });
     });
@@ -363,6 +379,16 @@ export class Scene {
     // O cristal respira devagar.
     if (p.fire > 0) halo(p.fireX, -8 * p.hearth, p.hearth, shine * (p.lit === 'crystal' ? 0.8 + 0.2 * Math.sin(this.t * 0.9) : 1), color);
     if (p.decor.side === 'lantern' && Math.max(night, this.sky.gloom) > 0.1) halo(p.sideX, -24, 0.75, Math.max(night, this.sky.gloom * 0.8));
+    // As luzes do varal acendem ao escurecer, sem piscar.
+    if (p.decor.sky === 'lights' && Math.max(night, this.sky.gloom) > 0.1) {
+      const k = Math.max(night, this.sky.gloom * 0.8), x0 = Math.round(this.w * SPOT_AT.back) - 63;
+      [0xb13e53, 0xffcd75, 0x73eff7, 0xa7f070, 0xef7d57].forEach((color, i) => { for (let j = i; j < 9; j += 5) { const x = 14 + j * 12, y = -44 + Math.round(Math.sin(((x - 4) / 118) * Math.PI) * 11); for (const [r, a] of [[9, 0.07], [5, 0.14]]) g.circle(x0 + x + 1, y + 3, r).fill({ color, alpha: a * k }); } });
+    }
+    // A água da fonte cai em dois arcos. Com menos movimento ou no gelo, fica quieta.
+    if (p.decor.side === 'fountain' && !p.iced) for (let i = 0; i < 8; i++) {
+      const q = this.calm ? (i % 4) / 4 : (this.t * 0.9 + (i % 4) / 4) % 1, side = i < 4 ? -1 : 1;
+      g.rect(Math.round(p.sideX + side * q * 11), Math.round(-26 - 14 * q * (1 - q) * 2 + q * 16), 1, 2).fill({ color: i % 2 ? 0x73eff7 : 0xf4f4f4, alpha: 0.9 });
+    }
     // Vaga-lumes fazem companhia à noite a quem faz cogumelos de luz.
     if (night > 0.5 && p.variant.night === 'glow') for (let i = 0; i < 6; i++) {
       const a = Math.max(0, Math.sin(this.t * 0.7 + i * 1.9));
@@ -379,7 +405,7 @@ export class Scene {
     // A vela só acende ao entardecer e à noite, devagar.
     const dark = Math.max(night, dusk * 0.9) > 0.5 ? 1 : 0;
     this.dim = this.calm ? dark : this.dim + Math.max(-dt / 3, Math.min(dt / 3, dark - this.dim));
-    const book = this.show('book', 'thing/book', p.focus ? { x, y } : null, 1, `cover:${p.focus?.book ?? 0}`, this.front);
+    const book = this.show('book', 'thing/book', p.focus ? { x, y } : null, 1, `cover:${p.decor.book ?? ''}`, this.front);
     const holder = this.show('candle', 'thing/candle', p.focus && this.dim > 0.01 ? { x: cx, y: -1 } : null);
     if (holder) holder.alpha = this.dim;
     if (!p.focus || !book) return;

@@ -167,6 +167,57 @@ function home(id: string): Px {
     case 'rock': { const p = new Px(34, 15); p.blob(16, 11, 15, 9, ['dusk', 'slate', 'silver']); for (let x = 0; x < 34; x++) for (let y = 0; y < 6; y++) if (p.get(x, y) && !p.get(x, y - 2 - (x % 3 ? 1 : 0))) p.set(x, y, x % 4 ? 'green' : 'lime'); return p.outline(); }
     case 'lantern': return new Px(14, 32).rect(6, 14, 2, 17, 'slate').rect(4, 30, 6, 1, 'slate').rect(3, 4, 8, 9, 'orange').rect(4, 5, 6, 7, 'yellow').rect(6, 6, 2, 5, 'white').poly([[1, 4], [7, 0], [13, 4]], 'dusk').outline();
     case 'rug': { const p = new Px(80, 8); p.rect(4, 2, 72, 4, 'red').rect(4, 5, 72, 1, 'plum'); for (let x = 8; x < 74; x += 8) p.rect(x, 3, 4, 1, 'yellow'); p.outline(); for (let y = 2; y < 6; y += 2) p.rect(1, y, 3, 1, 'yellow').rect(76, y, 3, 1, 'yellow'); return p; }
+    case 'fence': {
+      const p = new Px(84, 17);
+      p.rect(2, 7, 80, 2, 'silver').rect(2, 12, 80, 2, 'silver');
+      for (let x = 3; x < 82; x += 9) p.rect(x, 4, 4, 13, 'white').rect(x + 1, 3, 2, 1, 'white').rect(x + 3, 5, 1, 12, 'silver');
+      p.outline();
+      for (const [x, y, c] of [[10, 10, 'orange'], [28, 6, 'yellow'], [37, 12, 'red'], [55, 10, 'orange'], [73, 6, 'yellow']] as [number, number, Color][]) p.rect(x - 2, y, 5, 3, 'green').rect(x - 1, y - 1, 3, 3, c).set(x, y, 'white');
+      return p;
+    }
+    case 'toadstool': { const p = new Px(32, 34); p.poly([[11, 33], [12, 14], [20, 14], [22, 33]], 'white').poly([[19, 33], [18, 14], [20, 14], [22, 33]], 'silver').blob(15.5, 13, 14.5, 11, ['plum', 'red', 'orange']); p.rect(0, 18, 32, 7, null).poly([[11, 33], [12, 17], [20, 17], [22, 33]], 'white').poly([[19, 33], [18, 17], [20, 17], [22, 33]], 'silver').rect(12, 18, 8, 2, 'silver').outline(); return p.rect(14, 25, 4, 8, 'plum').rect(15, 24, 2, 1, 'plum').set(17, 29, 'yellow').rect(7, 9, 4, 3, 'white').rect(18, 5, 4, 3, 'white').rect(22, 12, 4, 3, 'white').rect(13, 13, 3, 2, 'white'); }
+    case 'lights': {
+      const p = new Px(126, 50), y = (x: number) => 5 + Math.round(Math.sin(((x - 4) / 118) * Math.PI) * 11);
+      p.rect(3, 3, 2, 47, 'plum').rect(4, 3, 1, 47, 'red').rect(121, 3, 2, 47, 'plum').rect(122, 3, 1, 47, 'red').outline();
+      for (let x = 5; x < 121; x++) p.set(x, y(x), 'dusk');
+      (['red', 'yellow', 'cyan', 'lime', 'orange'] as Color[]).forEach((_, i, l) => { for (let k = i; k < 9; k += 5) { const x = 14 + k * 12; p.rect(x, y(x) + 1, 3, 4, l[i]).set(x + 1, y(x) + 2, 'white').rect(x, y(x) + 1, 3, 1, 'slate'); } });
+      return p;
+    }
+    case 'boat': return new Px(36, 30).rect(17, 1, 1, 20, 'plum').poly([[19, 3], [31, 17], [19, 17]], 'white').poly([[25, 10], [31, 17], [25, 17]], 'silver').poly([[16, 6], [16, 17], [7, 17]], 'orange').poly([[2, 20], [34, 20], [29, 28], [7, 28]], 'red').rect(3, 20, 31, 2, 'orange').rect(8, 26, 21, 2, 'plum').outline();
+    // Na vitrine, inteiro; na cena, a armação e o assento são peças separadas.
+    case 'swing': { const p = home('swing-frame'), s = home('seat'); for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.get(x, y); if (c) p.set(x + 16, y + 4, c); } return p; }
+    case 'swing-frame': {
+      const p = new Px(48, 48);
+      p.line(8, 47, 14, 3, 'red').line(9, 47, 15, 3, 'plum').line(20, 47, 15, 3, 'red').line(28, 47, 33, 3, 'red').line(39, 47, 33, 3, 'red').line(40, 47, 34, 3, 'plum').rect(10, 2, 29, 2, 'orange').outline();
+      return p;
+    }
+    // O assento é uma peça à parte, porque balança.
+    case 'seat': return new Px(16, 32).rect(3, 0, 1, 28, 'silver').rect(12, 0, 1, 28, 'silver').rect(2, 27, 12, 2, 'yellow').rect(2, 29, 12, 1, 'orange').outline();
+    case 'fountain': return new Px(36, 30).rect(16, 9, 4, 14, 'silver').rect(18, 9, 2, 14, 'slate').poly([[8, 9], [28, 9], [24, 14], [12, 14]], 'silver').rect(9, 9, 18, 1, 'white').rect(10, 10, 16, 1, 'sky').poly([[1, 20], [35, 20], [31, 29], [5, 29]], 'silver').rect(2, 20, 32, 1, 'white').rect(3, 21, 30, 2, 'sky').rect(6, 27, 25, 2, 'slate').rect(17, 5, 2, 4, 'silver').outline();
+    case 'castle': {
+      const p = new Px(60, 62), tower = (x: number, w: number, top: number) => {
+        p.rect(x, top, w, 62 - top, 'silver').rect(x + w - 3, top, 3, 62 - top, 'slate').rect(x, top, 1, 62 - top, 'white');
+        p.poly([[x - 3, top], [x + w / 2, top - 15], [x + w + 3, top]], 'red').poly([[x + w / 2, top - 15], [x + w + 3, top], [x + w / 2 + 1, top]], 'plum');
+      };
+      p.rect(12, 36, 36, 26, 'silver');
+      for (let x = 13; x < 48; x += 7) p.rect(x, 32, 4, 4, 'silver');
+      tower(3, 13, 28); tower(44, 13, 28); tower(23, 14, 18);
+      p.poly([[25, 62], [25, 49], [27, 46], [32, 46], [35, 49], [35, 62]], 'plum').rect(27, 49, 6, 13, 'dusk').outline();
+      for (const [x, y] of [[8, 36], [49, 36], [28, 26]]) p.rect(x, y, 3, 5, 'yellow').rect(x, y - 1, 3, 1, 'ink').rect(x + 1, y + 2, 1, 1, 'orange');
+      for (const [x, y] of [[17, 42], [40, 45], [19, 54], [39, 55], [8, 48], [47, 52], [26, 38]]) p.rect(x, y, 3, 1, 'slate');
+      return p.rect(29, 0, 1, 4, 'ink').rect(30, 0, 5, 3, 'yellow');
+    }
+    case 'telescope': return new Px(30, 32).line(13, 17, 6, 31, 'orange').line(14, 17, 7, 31, 'red').line(15, 17, 22, 31, 'orange').line(16, 17, 23, 31, 'red').line(14, 17, 14, 31, 'plum').poly([[3, 17], [22, 4], [26, 10], [6, 21]], 'blue').poly([[5, 20], [25, 9], [26, 10], [6, 21]], 'navy').poly([[20, 5], [24, 2], [29, 9], [24, 12]], 'yellow').poly([[1, 18], [4, 16], [6, 20], [3, 22]], 'yellow').outline().line(8, 15, 18, 8, 'sky');
+    case 'bed-leaf': {
+      const p = new Px(50, 16);
+      p.blob(24.5, 10, 23, 5.4, ['plum', 'red', 'orange']).blob(24.5, 7.5, 18, 3.2, ['teal', 'green', 'lime']);
+      for (let x = 4; x < 46; x += 5) p.line(x, 13 - (x % 3), x + 4, 9 + (x % 4), x % 2 ? 'yellow' : 'plum');
+      p.outline();
+      for (const [x, y] of [[5, 5], [42, 5], [12, 3], [35, 3]]) p.poly([[x - 3, y + 2], [x, y - 2], [x + 4, y + 2]], 'green').set(x, y, 'lime');
+      return p;
+    }
+    case 'bed-cushion': return new Px(50, 16).blob(24.5, 9, 24, 6.4, ['navy', 'blue', 'sky']).blob(24.5, 6.5, 17, 2.6, ['blue', 'sky', 'cyan']).outline().rect(23, 6, 3, 2, 'yellow').rect(0, 8, 2, 3, 'yellow').rect(48, 8, 2, 3, 'yellow').line(8, 11, 14, 13, 'yellow').line(41, 11, 35, 13, 'yellow');
+    case 'bed-cloud': return new Px(50, 16).blob(9, 10, 8, 5, ['silver', 'white', 'white']).blob(40, 10, 8, 5, ['silver', 'white', 'white']).blob(18, 9, 9, 6, ['silver', 'white', 'white']).blob(31, 9, 9, 6, ['silver', 'white', 'white']).blob(24.5, 11, 18, 4, ['silver', 'white', 'white']).rect(8, 14, 33, 1, 'silver').outline('slate');
     default: throw new Error(`Item da casa desconhecido: ${id}`);
   }
 }
@@ -193,6 +244,16 @@ function item(id: string): Px {
     case 'propeller': return new Px(20, 14).blob(9.5, 10, 7.5, 5, ['blue', 'sky', 'cyan']).rect(1, 12, 18, 2, null).rect(9, 5, 5, 7, 'yellow').rect(2, 11, 16, 1, 'red').outline().rect(9, 3, 2, 3, 'ink').rect(3, 2, 6, 2, 'red').rect(11, 2, 6, 2, 'lime');
     case 'santa': return new Px(22, 17).poly([[3, 13], [8, 5], [3, 7], [4, 4], [10, 1], [14, 4], [18, 13]], 'red').blob(3.5, 6, 2.6, 2.6, ['silver', 'white', 'white']).rect(1, 12, 19, 3, 'white').outline().rect(2, 14, 17, 1, 'silver');
     case 'party': return new Px(16, 18).poly([[2, 16], [8, 3], [14, 16]], 'blue').line(5, 11, 11, 13, 'yellow').line(7, 7, 9, 8, 'red').line(3, 15, 8, 16, 'lime').outline().blob(8, 2.5, 2.2, 2.2, ['yellow', 'yellow', 'white']);
+    case 'bow': return new Px(18, 13).poly([[8, 6], [1, 1], [1, 11]], 'red').poly([[9, 6], [16, 1], [16, 11]], 'red').poly([[8, 6], [1, 1], [4, 6]], 'orange').poly([[9, 6], [16, 1], [13, 6]], 'orange').rect(7, 4, 4, 5, 'plum').outline().set(8, 5, 'orange');
+    case 'beret': return new Px(22, 11).blob(9.5, 5.5, 9, 4.6, ['plum', 'red', 'orange']).rect(5, 8, 13, 2, 'plum').rect(10, 0, 2, 2, 'red').outline();
+    case 'crown': {
+      const p = new Px(22, 9).rect(2, 5, 18, 2, 'green').rect(3, 4, 16, 1, 'teal').outline();
+      for (const [x, c] of [[4, 'orange'], [9, 'yellow'], [14, 'red'], [18, 'white']] as [number, Color][]) p.rect(x - 2, 3, 4, 3, 'ink').rect(x - 1, 2, 2, 5, 'ink').rect(x - 1, 3, 2, 3, c).set(x - 2, 4, c).set(x + 1, 4, c).set(x, 4, c === 'yellow' ? 'red' : 'yellow');
+      return p;
+    }
+    case 'bowtie': return new Px(16, 10).poly([[7, 4], [1, 1], [1, 8]], 'blue').poly([[8, 4], [14, 1], [14, 8]], 'blue').rect(2, 3, 2, 1, 'sky').rect(12, 3, 2, 1, 'sky').rect(6, 3, 4, 4, 'yellow').outline();
+    case 'shades': return new Px(17, 8).rect(0, 2, 6, 1, 'ink').rect(4, 1, 13, 2, 'ink').rect(5, 2, 7, 5, 'ink').rect(13, 2, 4, 4, 'ink').rect(6, 3, 5, 2, 'dusk').set(9, 3, 'silver').set(10, 3, 'silver').set(15, 3, 'silver');
+    case 'cape': return new Px(28, 26).poly([[17, 1], [25, 3], [24, 7], [18, 9], [15, 25], [1, 22], [6, 10]], 'red').poly([[17, 1], [6, 10], [1, 22], [5, 23], [10, 11]], 'plum').line(16, 8, 11, 23, 'plum').rect(17, 2, 8, 2, 'yellow').outline().rect(22, 4, 3, 3, 'yellow').set(23, 5, 'white');
     default: throw new Error(`Enfeite desconhecido: ${id}`);
   }
 }

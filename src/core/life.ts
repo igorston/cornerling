@@ -11,7 +11,7 @@ export interface Life extends Traits { name: string; gen: number; bornAt: number
 export interface Mate extends Traits { name: string; x: number; here: boolean; }
 /** O ovo, ou, em quem tem par, o ninho com a gestação. */
 export interface Egg extends Traits { x: number; laidAt: number; bonusMin: number; warmedAt: number; mate: Mate | null; }
-export interface Relative { name: string; element: string; temper: string; sex: Sex; gen: number; bornAt: number; leftAt: number; mate?: { name: string; element: string } }
+export interface Relative { name: string; element: string; temper: string; sex: Sex; gen: number; bornAt: number; leftAt: number; mate?: { name: string; element: string }; /** Com o que estava vestido ao partir; volta assim nas visitas. */ worn?: Partial<Record<'hat' | 'neck' | 'eyes', string>> }
 export interface Postcard { gen: number; place: number; at: number; }
 
 export const pick = <T>(list: readonly T[], rnd: Rnd): T => list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];

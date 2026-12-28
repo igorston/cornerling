@@ -139,14 +139,14 @@ describe('foco', () => {
     until(p, () => p.act === 'read' && p.step === 1, 30);
     run(p, 0.1);
     expect([p.pose, p.focus?.end]).toEqual(['read', 0]);
-    // Começar de novo não troca o livro.
-    const { book } = p.focus!;
+    // Começar de novo não recomeça a conta.
+    const { start } = p.focus!;
     p.startFocus();
-    expect(p.focus!.book).toBe(book);
+    expect(p.focus!.start).toBe(start);
     run(p, 3 * 600, 0.2);
     expect([p.act, p.coins]).toEqual(['read', 0]);
     p.stopFocus();
-    expect([p.focus, p.coins, p.events.includes('focusDone')]).toEqual([null, BAL.focusCoins, true]);
+    expect([p.focus, p.coins, p.events.includes('focusDone')]).toEqual([null, Math.floor((3 * 600 + 0.1) / 60 / BAL.focusPaid), true]);
     until(p, () => p.act === 'cheer', 10);
     expect(p.act).toBe('cheer');
     // Encerrar logo depois de começar não dá moedas.
@@ -176,12 +176,12 @@ describe('foco', () => {
   it('só fome, sede e sono o tiram do livro, e ele volta para o mesmo', () => {
     const p = make(90), seen = new Set<string>();
     p.startFocus();
-    const { book } = p.focus!;
+    const { start } = p.focus!;
     for (let i = 0; i < 8 * 36_000; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); for (const v of Object.values(p.needs)) if (v > 100 || v < 0) throw new Error('necessidade'); }
     for (const a of ['read', 'drink', 'meat', 'sleep']) expect(seen).toContain(a);
     for (const a of ['ball', 'coins', 'hunt', 'breathe', 'butterfly', 'pause', 'cheer', 'glide', 'host']) expect(seen).not.toContain(a);
     expect(p.needs.food > 30 && p.needs.water > 30 && p.needs.energy > 20).toBe(true);
-    expect(p.focus?.book).toBe(book);
+    expect(p.focus?.start).toBe(start);
   });
   it('atende um pedido no meio e volta ao livro', () => {
     const p = make(60);
@@ -207,7 +207,7 @@ describe('foco', () => {
   it('um foco com hora, salvo antes, vira um sem hora; e o antigo modo quieto também', () => {
     const p = make(90), data = JSON.parse(JSON.stringify(p.save()));
     p.load({ ...data, focus: { start: T0, end: T0 + 25 * 60_000, book: 2 }, act: 'read' });
-    expect(p.focus).toEqual({ start: T0, end: 0, book: 2 });
+    expect(p.focus).toEqual({ start: T0, end: 0 });
     run(p, 30 * 60, 0.5);
     expect(p.focus).not.toBeNull();
     const q = make(90);

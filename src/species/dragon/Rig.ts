@@ -1,5 +1,6 @@
 import { Container, Sprite } from 'pixi.js';
 import { artDef } from '../../art/manifest';
+import { drape } from '../drape';
 import { tex } from '../../art/textures';
 import type { Mood } from '../../core/mood';
 import type { Pose } from '../../core/pet';
@@ -77,6 +78,7 @@ export class Rig {
   private tilt = 0;
   private stage: Stage = 'baby';
   private dip = 0;
+  private caped = false;
   private bite: { x: number; y: number } | null = null;
 
   constructor(public calm: boolean) {
@@ -137,6 +139,7 @@ export class Rig {
       s.visible = !!id && !(back && slot === 'eyes' && face !== 'side');
       if (!id) continue;
       this.put(s, `item/${id}`, '');
+      if (slot === 'neck') { this.caped = id === 'cape'; s.rotation = 0; }
       s.scale.set(slot === 'hat' ? Math.min(k, 1.2) : k);
       const at = slot === 'neck' ? [0, 0] : WEAR[stage][slot];
       // De costas o chapéu fica no meio da nuca; espiando, acompanha o perfil.
@@ -178,8 +181,13 @@ export class Rig {
     for (const p of back ? BEHIND.map(([q]) => q) : PARTS) this.root.addChild(this.spots[p]);
     if (back) for (const [p, , mirror] of BEHIND) this.spots[p].scale.x = mirror ? -1 : 1;
   }
-  /** Encosta a boca na água: mede onde ela está e move a cabeça pela diferença. */
   private reachDown(): void {
+    this.dipHead();
+    // Abaixado, a capa se deita sobre as costas em vez de entrar no chão.
+    if (this.caped) this.extras.neck.rotation = drape(-this.spots.neck.y, this.extras.neck.scale.y);
+  }
+  /** Encosta a boca na água: mede onde ela está e move a cabeça pela diferença. */
+  private dipHead(): void {
     if (this.dip < 0.02 || !this.bite) return;
     const m = this.mouth(), s = this.root.scale, dx = (this.bite.x - m.x) / s.x, dy = (this.bite.y - m.y) / s.y, cap = (v: number) => Math.max(-16, Math.min(16, v)) * this.dip;
     this.spots.head.x += Math.round(cap(dx));

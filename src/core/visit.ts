@@ -1,6 +1,6 @@
 import { BAL } from '../data/balance';
 import type { Stage } from '../species/species';
-import { ageDays, anyTraits, opposite, pick, type Sex, type Traits } from './life';
+import { ageDays, anyTraits, opposite, pick, type Sex, type Relative, type Traits } from './life';
 import type { Pet, Pose } from './pet';
 
 /** Parentes que já partiram e voltam por alguns minutos. */
@@ -8,6 +8,8 @@ export interface Visitor {
   life: { name: string; stage: Stage; element: string; size: number; sex?: Sex };
   /** Pretendente de fora: os traços dela, para formar o casal. */
   suitor?: Traits;
+  /** Quem partiu volta com o que vestia. */
+  worn?: Relative['worn'];
   x: number; y: number; facing: 1 | -1; pose: Pose;
   /** Lado por onde veio, lugar em que pousa, e segundos até ir embora. */
   from: 1 | -1; at: number; left: number; t: number;
@@ -33,9 +35,9 @@ export function startSuitor(p: Pet): void {
 export function startVisit(p: Pet): boolean {
   if (p.album.length) {
     const a = pick(p.album, p.rnd);
-    arrive(p, { name: a.name, element: a.element, size: 0.82 }, 0);
+    arrive(p, { name: a.name, element: a.element, size: 0.82 }, 0).worn = a.worn;
     const other = p.album.filter((r) => r.gen !== a.gen);
-    if (p.album.length >= BAL.visits.pairFrom && p.rnd() < BAL.visits.pairChance) { const b = pick(other, p.rnd); arrive(p, { name: b.name, element: b.element, size: 0.82 }, 1); }
+    if (p.album.length >= BAL.visits.pairFrom && p.rnd() < BAL.visits.pairChance) { const b = pick(other, p.rnd); arrive(p, { name: b.name, element: b.element, size: 0.82 }, 1).worn = b.worn; }
   } else {
     // Ainda sem família: um viajante aparece uma única vez.
     p.traveler = true;

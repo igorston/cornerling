@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { week } from '../scripts/sim';
+import { draw } from '../src/art/draw';
+import { itemArt } from '../src/art/manifest';
 import { RUN } from '../src/core/acts';
 import { Pet, type Act } from '../src/core/pet';
-import { REQS } from '../src/core/requests';
+import { Patience, REQS } from '../src/core/requests';
+import { isTreat, ITEMS } from '../src/core/shop';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
 import { carnival, easter, season } from '../src/data/calendar';
-import { fit } from '../src/data/strings';
+import { fit, TXT } from '../src/data/strings';
+import { SPECIES } from '../src/species';
 import { capybara } from '../src/species/capybara';
 import { dragon } from '../src/species/dragon';
 
@@ -100,7 +105,7 @@ describe('pedidos', () => {
     expect(worst).toBeGreaterThan(BAL.stress.angry);
   });
   it('moeda no chão vem antes do pedido', () => {
-    const p = make(60);
+    const p = make(80);
     p.drops = [{ x: 150, y: 0, vx: 0, vy: 0 }, { x: 30, y: 0, vx: 0, vy: 0 }];
     expect(p.ask('feed')).toBe('queued');
     expect(p.act).toBe('coins');
@@ -135,19 +140,20 @@ describe('pedidos', () => {
 describe('autonomia', () => {
   it('segue a ordem: sono, sede, fome, tédio', () => {
     const p = make(5), seen: Act[] = [];
-    p.sinceCare = 9999;
+    p.coinWait = 0;
     for (const k of ['energy', 'water', 'food', 'fun'] as const) { seen.push(p.decide()); p.needs[k] = 90; }
     expect(seen).toEqual(['sleep', 'drink', 'hunt', 'coins']);
   });
-  it('moedas só com tédio E sem atenção', () => {
+  it('as moedas do chão vêm de tempos em tempos, com ou sem atenção, e o tédio pede a bolinha', () => {
     const p = make(90);
-    p.sinceCare = 9999;
     for (let i = 0; i < 200; i++) expect(p.decide()).not.toBe('coins');
     p.needs.fun = 10;
-    p.sinceCare = BAL.ignoredAfter - 1;
     expect(p.decide()).toBe('ball');
-    p.sinceCare = BAL.ignoredAfter;
-    expect(p.decide()).toBe('coins');
+    p.coinWait = 0;
+    for (const s of [0, 9999]) { p.sinceCare = s; expect(p.decide()).toBe('coins'); }
+    p.begin('coins');
+    expect(p.coinWait).toBe(BAL.coins.every);
+    expect(p.drops.length).toBeGreaterThanOrEqual(BAL.coins.drop[0]);
   });
   it('caça até comer, em qualquer largura', () => {
     for (const w of [120, 210, 400]) for (let s = 1; s < 30; s++) {
@@ -232,8 +238,7 @@ describe('tempo e vida', () => {
   it('vida completa até a terceira geração', () => {
     const p = make();
     p.life.name = 'Brasa';
-    p.items = ['hat'];
-    p.house = ['santa'];
+    p.house = ['hat', 'santa', 'tree'];
     p.worn = { hat: 'hat' };
     p.coins = 99;
     for (let g = 1; g < 3; g++) {
@@ -256,7 +261,10 @@ describe('tempo e vida', () => {
     }
     expect(p.album.map((a) => a.gen)).toEqual([2, 1]);
     expect(p.album[1].name).toBe('Brasa');
-    expect([p.items, p.house, p.coins, p.worn]).toEqual([[], ['santa'], BAL.giftCoins, {}]);
+    // Nada comprado se perde, nem as moedas; quem partiu volta às visitas com o que vestia.
+    expect(p.house).toEqual(['hat', 'santa', 'tree']);
+    expect(p.coins).toBeGreaterThanOrEqual(99);
+    expect([p.worn, p.album[1].worn, p.album[0].worn]).toEqual([{}, { hat: 'hat' }, undefined]);
     expect(p.cards.length).toBeGreaterThan(0);
   });
   it('para sempre: o adulto nunca bota ovo nem parte, e o ovo que havia some', () => {
@@ -408,13 +416,79 @@ describe('lojinha', () => {
     expect(p.buy('hat')).toBe(false);
     p.coins = 40;
     expect([p.buy('hat'), p.buy('hat'), p.buy('santa'), p.coins]).toEqual([true, false, true, 5]);
-    expect([p.items, p.house, p.worn]).toEqual([['hat'], ['santa'], { hat: 'santa' }]);
+    expect([p.house, p.worn]).toEqual([['hat', 'santa'], { hat: 'santa' }]);
     p.use('santa');
     expect(p.worn).toEqual({});
     p.coins = 200;
     expect([p.buy('tree'), p.buy('rock'), p.buy('lantern')]).toEqual([true, true, true]);
     expect(p.decor).toEqual({ back: 'tree', side: 'lantern' });
   });
+  it('todo item tem nome, arte e lugar, e volta do salvamento', () => {
+    const p = make();
+    p.coins = 9999;
+    for (const i of ITEMS) {
+      expect(TXT.items[i.id], i.id).toBeTruthy();
+      expect(() => draw(itemArt(i))).not.toThrow();
+      if (i.spot) expect(TXT.shop.spots[i.spot]).toBeTruthy();
+      if (!isTreat(i)) expect(p.buy(i.id), i.id).toBe(true);
+    }
+    const q = make();
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    expect([q.house, q.worn, q.decor]).toEqual([p.house, p.worn, p.decor]);
+    expect(Object.keys(q.decor).sort()).toEqual(['back', 'bed', 'book', 'floor', 'pond', 'side', 'sky']);
+  });
+  it('os enfeites de um pet salvo antes vão para a casa, sem repetir', () => {
+    const p = make();
+    p.load({ ...JSON.parse(JSON.stringify(p.save())), items: ['hat', 'scarf', 'nada'], house: ['hat', 'rug'], worn: { neck: 'scarf' } });
+    expect([p.house, p.worn]).toEqual([['hat', 'rug', 'scarf'], { neck: 'scarf' }]);
+  });
+  it('à noite, de céu aberto, usa o telescópio', () => {
+    const p = make(80);
+    p.house = ['telescope'];
+    p.use('telescope');
+    expect(p.starry).toBe(false);
+    p.hour = 21;
+    expect(p.starry).toBe(true);
+    p.begin('stargaze');
+    until(p, () => p.act === 'stargaze' && p.step === 1 && p.pose === 'gaze', 60);
+    expect(p.x).toBeLessThan(p.sideX);
+    p.sky = 'rain';
+    expect(p.starry).toBe(false);
+  });
+});
+
+describe('moedas', () => {
+  /** Pede e espera ele atender. */
+  const care = (p: Pet, req: 'feed' | 'water' | 'play', level: number) => { p.needs = { food: level, water: level, energy: 90, fun: level }; p.begin('rest'); p.ask(req); };
+  it('um cuidado de que ele precisava rende, até um limite por dia; insistir, não', () => {
+    const p = make(90), b = BAL.coins;
+    care(p, 'feed', b.useful);
+    expect(p.coins).toBe(0);
+    for (let i = 0; i < b.careMax + 3; i++) { p.meat = null; p.ball = null; p.patience = new Patience(); care(p, (['feed', 'water', 'play'] as const)[i % 3], 40); }
+    expect(p.coins).toBe(b.care * b.careMax);
+    // Guardado e reaberto no mesmo dia, o limite continua; no outro dia, recomeça.
+    const q = make(90);
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    q.meat = null; q.ball = null; q.queue = null;
+    care(q, 'feed', 40);
+    expect(q.coins).toBe(b.care * b.careMax);
+    q.now += DAY; q.meat = null;
+    care(q, 'water', 40);
+    expect(q.coins).toBe(b.care * (b.careMax + 1));
+  });
+  it('o foco rende pelo tempo do dia: ligar e desligar não muda nada', () => {
+    const read = (parts: number[]) => { const p = make(90); for (const m of parts) { p.startFocus(); p.now += m * 60_000; p.stopFocus(); } return p.coins; };
+    expect([read([14]), read([15]), read([60]), read([15, 15, 15, 15]), read([5, 5, 5, 5, 5, 5])]).toEqual([0, 1, 4, 4, 2]);
+    expect([read([600]), read([300, 300])]).toEqual([BAL.coins.focusMax, BAL.coins.focusMax]);
+  });
+  it('cuidar nunca rende menos do que ignorar, nas duas espécies', () => {
+    for (const sp of SPECIES) {
+      const day = (care: number) => [1, 2].reduce((a, seed) => a + week({ seed, care, sp }).coins / 2, 0), none = day(0);
+      expect(none).toBeGreaterThan(4);
+      expect(day(2)).toBeGreaterThan(none + 2);
+      expect(day(8)).toBeGreaterThan(none + 2);
+    }
+  }, 120_000);
 });
 
 describe('salvamento', () => {

@@ -181,6 +181,15 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   // O que falta não se compra, e a tela diz quanto falta.
   await page.getByRole('button', { name: /Árvore\s+Faltam 70\s+Moedas/ }).click({ force: true });
   await expect(page.getByText('Faltam moedas. Faltam 70.')).toBeVisible();
+  // Caminha e livro têm seção própria, e o que se compra fica em uso.
+  await kind('Cantinho');
+  await pet(page, (p) => { p.coins = 100; });
+  await page.getByRole('button', { name: /Livro\s+Capa azul\s+Comprar por 25/ }).click();
+  await page.getByRole('button', { name: /Caminha\s+Nuvem\s+Faltam 5/ }).click({ force: true });
+  await page.getByRole('button', { name: /Caminha\s+Ninho de folhas\s+Comprar por 50/ }).click();
+  expect(await pet(page, (p) => [p.coins, p.decor.book, p.decor.bed])).toEqual([25, 'book-blue', 'bed-leaf']);
+  await audit('loja, cantinho');
+  await pet(page, (p) => { p.coins = 20; });
   await kind('Petiscos');
   await page.getByRole('button', { name: /Pão de queijo\s+Dar por 12/ }).scrollIntoViewIfNeeded();
   await page.locator('.stage').screenshot({ path: shot('09-loja-petiscos') });
@@ -194,7 +203,7 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await expect(page.getByText('não é uma cópia válida')).toBeVisible();
   await pick('boa.txt', copy);
   await page.getByRole('button', { name: 'Trocar' }).click();
-  expect(await pet(page, (p) => [p.coins, p.items, p.life.name])).toEqual([70, [], 'Brasa']);
+  expect(await pet(page, (p) => [p.coins, p.house, p.life.name])).toEqual([70, [], 'Brasa']);
   expect(errors).toEqual([]);
 });
 
@@ -461,6 +470,16 @@ test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {
   await set({ act: 'rainbow' }); await snap('arco-iris', 6000);
   for (const sky of ['cloudy', 'rain', 'wind', 'fog', 'hot', 'cold', 'snow']) { await set({ sky, decor: { back: 'windmill' } }); await snap(`ceu-${sky}`, 7500); }
   for (const act of ['scratch', 'dig', 'mirror']) { await set({ act, x: act === 'mirror' ? 160 : 120 }); await snap(`gesto-${act}`, 1500); }
+  expect(errors).toEqual([]);
+});
+
+test('capturas: tudo da casa junto, de dia e à noite', async ({ page }) => {
+  const { errors } = await boot(page);
+  for (const [n, back, side, floor, bed, hour] of [['50-casa-dia', 'castle', 'fountain', 'fence', 'bed-cushion', 12], ['51-casa-noite', 'swing', 'telescope', 'rug', 'bed-cloud', 21], ['52-casa-cogumelo', 'tree', 'toadstool', 'fence', 'bed-leaf', 12]] as const) {
+    await pet(page, (p, s, o) => { p.house = Object.values(o.decor); p.decor = o.decor; p.life.stage = 'adult'; s.hour = o.hour; p.begin('sit'); }, { decor: { back, side, floor, bed, pond: 'boat', sky: 'lights' }, hour });
+    await page.waitForTimeout(900);
+    await page.locator('.stage').screenshot({ path: shot(n) });
+  }
   expect(errors).toEqual([]);
 });
 

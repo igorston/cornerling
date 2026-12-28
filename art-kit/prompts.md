@@ -105,6 +105,12 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/item/hat.png` | chapéu | 22x13 | 0.5, 0.9 | transparente | one dark grey top hat with a red band, side view |
 | `assets/item/scarf.png` | cachecol | 22x13 | 0.5, 0.3 | transparente | one red winter scarf with yellow stripes, wrapped, one end hanging at the left |
 | `assets/item/glasses.png` | óculos | 17x8 | 0.5, 0.5 | transparente | one pair of round glasses with light blue lenses, side view |
+| `assets/item/bow.png` | laço | 18x13 | 0.5, 0.8 | transparente | one red ribbon bow |
+| `assets/item/beret.png` | boina | 22x11 | 0.5, 0.85 | transparente | one red beret, side view |
+| `assets/item/crown.png` | coroa de flores | 22x9 | 0.5, 0.75 | transparente | one flower crown with orange, yellow, red and white flowers |
+| `assets/item/bowtie.png` | gravata-borboleta | 16x10 | 0.2, 0.2 | transparente | one blue bow tie with a yellow knot |
+| `assets/item/shades.png` | óculos escuros | 17x8 | 0.5, 0.5 | transparente | one pair of black sunglasses, side view |
+| `assets/item/cape.png` | capa | 28x26 | 0.72, 0.16 | transparente | one red hero cape flowing to the left, yellow collar |
 | `assets/item/mask.png` | máscara de Carnaval | 21x14 | 0.52, 0.62 | transparente | one purple carnival eye mask with green and yellow feathers at the left |
 | `assets/item/bunny.png` | orelhas de coelho, Páscoa | 20x20 | 0.5, 0.9 | transparente | headband with two white bunny ears |
 | `assets/item/straw.png` | chapéu de palha, Festa Junina | 28x12 | 0.5, 0.85 | transparente | one yellow straw hat with a red ribbon |
@@ -122,6 +128,19 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/home/rock.png` | pedra com musgo | 34x15 | 0.5, 1 | transparente | one grey boulder with green moss on top, flat top |
 | `assets/home/lantern.png` | lanterna | 14x32 | 0.5, 1 | transparente | one garden lantern on a short pole, warm light |
 | `assets/home/rug.png` | tapete | 80x8 | 0.5, 1 | transparente | one red woven rug with yellow fringe, seen from the side, very flat |
+| `assets/home/fence.png` | cerca florida | 84x17 | 0.5, 1 | transparente | low white picket fence with small colorful flowers, side view |
+| `assets/home/toadstool.png` | cogumelo gigante | 32x34 | 0.5, 1 | transparente | one giant red mushroom house with white dots and a small door |
+| `assets/home/lights.png` | varal de luzes; o brilho é do jogo | 126x50 | 0.5, 1 | transparente | string of colorful party lights hanging between two wooden poles |
+| `assets/home/boat.png` | barquinho da lagoa | 36x30 | 0.5, 1 | transparente | one small red sailboat with white and orange sails, side view |
+| `assets/home/swing.png` | balanço, na vitrine | 48x48 | 0.5, 1 | transparente | wooden swing set with one yellow seat, front view |
+| `assets/home/swing-frame.png` | armação do balanço | 48x48 | 0.5, 1 | transparente | wooden swing set frame without the seat, front view |
+| `assets/home/seat.png` | assento do balanço; balança | 16x32 | 0.5, 0 | transparente | one yellow swing seat hanging from two ropes |
+| `assets/home/fountain.png` | fonte; a água é do jogo | 36x30 | 0.5, 1 | transparente | one small grey stone garden fountain with two basins |
+| `assets/home/castle.png` | mini castelo | 60x62 | 0.5, 1 | transparente | one small grey stone castle with three towers, red roofs and a yellow flag |
+| `assets/home/telescope.png` | telescópio | 30x32 | 0.5, 1 | transparente | one blue and gold telescope on a wooden tripod pointing up to the right |
+| `assets/home/bed-leaf.png` | ninho de folhas, caminha | 50x16 | 0.5, 1 | transparente | round nest of leaves and twigs, side view, low and wide |
+| `assets/home/bed-cushion.png` | almofadão, caminha | 50x16 | 0.5, 1 | transparente | big round blue cushion with yellow tassels, side view, low and wide |
+| `assets/home/bed-cloud.png` | nuvem, caminha | 50x16 | 0.5, 1 | transparente | fluffy white cloud bed, side view, low and wide |
 
 ## Petiscos
 

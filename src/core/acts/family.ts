@@ -102,10 +102,10 @@ export function farewell(p: Pet, dt: number): void {
     if (p.t > 7) nextGeneration(p, e);
   }
 }
-/** O adulto parte com os enfeites e o tesouro. A casa, e o que é de época, ficam. */
+/** O adulto parte vestido como estava. Tudo o que foi comprado, e as moedas, ficam para o filhote. */
 function nextGeneration(p: Pet, e: Egg): void {
   const l = p.life;
-  p.album.unshift({ name: l.name, element: l.element, temper: l.temper, sex: l.sex, gen: l.gen, bornAt: l.bornAt, leftAt: p.now, ...(e.mate ? { mate: { name: e.mate.name, element: e.mate.element } } : {}) });
+  p.album.unshift({ name: l.name, element: l.element, temper: l.temper, sex: l.sex, gen: l.gen, bornAt: l.bornAt, leftAt: p.now, ...(Object.keys(p.worn).length ? { worn: { ...p.worn } } : {}), ...(e.mate ? { mate: { name: e.mate.name, element: e.mate.element } } : {}) });
   p.life = { name: '', element: e.element, temper: e.temper, size: e.size, sex: e.sex, gen: l.gen + 1, bornAt: p.now, stage: 'baby' };
   if (!p.cardAt) p.cardAt = p.now + BAL.postcardDays * DAY;
   p.x = e.x;
@@ -116,8 +116,6 @@ function nextGeneration(p: Pet, e: Egg): void {
   p.needs = { ...BAL.start };
   p.love = BAL.startLove;
   p.patience = new Patience();
-  p.items = [];
-  p.coins = BAL.giftCoins;
   p.queue = null;
   p.must = [];
   p.sulkT = 0;
@@ -126,7 +124,7 @@ function nextGeneration(p: Pet, e: Egg): void {
   p.fire = 0;
   p.ashes = false;
   p.powerWait = BAL.powerAgain / 4;
-  p.worn = Object.fromEntries(Object.entries(p.worn).filter(([, id]) => p.house.includes(id)));
+  p.worn = {};
   p.events.push('left');
   p.begin('look');
 }
