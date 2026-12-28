@@ -228,4 +228,5 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/bg/sky-dusk.png` | céu do amanhecer e do entardecer | 256x112 | 0, 0 | opaco | sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally |
 | `assets/bg/sky-night.png` | céu da noite | 256x112 | 0, 0 | opaco | dark blue night sky with small stars, empty, no moon, no ground, seamless horizontally |
 | `assets/bg/hills.png` | montanhas; fundo transparente no alto | 256x48 | 0, 0 | transparente | distant rolling hills, grey blue mountains behind green hills, seamless horizontally, plain empty sky above |
+| `assets/bg/meadow.png` | gramado; vai do fundo do quintal até a beira | 128x43 | 0, 0 | opaco | green grass field seen from slightly above, darker at the top edge, tiny light grass blades, seamless horizontally |
 | `assets/bg/ground.png` | chão; a grama fica nos 4 pixels do alto | 64x20 | 0, 0 | opaco | side view of a grass strip on top of dark purple soil, seamless horizontally |

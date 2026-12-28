@@ -3,7 +3,7 @@
   import { TXT } from '../data/strings';
   import { ICONS, SCREENS, ui, type Screen } from './state.svelte';
 
-  let { choose, close }: { choose: (s: Screen) => void; close: () => void } = $props();
+  let { choose, arrange, close }: { choose: (s: Screen) => void; arrange: () => void; close: () => void } = $props();
   let list = $state<HTMLElement>();
   // Abre com o foco na última opção usada, como um menu comum.
   $effect(() => { list?.querySelector<HTMLElement>(`[data-go=${ui.last}]`)?.focus(); });
@@ -22,6 +22,7 @@
   {#each SCREENS as s (s)}
     <button type="button" role="menuitem" tabindex="-1" data-go={s} onclick={() => choose(s)} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl(`icon/${ICONS[s]}`)} alt="" />{TXT.screens[s]}</button>
   {/each}
+  <button type="button" role="menuitem" tabindex="-1" onclick={arrange} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl('icon/arrange')} alt="" />{TXT.arrange.title}</button>
 </div>
 
 <style>

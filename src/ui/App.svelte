@@ -5,6 +5,7 @@
   import { BAL } from '../data/balance';
   import { fit, TXT } from '../data/strings';
   import Album from './Album.svelte';
+  import Arrange from './Arrange.svelte';
   import Bar from './Bar.svelte';
   import Card from './Card.svelte';
   import Dropdown from './Dropdown.svelte';
@@ -30,7 +31,7 @@
       if (screen && ui.title) alone?.focus();
       else if (screen) tabs?.querySelector<HTMLElement>('[aria-selected=true]')?.focus();
       // Só para quem está no teclado: com o mouse, o foco no botão deixaria a barra aberta.
-      else if (!open && wasOpen && ui.byKeys && !ui.title) over?.querySelector<HTMLElement>('[data-menu]')?.focus();
+      else if (!open && wasOpen && ui.byKeys && !ui.title && !ui.arrange) over?.querySelector<HTMLElement>('[data-menu]')?.focus();
       wasOpen = open;
     });
   });
@@ -45,7 +46,7 @@
   function outside(e: PointerEvent) { e.stopPropagation(); ui.menu = false; }
 </script>
 
-{#if ui.title}<Title {act} />{:else}
+{#if ui.title}<Title {act} />{:else if ui.arrange}<Arrange {act} />{:else}
 <div class="over" inert={!!ui.screen} bind:this={over}>
   <div class="alerts">
     {#if !ui.open}
@@ -70,7 +71,7 @@
   <Bar {act} />
   {#if ui.menu}
     <div class="outside" aria-hidden="true" onpointerdown={outside}></div>
-    <Dropdown {choose} close={() => (ui.menu = false)} />
+    <Dropdown {choose} arrange={() => act.arrange(true)} close={() => (ui.menu = false)} />
   {/if}
 </div>
 {/if}

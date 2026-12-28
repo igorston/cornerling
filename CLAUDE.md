@@ -35,6 +35,8 @@
 - **O passo segue a distância, nunca o relógio** (`species/gait.ts`): a pata de apoio fica parada no chão. A cena diz quanto cada um andou (`View.gone`). Quem corre freia antes de virar (`skid`), e subir, descer e pousar passam por `Pet.fly` ou `Pet.sink`. `node scripts/motion.mjs --check` mede escorregão, passo irregular e trancos; o e2e roda isso.
 - **O quintal é maior que a janelinha** (`BAL.world`: 420 de largura e 40 de fundo), e quem mostra um pedaço é a câmera (`art/Camera.ts`). `pet.width` é o quintal, nunca a janela. O que surge perto dele ou entra pela borda usa `pet.view` (o que a câmera mostra). A câmera só anda quando ele sai do meio da vista, e o zoom é do usuário (roda, + e -, lupa; `prefs.zoom`), sempre em ampliação inteira de pixel da tela.
 - **Profundidade:** `z` vai de 0, na frente, a `BAL.world.deep`, no fundo; na tela, soma com a altura. Nada encolhe com a distância, porque borra o pixel art. Bichos e objetos ficam em uma camada só (`Scene.yard`), ordenada por `z`. Cada coisa tem a sua fileira (`BAL.world.lane`), `Pet.laneOf()` diz em qual fileira cada ação acontece, e quem persegue algo põe `p.tz` antes de `go()`. Efeitos e corpos novos levam `z`.
+- **Os objetos do quintal ficam onde a pessoa quiser** (`pet.yard`: item, cópia, `x` e `z`), numa grade de 8 por 4 (`core/yard.ts`). `fits()` é a única regra do que cabe: nada se sobrepõe, entra na água ou cobre a moradia, o tesouro, o ovo, a fogueira ou o caminho até a água. Tapete e varal (`loose`) dividem o lugar. `decor` guarda só o cantinho: moradia, caminha e livro. Quem brinca com um objeto usa `pet.aim`, nunca uma posição fixa, e chega por um lado ou pelo outro.
+- **Modo Arrumar** (`Arrange.svelte`, no menu): cada objeto é um botão sobre a cena, para o mouse e o teclado fazerem o mesmo. Mostra o quintal inteiro, sem mudar o zoom guardado.
 - **O ritmo de quadros segue o movimento** (`window/rhythm.ts`), porque cada quadro acorda o navegador e a placa de vídeo: 30 correndo, voando, no colo ou andando com a câmera; 15 andando (um pixel por quadro, a 15 px/s); 10 parado; 6 dormindo. Só divisores de 60. `node scripts/cost.mjs` mede o consumo no uso real.
 - **Nada que se compra para a casa é só enfeite:** todo item tem o que fazer com ele, em `acts/toys.ts` (gestos em sequência) ou em ação própria. Há um teste para todas as idades e espécies.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
@@ -61,7 +63,8 @@
 | `src/core/requests.ts` | Paciência e barra estragada |
 | `src/core/mood.ts` | Humor, pose de cada um, e sinais de necessidade leve (`hintOf`) |
 | `src/core/life.ts`, `visit.ts` | Idade, sexo, ovo ou ninho com a parceira, herança de um ou de dois, álbum; visitas e a pretendente |
-| `src/core/shop.ts` | Enfeites, casa (um item por lugar: fundo, lado, chão, lagoa e alto), caminha, capa do livro, petiscos e tamanho do tesouro |
+| `src/core/shop.ts` | Enfeites, objetos do quintal, moradia, caminha, capa do livro, petiscos e tamanho do tesouro |
+| `src/core/yard.ts` | A grade do quintal: o que cabe onde, o lugar livre mais próximo e a conversão dos antigos lugares marcados |
 | `src/core/sky.ts` | Tempo imaginário, sorteado pela data |
 | `src/core/save.ts` | Versão 3: um estado por espécie, duas cópias com verificação, trava entre abas |
 | `src/data/calendar.ts` | Datas especiais da lojinha (Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal, Ano-Novo) |
@@ -97,7 +100,7 @@ Pontos que não são óbvios:
 
 - **Nova ação:** função em `src/core/acts/`, registro em `acts/index.ts`, peso em `decide()`, pose em `Rig.ts`, teste. Se ele puder largá-la para atender você, entre em `CASUAL`.
 - **Novo pet:** pasta em `src/species/`, com dados, arte e montagem, e uma linha em cada registro. A montagem desenha todas as poses de `Pose`, nem que seja com uma parecida. A arte inclui `<id>/egg` e `<id>/egg-cracked` (ovo ou ninho) e as cabeças `head` e `head-happy`, que o álbum usa. Acrescente a espécie ao teste de isolamento e rode `npm run balance`. A opção de trocar aparece sozinha em Opções.
-- **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`; se for da casa, a posição em `Scene.furniture()`. Capas de livro são só cores, em `COVERS` (`textures.ts`).
+- **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`; se for do quintal, `base` (o que toca o chão) e `at` (lugar de costume) em `shop.ts`, e a brincadeira em `toys.ts`. Capas de livro são só cores, em `COVERS` (`textures.ts`).
 - **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
 - **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png` (com `capybara` como segundo argumento, a capivara; `ONLY=sit,eat BIG=1` mostra só algumas, maiores). Batida de asa, quadro a quadro: `node scripts/flight.mjs saida.png`.
 - **Capturas da interface:** `node scripts/ui.mjs pasta` junta todos os estados (largo, estreito, letra grande, alto contraste) em `tudo.png`, `tudo2.png` e `paginas.png`, e avisa se algo sai da janela.

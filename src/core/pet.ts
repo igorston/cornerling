@@ -7,7 +7,8 @@ import { ageDays, anySex, anyTraits, eggReadyAt, inherit, inherit2, pick, SEXES,
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
 import { playOf, toysOf } from './acts/toys';
-import { hoardSize, isTreat, itemById, SPOT_AT, type Decor, type Worn } from './shop';
+import { hoardSize, isTreat, isYard, itemById, type Decor, type Worn } from './shop';
+import { fits, freeSpot, usual, type Placed } from './yard';
 import { climateOf, isWet, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
 export type { Sex } from './life';
@@ -76,7 +77,12 @@ export class Pet {
   cards: Postcard[] = [];
   house: string[] = [];
   worn: Worn = {};
+  /** O cantinho: moradia, caminha e capa do livro. */
   decor: Decor = {};
+  /** Os objetos do quintal, cada um no seu lugar. */
+  yard: Placed[] = [];
+  /** O objeto com que ele está, ou vai estar. */
+  aim: Placed | null = null;
 
   x = 100;
   y = 0;
@@ -224,9 +230,9 @@ export class Pet {
       case 'hoard': case 'count': return lane.hoard - 1;
       case 'lay': case 'brood': case 'farewell': case 'unborn': case 'hatch': return lane.egg - 1;
       case 'campfire': case 'cozy': return lane.fire;
-      case 'shade': return lane.back - 4;
-      case 'perch': return lane.side - 1;
-      case 'stargaze': return lane.side - 2;
+      case 'shade': return (this.aim?.z ?? this.z) - 4;
+      case 'perch': return (this.aim?.z ?? this.z) - 1;
+      case 'stargaze': return (this.aim?.z ?? this.z) - 2;
       case 'drink': case 'bathe': case 'mirror': return lane.drink;
       case 'come': return this.called;
       case 'walk': case 'glide': return 2 + this.rnd() * (deep - 4);
@@ -291,9 +297,7 @@ export class Pet {
     this.tufts.forEach((h, i) => { if (h >= BAL.grassRipe && (best < 0 || h > this.tufts[best])) best = i; });
     return best;
   }
-  /** Onde fica a pedra ou a lanterna da lojinha: na beira do lago. */
-  get sideX(): number { return Math.min(Math.round(this.width * SPOT_AT.side), this.shore - 12); }
-  get fireX(): number { return Math.round(Math.min(Math.max(this.eggX + 34, this.width * 0.64), this.sideX - 26)); }
+  get fireX(): number { return Math.round(Math.min(Math.max(this.eggX + 34, this.width * 0.64), this.shore - 38)); }
   get mood(): Mood {
     return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, joy: this.joyT, neglect: this.neglect, spirit: this.spirit });
   }
@@ -311,7 +315,7 @@ export class Pet {
   /** Está dentro da moradia, no chão? */
   get indoors(): boolean { return this.den > 0 && this.y < 1 && Math.abs(this.x - this.bedX) < 16; }
   /** Noite de céu aberto, com o telescópio na cena. */
-  get starry(): boolean { return this.night && this.decor.side === 'telescope' && !this.raining && !this.weather && !['cloudy', 'fog', 'snow'].includes(this.sky); }
+  get starry(): boolean { return this.night && this.has('telescope') && !this.raining && !this.weather && !['cloudy', 'fog', 'snow'].includes(this.sky); }
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
   get puddles(): number[] { return [0.3, 0.5, 0.7].map((f) => Math.min(Math.round(this.width * f), this.shore - 12)); }
   get eggReady(): boolean { return !!this.egg && this.now >= eggReadyAt(this.egg); }
@@ -465,14 +469,51 @@ export class Pet {
     if (this.casual && !this.asleep && !this.focus) { if (it.slot) this.must.push('mirror'); else if (!this.playWith(id) && this.hoard > 0) this.must.push('count'); }
     return true;
   }
-  /** Veste, coloca na casa ou tira. */
-  use(id: string): void {
+  /** Veste, coloca na casa ou tira. No quintal, vai para o lugar livre mais perto do de costume; falso se não couber. */
+  use(id: string): boolean {
     const it = itemById(id);
-    if (!it || !this.owns(id)) return;
+    if (!it || !this.owns(id)) return false;
+    if (isYard(it)) {
+      const here = this.yard.filter((o) => o.id === id).pop();
+      if (here) { this.store(here); return true; }
+      return !!this.place(id);
+    }
     const [at, key] = it.slot ? [this.worn, it.slot] : [this.decor, it.spot!], map = at as Record<string, string>;
     if (map[key] === id) delete map[key]; else map[key] = id;
+    return true;
   }
-  inUse(id: string): boolean { return Object.values(this.worn).includes(id) || Object.values(this.decor).includes(id); }
+  inUse(id: string): boolean { return Object.values(this.worn).includes(id) || Object.values(this.decor).includes(id) || this.has(id); }
+  has(id: string): boolean { return this.yard.some((o) => o.id === id); }
+  /** Quantas cópias ele tem, e a primeira guardada, ou -1. */
+  spare(id: string): number { const n = this.house.filter((i) => i === id).length; for (let i = 0; i < n; i++) if (!this.yard.some((o) => o.id === id && o.n === i)) return i; return -1; }
+  /** Põe um item guardado no quintal: onde se pediu, se couber, ou no lugar livre mais próximo. */
+  place(id: string, at?: { x: number; z: number }): Placed | null {
+    const it = itemById(id), n = this.spare(id);
+    if (!it || !isYard(it) || n < 0) return null;
+    const want = at ?? usual(this, it), to = freeSpot(this, id, want.x, want.z);
+    if (!to) return null;
+    const o = { id, n, ...to };
+    this.yard.push(o);
+    return o;
+  }
+  /** Muda um objeto de lugar. Quem estava usando para com calma. */
+  shift(o: Placed, x: number, z: number): boolean {
+    if (!this.yard.includes(o) || !fits(this, o.id, x, z, o)) return false;
+    if (this.aim === o) this.drift = 0;
+    this.quit(o);
+    o.x = x; o.z = z;
+    return true;
+  }
+  /** Guarda um objeto. Continua dele. */
+  store(o: Placed): void { this.quit(o); this.yard = this.yard.filter((i) => i !== o); }
+  private quit(o: Placed): void {
+    if (this.aim !== o) return;
+    this.push = 0; this.sway = 0; this.peek = 0;
+    if (['toy', 'shade', 'perch', 'stargaze'].includes(this.act)) this.leave();
+    this.aim = null;
+  }
+  /** Arruma tudo de uma vez, nos lugares de costume. Para testes, demonstração e imagens. */
+  furnish(ids: string[]): void { this.yard = []; this.house = [...new Set([...this.house, ...ids])]; for (const id of ids) if (isYard(itemById(id)!)) this.place(id); else this.decor[itemById(id)!.spot!] = id; }
   /** Dá um petisco. Um a cada meia hora; insistir irrita. */
   giveTreat(id: string): 'ok' | 'short' | 'busy' | 'wait' {
     const it = itemById(id);
@@ -601,11 +642,14 @@ export class Pet {
     this.drift = Math.max(0, this.drift - dt);
   }
   /** Vai brincar com um item da casa, a seu pedido. */
-  playWith(id: string): boolean {
-    const act = playOf(this, id);
-    if (!act || this.unborn || !this.casual || this.asleep || this.focus) return false;
+  playWith(id: string, n?: number): boolean {
+    const act = playOf(this, id), o = this.yard.find((i) => i.id === id && (n === undefined || i.n === n));
+    if (!act || !o || this.unborn || !this.casual || this.asleep || this.focus) return false;
     this.sinceCare = 0;
-    if (act === 'toy') { if (this.act === 'toy' && this.toy === id) return false; this.toy = id; this.chose = true; }
+    if (this.act === act && this.aim === o) return false;
+    if (act === 'toy') this.toy = id;
+    this.aim = o;
+    this.chose = true;
     this.must.unshift(act);
     this.leave();
     return true;
@@ -785,8 +829,8 @@ export class Pet {
     if (this.fire > 0) w.cozy = 5;
     if (this.egg) w.brood = 4;
     if (this.hoard > 0) { w.count = 0.7; w.hoard = this.hoard * 0.5; }
-    if (this.decor.back === 'tree') w.shade = 1.6;
-    if (this.decor.side === 'rock') w.perch = 1.4;
+    if (this.has('tree')) w.shade = 1.6;
+    if (this.has('rock')) w.perch = 1.4;
     if (this.starry) w.stargaze = 3;
     const toys = toysOf(this);
     if (toys.length) w.toy = BAL.toy.pull * (1 + 0.25 * (toys.length - 1)) * (c === 'heat' && toys.includes('fountain') ? 1.6 : 1);
@@ -862,6 +906,10 @@ export class Pet {
     this.serving = null;
     const [a, b] = BAL.rest;
     if (act === 'rest') this.wait = a + this.rnd() * (b - a);
+    // O que se faz com um objeto precisa de um: o que você pediu, ou um sorteado.
+    const kind = ({ shade: 'tree', perch: 'rock', stargaze: 'telescope' } as Partial<Record<Act, string>>)[act];
+    if (kind && !(this.chose && this.aim?.id === kind)) this.aim = this.yard.find((o) => o.id === kind) ?? null;
+    if (kind) this.chose = false;
     this.tz = clamp(this.laneOf(act), 0, BAL.world.deep);
     if (act === 'walk' || act === 'glide') this.target = this.out ? this.dry - 4 : this.somewhere();
     this.out = false;
@@ -877,7 +925,7 @@ export class Pet {
     }
     if (act === 'ball' && !this.ball) this.throwBall();
     // Sem pedido, escolhe um, de preferência outro que não o da última vez.
-    if (act === 'toy' && !this.chose) { const all = toysOf(this), other = all.filter((i) => i !== this.toy); this.toy = pick(other.length ? other : all, this.rnd) ?? ''; }
+    if (act === 'toy' && !this.chose) { const all = toysOf(this), other = all.filter((i) => i !== this.toy); this.toy = pick(other.length ? other : all, this.rnd) ?? ''; this.aim = pick(this.yard.filter((o) => o.id === this.toy), this.rnd) ?? null; }
     if (act === 'toy') this.chose = false;
     if (act === 'feel') { this.feeling = this.climate; this.target = this.somewhere(); }
     if (act === 'butterfly') this.bug = { x: this.x < this.middle ? this.view.x1 + 6 : this.view.x0 - 6, y: 44, t: 0 };
@@ -1136,6 +1184,19 @@ export class Pet {
     const mine = (o: any, key: 'slot' | 'spot') => Object.fromEntries(Object.entries(o ?? {}).filter(([s, id]) => this.owns(id as string) && itemById(id as string)?.[key] === s));
     this.worn = mine(d.worn, 'slot');
     this.decor = mine(d.decor, 'spot');
+    // A lagoa também era um lugar marcado, e agora é do quintal.
+    delete this.decor.pond;
+    this.yard = [];
+    this.aim = null;
+    if (Array.isArray(d.yard)) {
+      for (const o of d.yard) {
+        const it = itemById(o?.id);
+        if (!it || !isYard(it) || this.spare(it.id) < 0 || !Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
+        // Se o lugar deixou de servir, vai para o mais próximo.
+        this.place(it.id, { x: o.x, z: o.z });
+      }
+    // Antes, a casa tinha lugares marcados: cada item em uso vai para onde ficava.
+    } else for (const id of Object.values(d.decor ?? {})) if (typeof id === 'string' && this.owns(id) && isYard(itemById(id)!)) this.place(id);
     this.focus = d.focus && Number.isFinite(d.focus.start) && (d.focus.end === 0 || (d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY)) ? { ...like({ start: 0, end: 0 }, d.focus), end: 0 } : null;
     // O antigo modo quieto virou um foco sem hora para acabar.
     if (d.quiet === true && !this.focus) this.focus = { start: this.now, end: 0 };
@@ -1184,7 +1245,7 @@ const SIMPLE = [
   'wait', 'target', 'unborn', 'z', 'tz', 'readAt', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'house', 'purse', 'drops', 'tufts', 'tuft',
 ];
-const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
+const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'yard', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;

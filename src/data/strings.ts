@@ -90,6 +90,11 @@ export const TXT = {
   loadBad: 'Este arquivo não é uma cópia válida.',
   loadDone: 'Cópia restaurada.',
   unborn: 'Um ovo, pronto para abrir. Use o botão Abrir o ovo.',
+  arrange: {
+    title: 'Arrumar a casa', how: 'Arraste, ou use as setas.', pick: 'Escolha o que colocar.', none: 'Compre algo para o quintal, na Lojinha.', shelf: 'Guardados', put: 'Colocar', store: 'Guardar', done: 'Pronto',
+    now: (x: number, z: number) => `Coluna ${x}, fileira ${z}.`,
+    at: (x: number, xs: number, z: number, zs: number) => `Coluna ${x} de ${xs}, fileira ${z} de ${zs}.`, no: 'Não cabe aí.', edge: 'Sem lugar desse lado.', full: 'O quintal está cheio.', stored: (name: string) => `${name}: guardado.`,
+  },
   title: {
     label: 'Começo', resume: 'Continuar', again: 'Começar de novo', begin: 'Começar', options: 'Opções', here: 'Jogar nesta página', back: 'Voltar', play: 'Jogar',
     wipe: 'Seus pets, moedas, compras e álbum serão apagados quando você escolher o novo animal. As opções ficam como estão. Não dá para desfazer: se quiser guardar, baixe uma cópia antes.', wipeYes: 'Escolher outro',
@@ -114,13 +119,14 @@ export const TXT = {
   shop: {
     kinds: 'Categorias', purse: 'Suas moedas', yours: 'já é seu',
     treats: 'Petiscos', treatsNote: 'Um a cada 30 min', wear: 'Enfeites', home: 'Casa', nook: 'Cantinho',
-    spots: { back: 'Ao fundo', side: 'Ao lado', floor: 'No chão', pond: 'Na lagoa', sky: 'No alto', den: 'Moradia', bed: 'Caminha', book: 'Livro' } as Record<Spot, string>,
+    spots: { land: 'No quintal', pond: 'Na lagoa', den: 'Moradia', bed: 'Caminha', book: 'Livro' } as Record<Spot, string>,
     slots: { hat: 'Na cabeça', neck: 'No pescoço', eyes: 'Nos olhos' } as Record<Slot, string>,
     about: {
       chili: 'Arde muito!', icecream: 'Gela a cabeça!', mushroom: 'Muda de tamanho.', cheesebread: 'Alegra por horas.',
       den: 'Abriga do tempo ruim.', tree: 'Dá sombra para descansar.', rock: 'Para subir e olhar longe.', telescope: 'Para ver as estrelas.', lantern: 'Acende à noite.', lights: 'Acende à noite.', windmill: 'Gira com o vento.', swing: 'Balança com o vento.', boat: 'Flutua na água.',
     } as Record<string, string>,
     play: 'Usar', locked: 'Depois', lockedNote: 'Cresce um nível por vez. Compre antes o anterior.',
+    noRoom: 'Sem lugar no quintal. Arrume a casa, no menu.',
     earn: 'Ganhe moedas cuidando {dele|dela} e com o foco.',
   },
   buy: 'Comprar',

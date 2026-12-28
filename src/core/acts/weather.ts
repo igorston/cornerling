@@ -1,7 +1,6 @@
 import { BAL } from '../../data/balance';
 import type { Touch } from '../../species/species';
 import type { Pet } from '../pet';
-import { SPOT_AT } from '../shop';
 
 /** Como ele vive o clima. O que cada um faz está na espécie (`feels`); aqui está só como executar. */
 
@@ -11,7 +10,7 @@ function place(p: Pet): number | null {
     case 'pond': return p.shore - p.reach - 4;
     case 'puddle': return p.wet > 0.15 ? near(p, p.puddles) : null;
     case 'flower': return p.weather?.kind === 'bloom' ? p.weather.x - (p.weather.x > p.x ? 1 : -1) * (p.reach + 2) : null;
-    case 'shade': return p.width * SPOT_AT.back - 8;
+    case 'shade': { const t = p.yard.find((o) => o.id === 'tree'); if (t) p.tz = Math.max(0, t.z - 4); return t ? t.x - 8 : null; }
     default: return null;
   }
 }

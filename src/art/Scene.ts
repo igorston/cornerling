@@ -1,7 +1,8 @@
 import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
+import { itemById } from '../core/shop';
 import { BED_X, type Fx, type FxKind, type Pet } from '../core/pet';
 import { playOf } from '../core/acts/toys';
-import { SPOT_AT } from '../core/shop';
+import { keyOf, type Placed } from '../core/yard';
 import { Camera } from './Camera';
 import { DEN } from '../species/den';
 import { BAL } from '../data/balance';
@@ -93,7 +94,7 @@ export class Scene {
     this.calm = calm;
     app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.meadow, this.sky.cover, this.world, this.sky.air);
     this.yard.sortableChildren = true;
-    this.world.addChild(this.flat, this.water, this.shade, this.yard, this.glow, this.veil, this.front, this.reading);
+    this.world.addChild(this.flat, this.grid, this.water, this.shade, this.yard, this.glow, this.veil, this.front, this.reading);
     this.flat.addChild(this.pond);
     this.yard.addChild(this.wave, this.spray, this.peeks, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
@@ -157,14 +158,32 @@ export class Scene {
     return Math.abs(x - p.x) < p.build.reach * 1.3 && y > p.y + p.z - 4 && y < p.y + p.z + tall ? 'pet' : null;
   }
 
-  /** A coisa da casa que está neste ponto, se ele puder brincar com ela. */
-  thing(cssX: number, cssY: number): string | null {
-    const { x, y } = this.toWorld(cssX, cssY), p = this.pet, at = { back: Math.round(p.width * SPOT_AT.back), side: p.sideX, floor: Math.round(p.width * SPOT_AT.floor), pond: p.shore + 28 };
-    for (const s of ['side', 'pond', 'floor', 'back'] as const) {
-      const id = p.decor[s];
-      if (id && y > LANE[s] && y < LANE[s] + artDef(`home/${id}`).h && Math.abs(x - at[s]) < artDef(`home/${id}`).w / 2 && playOf(p, id)) return id;
-    }
+  /** O objeto que está neste ponto, se ele puder brincar com ele. O da frente ganha. */
+  thing(cssX: number, cssY: number): Placed | null {
+    const { x, y } = this.toWorld(cssX, cssY), p = this.pet;
+    for (const o of [...p.yard].sort((a, b) => a.z - b.z)) { const a = artDef(`home/${o.id}`); if (y > o.z && y < o.z + a.h && Math.abs(x - o.x) < a.w / 2 && playOf(p, o.id)) return o; }
     return null;
+  }
+  /** Arrumando a casa: o objeto na mão, onde está e se cabe ali. Nulo fora do modo; sem `o`, nada na mão. */
+  arranging: { o: Placed | null; x: number; z: number; ok: boolean } | null = null;
+  private grid = new Graphics();
+  /** Onde um objeto aparece: no lugar dele, ou na mão de quem arruma. */
+  private spotOf(o: Placed): { x: number; z: number } { const a = this.arranging; return a?.o === o ? a : o; }
+  /** A caixa de um objeto na página, para o botão que o representa. */
+  boxOf(o: Placed): { x: number; y: number; w: number; h: number } {
+    const a = artDef(`home/${o.id}`), at = this.spotOf(o), c = this.toCss(at.x - a.w / 2, at.z + a.h - 1);
+    return { x: c.x, y: c.y, w: a.w * this.scale, h: a.h * this.scale };
+  }
+  /** Pontos da grade, e a base do objeto na mão: contorno verde se cabe; vermelho e listrado se não. */
+  private drawGrid(): void {
+    const g = this.grid.clear(), a = this.arranging, p = this.pet;
+    if (!a) return;
+    const { grid, deep } = BAL.world;
+    for (let z = 0; z <= deep; z += grid.z * 2) for (let x = 0; x <= p.width; x += grid.x * 2) g.rect(x, -z, 1, 1).fill({ color: 0xf4f4f4, alpha: 0.55 });
+    if (!a.o) return;
+    const [w, d] = itemById(a.o.id)?.base ?? [16, 8], x0 = Math.round(a.x - w / 2), y0 = Math.round(-a.z - d / 2), color = a.ok ? 0xa7f070 : 0xb13e53;
+    g.rect(x0, y0, w, d).fill({ color, alpha: 0.45 }).rect(x0 - 1, y0 - 1, w + 2, 1).rect(x0 - 1, y0 + d, w + 2, 1).rect(x0 - 1, y0, 1, d).rect(x0 + w, y0, 1, d).fill(a.ok ? 0xf4f4f4 : 0xffcd75);
+    if (!a.ok) for (let i = 0; i < w; i += 6) for (let k = 0; k < d; k++) if (i + k < w) g.rect(x0 + i + k, y0 + k, 2, 1).fill(0xffcd75);
   }
 
   update(dt: number): void {
@@ -174,7 +193,9 @@ export class Scene {
     if (Math.abs(goal - this.floor) > 0.2) { this.floor += (goal - this.floor) * (this.calm ? 1 : Math.min(1, dt * 9)); this.place(); }
     const q = this.pet, up = Math.max(0, Math.min(DEEP, q.z + q.y + q.build.tall * q.life.size + this.floor + 8 - this.h));
     if (Math.abs(up - this.rise) > 0.3) { this.rise += (up - this.rise) * (this.calm ? 1 : Math.min(1, dt * 2)); this.place(); }
-    this.camera.follow(q.x, q.facing, dt, this.calm);
+    const hand = this.arranging;
+    // Arrumando, a vista segue o objeto na mão; sem nenhum, fica onde está.
+    if (!hand) this.camera.follow(q.x, q.facing, dt, this.calm); else this.camera.follow(hand.o ? hand.x : this.camera.x + this.w / 2, 0, dt, this.calm);
     this.sky.cam = Math.round(this.camera.x);
     this.world.x = this.horizon.x = -this.sky.cam;
     this.ground.tilePosition.x = this.meadow.tilePosition.x = -this.sky.cam;
@@ -184,6 +205,7 @@ export class Scene {
     this.bloom += Math.max(-dt / 8, Math.min(dt / 4, (this.pet.weather?.kind === 'bloom' ? 1 : 0) - this.bloom));
 
     this.water.clear();
+    this.drawGrid();
     this.furniture(dt);
     this.pets(dt);
     this.lights(night);
@@ -283,29 +305,41 @@ export class Scene {
   /** Altura da nuvem sobre o chão: encostada no alto, sem sair da tela. */
   private get cloudY(): number { return this.world.y - 8; }
 
+  private placed = new Set<string>();
   private furniture(dt: number): void {
-    const p = this.pet, e = p.egg, { back, side, floor, pond: float, sky, bed } = p.decor, at = (s: keyof typeof SPOT_AT) => Math.round(p.width * SPOT_AT[s]);
-    this.show('rug', 'home/rug', floor === 'rug' ? { x: at('floor'), y: -4, z: LANE.floor } : null, 1, '', 'flat');
-    this.show('fence', 'home/fence', floor === 'fence' ? { x: at('floor'), y: -1, z: LANE.floor } : null, 1, '', 'home');
-    this.show('lights', 'home/lights', sky === 'lights' ? { x: at('back'), y: -1, z: LANE.sky } : null, 1, '', 'home');
-    this.show('castle', 'home/castle', back === 'castle' ? { x: at('back'), y: -1, z: LANE.back } : null, 1, '', 'home');
-    // O assento balança devagar, e mais com o vento.
-    const seat = this.show('seat', 'home/seat', back === 'swing' ? { x: at('back'), y: 43, z: LANE.back } : null, 1, '', 'home');
-    if (seat) seat.rotation = p.swing + (this.calm || p.y > 0 ? 0 : Math.sin(this.t * 1.1) * (0.03 + 0.16 * this.sky.amount.wind) * Math.max(0, 1 - p.sway * 6));
-    this.show('swing', 'home/swing-frame', back === 'swing' ? { x: at('back'), y: -1, z: LANE.back, over: 1 } : null, 1, '', 'home');
-    this.show('tree', 'home/tree', back === 'tree' ? { x: at('back'), y: -1, z: LANE.back } : null, 1, '', 'home');
-    // O vento balança a copa.
-    const tree = this.sprites.get('tree');
-    if (tree) tree.skew.x = this.calm ? 0 : Math.sin(this.t * 2.2) * 0.05 * this.sky.amount.wind;
-    this.show('pole', 'home/windmill-pole', back === 'windmill' ? { x: at('back'), y: -1, z: LANE.back } : null, 1, '', 'home');
-    const blades = this.show('blades', 'home/blades', back === 'windmill' ? { x: at('back'), y: 46, z: LANE.back, over: 1 } : null, 1, '', 'home');
-    if (blades) { blades.anchor.set(0.5); blades.rotation += dt * (this.calm ? 0.15 : 0.5 + this.sky.amount.wind * 3 + this.sky.amount.rain + p.spin * 7); }
-    this.show('rock', 'home/rock', side === 'rock' ? { x: p.sideX, y: -2, z: LANE.side } : null, 1, '', 'home');
-    this.show('lantern', 'home/lantern', side === 'lantern' ? { x: p.sideX, y: -1, z: LANE.side } : null, 1, '', 'home');
-
-    for (const id of ['toadstool', 'fountain', 'telescope']) this.show(id, `home/${id}`, side === id ? { x: p.sideX, y: -1, z: LANE.side } : null, 1, '', 'home');
-
-    for (const [key, id] of ['tree', 'rock', 'lantern', 'toadstool', 'fountain', 'telescope', 'castle', 'fence'].map((k) => [k, `home/${k}`])) this.snowOn(key, id, 'home');
+    const p = this.pet, e = p.egg, { bed } = p.decor, seen = new Set<string>();
+    const put = (key: string, id: string, x: number, y: number, z: number, over = 0, layer: Layer = 'home') => { seen.add(key); return this.show(key, `home/${id}`, { x, y, z, over }, 1, '', layer)!; };
+    let float: { x: number; z: number } | null = null;
+    // O barquinho sai de lado para o banho, devagar, e volta.
+    this.aside += (Number(p.act === 'bathe' || p.drift > 0) - this.aside) * Math.min(1, dt * 0.8);
+    for (const o of p.yard) {
+      const key = keyOf(o), { x, z } = this.spotOf(o);
+      if (o.id === 'swing') {
+        // O assento balança devagar, e mais com o vento.
+        const mine = p.aim === o, seat = put(`${key}-seat`, 'seat', x, 43, z);
+        seat.rotation = (mine ? p.swing : 0) + (this.calm || p.y > 0 ? 0 : Math.sin(this.t * 1.1) * (0.03 + 0.16 * this.sky.amount.wind) * Math.max(0, 1 - p.sway * 6));
+        put(key, 'swing-frame', x, -1, z, 1);
+      } else if (o.id === 'windmill') {
+        put(key, 'windmill-pole', x, -1, z);
+        const blades = put(`${key}-blades`, 'blades', x, 46, z, 1);
+        blades.anchor.set(0.5);
+        blades.rotation += dt * (this.calm ? 0.15 : 0.5 + this.sky.amount.wind * 3 + this.sky.amount.rain + (p.aim === o ? p.spin * 7 : 0));
+      } else if (o.id === 'boat') {
+        // Congelada a lagoa, ele fica parado.
+        const rock = this.calm || p.iced ? 0 : Math.sin(this.t * 1.2);
+        float = { x: Math.round(x + this.aside * 60), z };
+        put(key, 'boat', float.x, -3 + Math.round(rock * 0.8), z).rotation = rock * 0.04;
+      } else if (o.id === 'rug') put(key, 'rug', x, -4, z, 0, 'flat');
+      else {
+        const s = put(key, o.id, x, o.id === 'rock' ? -2 : -1, z);
+        // O vento balança a copa.
+        if (o.id === 'tree') s.skew.x = this.calm ? 0 : Math.sin(this.t * 2.2) * 0.05 * this.sky.amount.wind;
+        if (o.id !== 'lights') { seen.add(`${key}-neve`); this.snowOn(key, `home/${o.id}`, 'home'); }
+      }
+    }
+    // O que foi guardado some.
+    for (const key of this.placed) if (!seen.has(key)) { const s = this.sprites.get(key); if (s) s.visible = false; }
+    this.placed = seen;
 
     const home = p.den ? `${p.sp.id}/den-${p.den}` : '', x = BED_X + 2;
     this.show('den', home || `${p.sp.id}/den-1`, home ? { x, y: -1, z: LANE.den } : null, 1, '', 'home');
@@ -319,11 +353,7 @@ export class Scene {
     this.snowOn('bed', nest);
     this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: p.hoardX, y: -2, z: LANE.hoard } : null);
     this.snowOn('hoard', `thing/hoard-${Math.max(1, p.hoard)}`);
-    // O barquinho fica atrás da água, que cobre o fundo do casco. Congelada, ele fica parado; no banho, dá licença, devagar.
-    this.aside += (Number(p.act === 'bathe' || p.drift > 0) - this.aside) * Math.min(1, dt * 0.8);
-    const rock = this.calm || p.iced ? 0 : Math.sin(this.t * 1.2), bx = Math.round(p.shore + 28 + this.aside * 60), boat = this.show('boat', 'home/boat', float === 'boat' ? { x: bx, y: -3 + Math.round(rock * 0.8), z: LANE.pond } : null, 1, '', 'home');
-    if (boat) boat.rotation = rock * 0.04;
-    this.lake(float === 'boat' ? bx : null);
+    this.lake(float);
     this.corner();
     // A primeira flor nasce onde o poder surgiu, e as outras em onda, para os dois lados.
     if (p.weather?.kind === 'bloom') this.bloomAt = { x: p.weather.x, age: p.weather.age };
@@ -394,7 +424,7 @@ export class Scene {
   private gone(r: Rig, x: number, z = 0): number { const [x0, z0] = this.wasAt.get(r) ?? [x, z], d = Math.hypot(x - x0, z - z0); this.wasAt.set(r, [x, z]); return d > 12 ? 0 : d; }
   private wasAt = new Map<Rig, [number, number]>();
   /** Há algo se mexendo além da respiração? O laço usa para escolher o ritmo. */
-  get lively(): boolean { return this.rig.changing || this.camera.moving || this.bits.some((b) => b.life > 0 && b.kind !== 'zzz') || Math.abs((this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR) - this.floor) > 0.2 || Math.abs(Number(this.pet.act === 'bathe' || this.pet.drift > 0) - this.aside) > 0.02; }
+  get lively(): boolean { return !!this.arranging?.o || this.rig.changing || this.camera.moving || this.bits.some((b) => b.life > 0 && b.kind !== 'zzz') || Math.abs((this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR) - this.floor) > 0.2 || Math.abs(Number(this.pet.act === 'bathe' || this.pet.drift > 0) - this.aside) > 0.02; }
   private pets(dt: number): void {
     const p = this.pet, f = p.farness, root = this.rig.root;
     // Ao partir, encolhe rumo às montanhas, por trás delas.
@@ -457,26 +487,30 @@ export class Scene {
     const shine = 0.4 + Math.max(night, this.sky.gloom * 0.6) * 0.6, color = { fire: 0xffcd75, crystal: 0x73eff7, glow: 0xa7f070 }[p.lit];
     // O cristal respira devagar.
     if (p.fire > 0) halo(p.fireX, -8 * p.hearth - LANE.fire, p.hearth, shine * (p.lit === 'crystal' ? 0.8 + 0.2 * Math.sin(this.t * 0.9) : 1), color);
-    if (p.decor.side === 'lantern' && Math.max(night, this.sky.gloom) > 0.1) halo(p.sideX, -24 - LANE.side, 0.75, Math.max(night, this.sky.gloom * 0.8));
+    const dim = Math.max(night, this.sky.gloom), lit = Math.max(night, this.sky.gloom * 0.8);
+    if (dim > 0.1) for (const o of p.yard) if (o.id === 'lantern') { const { x, z } = this.spotOf(o); halo(x, -24 - z, 0.75, lit); }
     this.eyes += Math.max(-0.04, Math.min(0.06, Number(p.peek > 0) - this.eyes));
     this.peeks.clear();
     if (this.eyes > 0.02) {
-      const castle = p.toy === 'castle', x = castle ? Math.round(p.width * SPOT_AT.back) : p.sideX, y = castle ? 8 + LANE.back : 6 + LANE.side, open = this.t % 2.6 > 0.18 ? 2 : 1;
-      this.peeks.zIndex = this.order(castle ? LANE.back : LANE.side, 1);
+      const o = p.aim, castle = p.toy === 'castle', x = o?.x ?? 0, z = o?.z ?? 0, y = (castle ? 8 : 6) + z, open = this.t % 2.6 > 0.18 ? 2 : 1;
+      this.peeks.zIndex = this.order(z, 1);
       for (const s of [-2, 1]) this.peeks.rect(x + s, -y, 1, open).fill({ color: 0xffcd75, alpha: this.eyes });
     }
     const lamp = p.den ? p.sp.dens[p.den - 1].light : null, late = Math.max(night, this.sky.gloom * 0.8);
     if (lamp && late > 0.1) halo(BED_X + 2 + lamp.x, -lamp.y - LANE.den, lamp.size, late, lamp.color);
     // As luzes do varal acendem ao escurecer, sem piscar.
-    if (p.decor.sky === 'lights' && Math.max(night, this.sky.gloom) > 0.1) {
-      const k = Math.max(night, this.sky.gloom * 0.8), x0 = Math.round(p.width * SPOT_AT.back) - 63;
-      [0xb13e53, 0xffcd75, 0x73eff7, 0xa7f070, 0xef7d57].forEach((color, i) => { for (let j = i; j < 9; j += 5) { const x = 14 + j * 12, y = -44 - LANE.sky + Math.round(Math.sin(((x - 4) / 118) * Math.PI) * 11); for (const [r, a] of [[9, 0.07], [5, 0.14]]) g.circle(x0 + x + 1, y + 3, r).fill({ color, alpha: a * k }); } });
+    if (dim > 0.1) for (const o of p.yard) if (o.id === 'lights') {
+      const k = lit, { x: mid, z } = this.spotOf(o), x0 = Math.round(mid) - 63;
+      [0xb13e53, 0xffcd75, 0x73eff7, 0xa7f070, 0xef7d57].forEach((color, i) => { for (let j = i; j < 9; j += 5) { const x = 14 + j * 12, y = -44 - z + Math.round(Math.sin(((x - 4) / 118) * Math.PI) * 11); for (const [r, a] of [[9, 0.07], [5, 0.14]]) g.circle(x0 + x + 1, y + 3, r).fill({ color, alpha: a * k }); } });
     }
     // A água da fonte cai em dois arcos. Com menos movimento ou no gelo, fica quieta.
-    this.spray.clear().zIndex = this.order(LANE.side, 1);
-    if (p.decor.side === 'fountain' && !p.iced) for (let i = 0; i < 8; i++) {
+    this.spray.clear();
+    const jet = p.yard.find((o) => o.id === 'fountain');
+    if (jet) this.spray.zIndex = this.order(this.spotOf(jet).z, 1);
+    if (jet && !p.iced) for (let i = 0; i < 8; i++) {
       const q = this.calm ? (i % 4) / 4 : (this.t * 0.9 + (i % 4) / 4) % 1, side = i < 4 ? -1 : 1;
-      this.spray.rect(Math.round(p.sideX + side * q * 11), Math.round(-26 - LANE.side - 14 * q * (1 - q) * 2 + q * 16), 1, 2).fill({ color: i % 2 ? 0x73eff7 : 0xf4f4f4, alpha: 0.9 });
+      const { x, z } = this.spotOf(jet);
+      this.spray.rect(Math.round(x + side * q * 11), Math.round(-26 - z - 14 * q * (1 - q) * 2 + q * 16), 1, 2).fill({ color: i % 2 ? 0x73eff7 : 0xf4f4f4, alpha: 0.9 });
     }
     // Vaga-lumes fazem companhia à noite a quem faz cogumelos de luz.
     if (night > 0.5 && p.variant.night === 'glow') for (let i = 0; i < 6; i++) {
@@ -537,7 +571,7 @@ export class Scene {
   /** Quem está mais ao fundo é desenhado antes. */
   private order(z: number, over = 0): number { return -Math.round(z) * 10 + over; }
   /** A lagoa vista de cima, em perspectiva, e em corte na frente. Só redesenha quando congela ou descongela. */
-  private lake(boat: number | null): void {
+  private lake(boat: { x: number; z: number } | null): void {
     const p = this.pet, g = this.pond, x0 = p.shore, is = `${p.iced} ${x0}`, wide = 400;
     if (is !== this.pondIs) {
       this.pondIs = is;
@@ -556,7 +590,7 @@ export class Scene {
     // A água na frente do casco e do corpo de quem toma banho.
     const w = this.wave.clear(), blue = p.iced ? 0x73eff7 : 0x3b5dc9;
     if (this.sink > 0.3) { const y = -Math.round(p.z), s = Math.round(this.sink); w.zIndex = this.order(p.z, 5); w.rect(Math.max(x0 + 4, Math.round(p.x - 40)), y + 1, 90, s + 3).fill({ color: blue, alpha: 0.9 }).rect(Math.max(x0 + 4, Math.round(p.x - 40)), y, 90, 1).fill({ color: 0x73eff7, alpha: 0.7 }); }
-    else if (boat !== null) { w.zIndex = this.order(LANE.pond, 5); w.rect(boat - 17, -LANE.pond + 1, 34, 3).fill(blue).rect(boat - 15, -LANE.pond, 30, 1).fill(0x73eff7); }
+    else if (boat !== null) { w.zIndex = this.order(boat.z, 5); w.rect(boat.x - 17, -boat.z + 1, 34, 3).fill(blue).rect(boat.x - 15, -boat.z, 30, 1).fill(0x73eff7); }
   }
   private show(key: string, id: string, at: At | null, flip = 1, el = '', layer: Layer = 'thing'): Sprite | null {
     let s = this.sprites.get(key);

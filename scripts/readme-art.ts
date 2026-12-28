@@ -74,5 +74,5 @@ async function scene(name: string, prepare: string, steps: number): Promise<void
   writeFileSync(`${OUT}/${name}.png`, png(f.w, f.h, f.px));
 }
 await scene('foco', "pose({ stage: 'teen' }); q.startFocus(25); q.focus.start -= 8 * 6e4; q.focus.end -= 8 * 6e4; q.x = q.readX;", 60);
-await scene('casa', "pose({ stage: 'teen', act: 'hoard' }); q.focus = null; q.coins = 120; q.house = ['tree', 'rock', 'rug']; q.decor = { back: 'tree', side: 'rock', floor: 'rug' }; q.x = 70;", 14);
+await scene('casa', "pose({ stage: 'teen', act: 'hoard' }); q.focus = null; q.coins = 120; q.furnish(['tree', 'rock', 'rug']); q.x = 70;", 14);
 await b.close();

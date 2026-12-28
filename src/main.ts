@@ -6,6 +6,7 @@ import { Pet } from './core/pet';
 import { REQS, type Req } from './core/requests';
 import { pack, Save, unpack } from './core/save';
 import { imagined, type Sky } from './core/sky';
+import { fits, next, snap } from './core/yard';
 import { complete, nextStep, STEPS, type Step } from './core/steps';
 import { BAL } from './data/balance';
 import { cityById } from './data/cities';
@@ -109,7 +110,7 @@ async function start(): Promise<void> {
     ui.canFloat = floating.supported;
     ui.wide = scene.zoom < 0;
     if (ui.title === 'menu') ui.saveLine = pet.unborn ? TXT.title[pet.sp.family === 'pair' ? 'nest' : 'egg'] : fit([pet.life.name || pet.sp.name, pet.sp.stages[pet.life.stage], TXT.gen(pet.life.gen)].join(', '), pet.life.sex);
-    ui.open = !ui.title && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
+    ui.open = !ui.title && !ui.arrange && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
     // Uma dica por vez, só com a barra aberta, e cada uma uma única vez.
     ui.step = ui.open && !pet.unborn && !pet.focus ? nextStep(prefs.steps) : null;
     const tip = played > 240 ? 'focus' : 'drag';
@@ -134,9 +135,9 @@ async function start(): Promise<void> {
     say(nextStep(prefs.steps) ? TXT.steps.done(n) : TXT.steps.last(n));
   };
   /** Troca a ampliação. A nova é sempre inteira; entre uma e outra, a imagem cresce ou encolhe a partir dele. */
-  const zoom = (by: number) => {
+  const zoom = (by: number, keep = true) => {
     const at = scene.toCss(pet.x, pet.y + pet.z), k = scene.setZoom(scene.zoom + by);
-    prefs.zoom = scene.zoom;
+    if (keep) prefs.zoom = scene.zoom;
     if (k !== 1) {
       scene.update(0);
       app.render();
@@ -161,6 +162,40 @@ async function start(): Promise<void> {
     egg() { const r = pet.touchEgg(); if (r) say(own(r, TXT.egg[r])); sync(); persist(); },
     court() { if (pet.court()) say(TXT.courted); sync(); persist(); },
     focus(on) { if (on) pet.startFocus(); else pet.stopFocus(); sync(); persist(); },
+    arrange(on) {
+      if (on === ui.arrange) return;
+      ui.menu = false; ui.screen = null;
+      ui.arrange = on;
+      scene.arranging = on ? { o: null, x: 0, z: 0, ok: true } : null;
+      // Mostra o quintal inteiro enquanto arruma, e depois volta à vista que a pessoa usava.
+      zoom(on ? -9 : prefs.zoom - scene.zoom, false);
+      ui.frame++;
+      if (!on) stage.querySelector<HTMLElement>('[data-menu]')?.focus();
+    },
+    hold(o, x = 0, z = 0) { if (scene.arranging) scene.arranging = { o, x, z, ok: true }; loop.wake(); },
+    dragTo(o, x, z, dx, dy) {
+      const to = snap(x + dx / scene.scale, z - dy / scene.scale);
+      scene.arranging = { o, ...to, ok: fits(pet, o.id, to.x, to.z, o) };
+      ui.bad = !scene.arranging.ok;
+      ui.frame++;
+      loop.wake();
+    },
+    letGo(o) {
+      const a = scene.arranging, ok = !!a?.o && a.ok && ((a.x === o.x && a.z === o.z) || pet.shift(o, a.x, a.z));
+      scene.arranging = { o, x: o.x, z: o.z, ok: true };
+      ui.bad = false;
+      act.changed();
+      return ok;
+    },
+    nudge(o, dx, dz) {
+      const to = next(pet, o, dx, dz);
+      if (!to || !pet.shift(o, to.x, to.z)) return false;
+      scene.arranging = { o, ...to, ok: true };
+      act.changed();
+      loop.wake();
+      return true;
+    },
+    boxOf: (o) => scene.boxOf(o),
     zoom(by) { zoom(by || (scene.zoom < 0 ? -scene.zoom : -9)); },
     play(id) { if (pet.playWith(id)) { ui.screen = null; say(TXT.called); } sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
@@ -210,6 +245,8 @@ async function start(): Promise<void> {
     for (let left = dt * speed; left > 0; left -= 0.1) pet.update(Math.min(left, 0.1));
     scene.update(dt);
     app.render();
+    // Na janela estreita, a vista desliza até o objeto na mão, e os botões vão junto.
+    if (ui.arrange && scene.camera.moving) ui.frame++;
     for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['left', 'grew', 'egg', 'paired', 'focusDone', 'hatched'].includes(e)) ui.rev++; if (e === 'hatched' && ui.title === 'egg') bornT = 3; persist(); }
     // O filhote aparece, comemora, e só então vem a apresentação dele.
     if (bornT > 0 && (bornT -= dt) <= 0 && ui.title === 'egg') ui.title = 'born';
@@ -230,7 +267,7 @@ async function start(): Promise<void> {
     document.body.classList.toggle('away', !here);
     if (!here) mission('float');
     // Fechou a janelinha: de volta à tela de início.
-    else if (titled) { ui.screen = null; ui.menu = false; ui.title = 'menu'; }
+    else if (titled) { act.arrange(false); ui.screen = null; ui.menu = false; ui.title = 'menu'; }
     persist();
     hover = focused = false;
     size = '';
@@ -251,12 +288,12 @@ async function start(): Promise<void> {
   stage.addEventListener('pointerdown', () => { ui.byKeys = false; }, true);
   stage.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') { touch = 8; sync(); }
-    if (e.target !== app.canvas || e.button !== 0) return;
+    if (e.target !== app.canvas || e.button !== 0 || ui.arrange) return;
     const at = local(e), what = scene.at(at.x, at.y), { x, y } = scene.toWorld(at.x, at.y);
     if (what === 'egg') act.egg();
     else if (what === 'suitor') act.court();
     else if (what === 'pet') { press = at; app.canvas.setPointerCapture(e.pointerId); }
-    else if (pet.act !== 'ball' && scene.thing(at.x, at.y)) { if (pet.playWith(scene.thing(at.x, at.y)!)) say(TXT.called); }
+    else if (pet.act !== 'ball' && scene.thing(at.x, at.y)) { const o = scene.thing(at.x, at.y)!; if (pet.playWith(o.id, o.n)) say(TXT.called); }
     else if (pet.act === 'ball') { pet.ask('play', x); persist(); }
     else if (pet.call(x, y)) say(TXT.called);
   });
@@ -278,7 +315,7 @@ async function start(): Promise<void> {
   };
   // A roda afasta e aproxima, um passo por gesto.
   let rolled = 0;
-  stage.addEventListener('wheel', (e) => { if (ui.screen || ui.menu || ui.title) return; e.preventDefault(); if (e.timeStamp - rolled < 220 || Math.abs(e.deltaY) < 4) return; rolled = e.timeStamp; act.zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  stage.addEventListener('wheel', (e) => { if (ui.screen || ui.menu || ui.title || ui.arrange) return; e.preventDefault(); if (e.timeStamp - rolled < 220 || Math.abs(e.deltaY) < 4) return; rolled = e.timeStamp; act.zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   stage.addEventListener('pointerup', letGo);
   stage.addEventListener('pointercancel', letGo);
   stage.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { hover = true; queueMicrotask(sync); } });
@@ -290,9 +327,10 @@ async function start(): Promise<void> {
   stage.addEventListener('focusout', () => { focused = false; queueMicrotask(sync); });
   function keys(e: KeyboardEvent): void {
     ui.byKeys = true;
+    if (e.key === 'Escape' && ui.arrange) { act.arrange(false); return; }
     if (e.key === 'Escape' && (ui.screen || ui.menu)) { ui.screen = null; ui.menu = false; return; }
     const el = e.target as HTMLElement | null;
-    if (!prefs.keys || ui.title || ui.screen || ui.menu || e.ctrlKey || e.altKey || e.metaKey || el?.closest?.('input, select')) return;
+    if (!prefs.keys || ui.arrange || ui.title || ui.screen || ui.menu || e.ctrlKey || e.altKey || e.metaKey || el?.closest?.('input, select')) return;
     const n = Number(e.key), key = e.key.toLowerCase(), side = key === 'arrowleft' ? -1 : key === 'arrowright' ? 1 : 0;
     if (side) { if (pet.call(pet.act === 'come' ? pet.target + side * 12 : pet.x + side * 40)) say(TXT.called); }
     else if (e.repeat) return;

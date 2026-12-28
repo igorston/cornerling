@@ -313,6 +313,7 @@ function icon(id: string): Px {
     case 'shop': return p.rect(3, 6, 10, 8, 'orange').rect(3, 6, 10, 1, 'yellow').rect(3, 12, 10, 2, 'red').rect(5, 3, 1, 3, 'yellow').rect(10, 3, 1, 3, 'yellow').rect(6, 2, 4, 1, 'yellow').rect(7, 8, 2, 3, 'yellow').outline();
     case 'album': return p.rect(2, 2, 12, 12, 'white').rect(3, 3, 10, 8, 'sky').rect(10, 4, 2, 2, 'yellow').poly([[3, 11], [6, 6], [10, 11]], 'green').poly([[7, 11], [10, 8], [13, 11]], 'teal').outline();
     case 'settings': for (const [y, x] of [[3, 9], [8, 4], [13, 7]]) p.rect(2, y - 1, 12, 1, 'silver').rect(x, y - 2, 3, 3, 'cyan'); return p.outline();
+    case 'arrange': p.rect(7, 2, 2, 12, 'yellow').rect(2, 7, 12, 2, 'yellow').poly([[4, 5], [8, 0], [12, 5]], 'yellow').poly([[4, 10], [12, 10], [8, 15]], 'yellow').poly([[5, 4], [5, 12], [0, 8]], 'yellow').poly([[10, 4], [15, 8], [10, 12]], 'yellow'); return p.outline();
     case 'zoom-in': case 'zoom-out': p.blob(6, 6, 5, 5, ['slate', 'sky', 'cyan']).line(9, 9, 13, 13, 'orange').line(10, 9, 14, 13, 'orange').outline().rect(4, 6, 5, 1, 'white'); return id === 'zoom-in' ? p.rect(6, 4, 1, 5, 'white') : p;
     case 'close': for (let i = 0; i < 8; i++) p.rect(4 + i, 4 + i, 2, 1, 'white').rect(11 - i, 4 + i, 2, 1, 'white'); return p.outline();
     case 'alert': p.rect(6, 1, 4, 8, 'yellow').rect(6, 11, 4, 3, 'yellow'); return p.outline();

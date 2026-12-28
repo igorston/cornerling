@@ -107,6 +107,8 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   await pip.waitForTimeout(300);
   await pip.screenshot({ path: shot('13-lista') });
   await pip.keyboard.press('ArrowUp');
+  await expect(pip.getByRole('menuitem', { name: 'Arrumar a casa' })).toBeFocused();
+  await pip.keyboard.press('ArrowUp');
   await expect(pip.getByRole('menuitem', { name: 'Opções' })).toBeFocused();
   await pip.keyboard.press('ArrowUp');
   await pip.keyboard.press('Enter');
@@ -191,7 +193,7 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await kind('Casa');
   await item(/^Tapete/);
   await deal(/^Comprar\s+35/).click();
-  expect(await pet(page, (p) => [p.coins, p.decor.floor])).toEqual([20, 'rug']);
+  expect(await pet(page, (p) => [p.coins, p.has('rug')])).toEqual([20, true]);
   // O que falta não se compra, e a tela diz quanto falta.
   await item(/^Árvore: 90 moedas, faltam 70$/);
   await deal(/^Faltam 70\s+Moedas\s+Árvore$/).click({ force: true });
@@ -284,10 +286,10 @@ test('capturas: ações, humores, idades, elementos e climas', async ({ page }) 
     pet(page, (p, s, o: any) => {
       s.hour = o.hour ?? 12; s.month = 0;
       p.needs = { food: 80, water: 80, energy: 70, fun: 70, ...o.need }; p.love = o.love ?? 60; p.sinceCare = 0; p.y = 0;
-      p.patience.stress = o.stress ?? 0; p.sulkT = o.sulk ?? 0; p.prideT = o.pride ?? 0; p.joyT = o.joy ?? 0; p.neglect = 0; p.coins = o.coins ?? 0; p.decor = o.decor ?? {}; p.traveler = true; p.visitors = []; p.focus = null; p.puffy = null; p.flushT = 0; p.rainbowT = 0; p.must = []; p.drops = []; p.ball = p.meat = p.mouse = p.queue = p.weather = p.egg = null; p.fire = 0;
+      p.patience.stress = o.stress ?? 0; p.sulkT = o.sulk ?? 0; p.prideT = o.pride ?? 0; p.joyT = o.joy ?? 0; p.neglect = 0; p.coins = o.coins ?? 0; p.decor = {}; p.traveler = true; p.visitors = []; p.focus = null; p.puffy = null; p.flushT = 0; p.rainbowT = 0; p.must = []; p.drops = []; p.ball = p.meat = p.mouse = p.queue = p.weather = p.egg = null; p.fire = 0;
       const days = ({ baby: 0.1, teen: 3, adult: 9 } as any)[o.stage ?? 'baby'];
       p.life = { ...p.life, stage: o.stage ?? 'baby', element: o.element ?? 'normal', bornAt: p.now - days * 864e5 };
-      (window as any).__sky(o.sky ?? 'clear'); p.house = Object.values({ ...o.worn, ...o.decor }); p.worn = o.worn ?? {};
+      (window as any).__sky(o.sky ?? 'clear'); p.house = Object.values(o.worn ?? {}); p.furnish(Object.values(o.decor ?? {})); p.worn = o.worn ?? {};
       p.x = o.x ?? 110; p.facing = 1; p.begin(o.act ?? 'rest');
     }, o);
   const N = (food: number, water: number, energy: number, fun: number) => ({ food, water, energy, fun });
@@ -333,13 +335,13 @@ test('a interface cabe em toda largura, com letra comum ou grande, e os alvos t�
   const { errors } = await boot(page);
   const set = (code: string) => page.evaluate((c) => new Function('ui', 'prefs', 'pet', c)((window as any).__ui, (window as any).__prefs, (window as any).__pet), code);
   await set("prefs.pinned = true; prefs.seen = ['drag', 'focus']; pet.life.name = 'Brasa'; pet.coins = 188; pet.needs.food = 10");
-  for (const width of [300, 420, 900]) for (const big of [false, true]) for (const screen of [null, 'pet', 'shop', 'album', 'settings', 'title:menu', 'title:wipe', 'title:pick', 'title:born']) {
+  for (const width of [300, 420, 900]) for (const big of [false, true]) for (const screen of [null, 'pet', 'shop', 'album', 'settings', 'title:menu', 'title:wipe', 'title:pick', 'title:born', 'arrange']) {
     await page.locator('#home').evaluate((el, w) => { el.style.width = `${w}px`; }, width);
-    await set(`prefs.big = ${big}; ui.hasSave = ui.canFloat = true; ui.saveLine = 'Brasa, adulto, 12ª geração'; ui.screen = ${JSON.stringify(screen?.startsWith('title') ? null : screen)}; ui.title = ${JSON.stringify(screen?.startsWith('title') ? screen.slice(6) : null)}`);
+    await set(`prefs.big = ${big}; ui.hasSave = ui.canFloat = true; ui.saveLine = 'Brasa, adulto, 12ª geração'; ui.arrange = ${screen === 'arrange'}; if (ui.arrange) { pet.house = ['tree', 'rug', 'boat', 'rock']; pet.yard = []; pet.place('tree'); pet.place('boat'); ui.rev++; } ui.screen = ${JSON.stringify(screen?.startsWith('title') || screen === 'arrange' ? null : screen)}; ui.title = ${JSON.stringify(screen?.startsWith('title') ? screen.slice(6) : null)}`);
     await page.waitForTimeout(260);
     const bad = await page.evaluate(() => {
       const box = document.querySelector('.stage')!.getBoundingClientRect(), out: string[] = [];
-      const open = !!document.querySelector('.sheet'), all = [...document.querySelectorAll<HTMLElement>(open ? '.sheet *' : document.querySelector('.title') ? '.title *' : '.bar *')];
+      const open = !!document.querySelector('.sheet'), all = [...document.querySelectorAll<HTMLElement>(open ? '.sheet *' : document.querySelector('.title') ? '.title *' : document.querySelector('.arrange') ? '.arrange .tools *' : '.bar *')];
       const seen = (e: HTMLElement) => e.checkVisibility() && !e.closest('.sr') && e.getBoundingClientRect().width > 1;
       for (const e of all.filter(seen)) { const r = e.getBoundingClientRect(); if (r.right > box.right + 1 || r.left < box.left - 1) out.push(`fora: ${e.className || e.tagName}`); }
       // Alvos de pelo menos 24 px, como pede a WCAG 2.2.
@@ -349,7 +351,7 @@ test('a interface cabe em toda largura, com letra comum ou grande, e os alvos t�
     });
     expect(bad, `${width} px, ${big ? 'grande' : 'normal'}, ${screen ?? 'barra'}`).toEqual([]);
   }
-  await set("ui.screen = ui.title = null; prefs.plain = true");
+  await set("ui.screen = ui.title = null; ui.arrange = false; prefs.plain = true");
   await expect(page.locator('body')).toHaveClass(/plain/);
   expect(errors).toEqual([]);
 });
@@ -490,7 +492,7 @@ test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {
     p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.traveler = true; p.visitors = []; p.bug = null; p.weather = null; p.rainbowT = 0; p.fire = 0; p.must = []; p.patience.stress = 0; p.puffy = null; p.flushT = 0; p.treatWait = 0;
     const days = ({ baby: 0.1, teen: 3, adult: 9 } as any)[o.stage ?? 'teen'];
     p.life = { ...p.life, name: 'Brasa', stage: o.stage ?? 'teen', element: o.element ?? 'normal', bornAt: p.now - days * 864e5 };
-    p.coins = o.coins ?? 0; p.house = Object.values(o.decor ?? {}); p.decor = o.decor ?? {}; p.worn = {};
+    p.coins = o.coins ?? 0; p.house = []; p.decor = {}; p.furnish(Object.values(o.decor ?? {})); p.worn = {};
     p.x = o.x ?? 120; p.y = 0; p.facing = 1; p.begin(o.act ?? 'sit');
   }, o);
   await set({ coins: 6, decor: { back: 'tree', side: 'rock', floor: 'rug' } }); await snap('casa-arvore', 900);
@@ -515,7 +517,7 @@ test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {
 test('capturas: tudo da casa junto, de dia e à noite', async ({ page }) => {
   const { errors } = await boot(page);
   for (const [n, back, side, floor, bed, hour, den] of [['50-casa-dia', 'castle', 'fountain', 'fence', 'bed-cushion', 12, 'den-1'], ['51-casa-noite', 'swing', 'telescope', 'rug', 'bed-cloud', 21, 'den-3'], ['52-casa-cogumelo', 'tree', 'toadstool', 'fence', 'bed-leaf', 12, 'den-2']] as const) {
-    await pet(page, (p, s, o) => { p.house = Object.values(o.decor); p.decor = o.decor; p.life.stage = 'adult'; s.hour = o.hour; p.begin('sit'); }, { decor: { back, side, floor, bed, den, pond: 'boat', sky: 'lights' }, hour });
+    await pet(page, (p, s, o) => { p.decor = {}; p.furnish(Object.values(o.decor)); p.life.stage = 'adult'; s.hour = o.hour; p.begin('sit'); }, { decor: { back, side, floor, bed, den, pond: 'boat', sky: 'lights' }, hour });
     await page.waitForTimeout(900);
     await page.locator('.stage').screenshot({ path: shot(n) });
   }
@@ -531,7 +533,7 @@ test('movimento: patas firmes, passo igual, nada arranca nem para de uma vez', (
 test('na lojinha e na cena, dá para mandar brincar com um item', async ({ page }) => {
   const { errors } = await boot(page);
   const pip = await float(page);
-  await pet(page, (p) => { p.life.name = 'Brasa'; p.traveler = true; p.coinWait = 9e9; p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.house = ['fountain', 'rug']; p.decor = { side: 'fountain', floor: 'rug' }; p.x = 40; p.begin('sit'); });
+  await pet(page, (p) => { p.life.name = 'Brasa'; p.traveler = true; p.coinWait = 9e9; p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.furnish(['fountain', 'rug']); p.x = 40; p.begin('sit'); });
   await page.evaluate(() => { (window as any).__ui.screen = 'shop'; });
   await pip.getByRole('button', { name: 'Casa', exact: true }).click();
   await pip.getByRole('radio', { name: /^Fonte/ }).click();
@@ -540,7 +542,7 @@ test('na lojinha e na cena, dá para mandar brincar com um item', async ({ page 
   await expect.poll(() => pet(page, (p) => [p.act, p.toy])).toEqual(['toy', 'fountain']);
   await pet(page, (p) => { p.x = 260; p.begin('sit'); });
   await pip.waitForTimeout(2200);
-  const at = await pet(page, (p, s) => s.toCss(p.sideX, 20 + 12));
+  const at = await pet(page, (p, s) => { const o = p.yard.find((i: any) => i.id === 'fountain'); return s.toCss(o.x, o.z + 12); });
   await pip.mouse.click(at.x, at.y);
   await expect.poll(() => pet(page, (p) => [p.act, p.toy])).toEqual(['toy', 'fountain']);
   expect(errors).toEqual([]);
@@ -574,7 +576,7 @@ test('quintal: a câmera segue sem salto, o zoom é sempre inteiro, e quem está
         if (p.pose === 'sleep' && now) still++;
       }
       // Ordem de desenho: do fundo para a frente.
-      p.house = ['fence']; p.decor = { floor: 'fence' };
+      p.furnish(['fence']);
       const order = (z: number) => { p.z = p.tz = z; s.update(0.01); return Math.sign(s.rig.root.zIndex - s.sprites.get('fence').zIndex); };
       return { zooms, far, most, still, bad: [...new Set(bad)], order: [order(38), order(2)] };
     });
@@ -607,6 +609,74 @@ test('zoom: roda, teclas e botão, e volta igual ao reabrir', async ({ page }) =
   await page.reload();
   await ready(page);
   expect(await zoom()).toBeLessThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('arrumar a casa: com o mouse e só com o teclado, e continua igual ao reabrir', async ({ page }) => {
+  const { errors } = await boot(page);
+  const pip = await float(page);
+  await pet(page, (p) => { p.life.name = 'Brasa'; p.traveler = true; p.coinWait = 9e9; p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.furnish(['castle', 'fountain', 'fence', 'boat', 'lantern']); p.house.push('tree', 'rug'); p.begin('sit'); });
+  await page.evaluate(() => { (window as any).__prefs.seen = ['drag', 'focus']; });
+  const spot = (id: string) => pet(page, (p, _s, id) => { const o = p.yard.find((i: any) => i.id === id); return o && [o.x, o.z]; }, id) as Promise<[number, number]>;
+  await pip.mouse.move(200, 60);
+  await pip.getByRole('button', { name: 'Menu' }).click();
+  await pip.getByRole('menuitem', { name: 'Arrumar a casa' }).click();
+  await expect(pip.getByRole('region', { name: 'Arrumar a casa' })).toBeVisible();
+  await pip.waitForTimeout(500);
+  await expect(pip.locator('.thing').first()).toBeFocused();
+  await pip.screenshot({ path: shot('80-arrumar') });
+  // Todo objeto tem um botão de pelo menos 24 px, dentro da janela.
+  for (const b of await pip.locator('.thing').all()) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(24); }
+  // Arrasta o castelo para a esquerda, pela torre: a cerca está na frente da base.
+  const from = await spot('castle'), box = (await pip.getByRole('button', { name: /^Mini castelo/ }).boundingBox())!, cx = box.x + box.width / 2, cy = box.y + 14;
+  await pip.mouse.move(cx, cy);
+  await pip.mouse.down();
+  await pip.mouse.move(cx - 24, cy + 4, { steps: 4 });
+  await pip.waitForTimeout(150);
+  await pip.screenshot({ path: shot('81-na-mao') });
+  await pip.mouse.up();
+  const to = await spot('castle');
+  expect(to[0]).toBeLessThan(from[0] - 10);
+  expect([to[0] % 8, to[1] % 4]).toEqual([0, 0]);
+  // Para dentro da moradia não cabe: volta para onde estava.
+  await pip.mouse.move(cx - 24, cy + 4);
+  await pip.mouse.down();
+  await pip.mouse.move(40, cy + 6, { steps: 5 });
+  await pip.waitForTimeout(150);
+  await expect(pip.locator('.thing.bad')).toHaveCount(1);
+  await pip.screenshot({ path: shot('82-nao-cabe') });
+  await pip.mouse.up();
+  await expect(pip.getByText('Não cabe aí')).toBeVisible();
+  expect(await spot('castle')).toEqual(to);
+  // Só com o teclado: anda pela grade, guarda e coloca de volta.
+  const fountain = pip.getByRole('button', { name: /^Fonte: Coluna/ });
+  await fountain.focus();
+  const f0 = await spot('fountain');
+  await pip.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await spot('fountain'))[1]).toBeGreaterThan(f0[1]);
+  await expect(fountain).toBeFocused();
+  await pip.keyboard.press('Delete');
+  expect(await spot('fountain')).toBeFalsy();
+  await pip.getByRole('button', { name: 'Colocar Fonte' }).focus();
+  await pip.keyboard.press('Enter');
+  expect(await spot('fountain')).toBeTruthy();
+  await expect(pip.getByRole('button', { name: /^Fonte: Coluna/ })).toBeFocused();
+  await pip.getByRole('button', { name: 'Colocar Árvore' }).click();
+  expect(await spot('tree')).toBeTruthy();
+  await pip.keyboard.press('Escape');
+  await expect(pip.getByRole('region', { name: 'Arrumar a casa' })).toHaveCount(0);
+  // De volta ao zoom de antes, e tudo guardado.
+  expect(await pet(page, (_p, s) => [s.zoom, s.arranging])).toEqual([0, null]);
+  const all = await pet(page, (p) => JSON.stringify(p.yard));
+  await page.waitForTimeout(3500);
+  await page.reload();
+  await ready(page);
+  expect(await pet(page, (p) => JSON.stringify(p.yard))).toBe(all);
+  // Acessibilidade, com a página, na mesma tela.
+  await page.evaluate(() => { (window as any).__ui.arrange = true; (window as any).__scene.arranging = { o: null, x: 0, z: 0, ok: true }; });
+  await page.waitForTimeout(500);
+  const { violations } = await new AxeBuilder({ page }).include('.arrange').analyze();
+  expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
   expect(errors).toEqual([]);
 });
 

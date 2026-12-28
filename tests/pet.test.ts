@@ -5,8 +5,9 @@ import { itemArt } from '../src/art/manifest';
 import { RUN } from '../src/core/acts';
 import { Pet, type Act } from '../src/core/pet';
 import { Patience, REQS } from '../src/core/requests';
-import { isTreat, ITEMS } from '../src/core/shop';
+import { isTreat, isYard, ITEMS } from '../src/core/shop';
 import { complete, nextStep, STEPS } from '../src/core/steps';
+import { fits, next } from '../src/core/yard';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
 import { carnival, easter, season } from '../src/data/calendar';
@@ -330,7 +331,7 @@ describe('capivara', () => {
     for (const act of ['walk', 'sleep', 'drink', 'graze', 'bathe', 'coins', 'ball', 'scorch', 'greet', 'feel', 'perch', 'court'] as Act[]) {
       const p = capi(3);
       p.sky = 'rain';
-      p.decor = { side: 'rock' };
+      p.furnish(['rock']);
       p.begin(act);
       run(p, 30);
     }
@@ -422,21 +423,24 @@ describe('lojinha', () => {
     expect(p.worn).toEqual({});
     p.coins = 200;
     expect([p.buy('tree'), p.buy('rock'), p.buy('lantern')]).toEqual([true, true, true]);
-    expect(p.decor).toEqual({ back: 'tree', side: 'lantern' });
+    // Os três cabem ao mesmo tempo, cada um no seu canto.
+    expect(p.yard.map((o) => o.id)).toEqual(['tree', 'rock', 'lantern']);
+    p.use('rock');
+    expect([p.inUse('rock'), p.owns('rock'), p.yard.length]).toEqual([false, true, 2]);
   });
   it('todo item tem nome, arte e lugar, e volta do salvamento', () => {
-    const p = make();
+    const p = make(70, 1, BAL.world.w);
     p.coins = 9999;
     for (const i of ITEMS) {
       if (!i.level) expect(TXT.items[i.id], i.id).toBeTruthy();
       for (const sp of SPECIES) { expect(() => draw(itemArt(i, sp.id))).not.toThrow(); if (i.level) { expect(sp.dens[i.level - 1].name).toBeTruthy(); expect(() => draw(`${itemArt(i, sp.id)}-front`)).not.toThrow(); } }
       if (i.spot) expect(TXT.shop.spots[i.spot]).toBeTruthy();
-      if (!isTreat(i)) expect(p.buy(i.id), i.id).toBe(true);
+      if (!isTreat(i)) { expect(p.buy(i.id), i.id).toBe(true); expect(p.inUse(i.id), i.id).toBe(true); }
     }
-    const q = make();
+    const q = make(70, 1, BAL.world.w);
     q.load(JSON.parse(JSON.stringify(p.save())));
-    expect([q.house, q.worn, q.decor]).toEqual([p.house, p.worn, p.decor]);
-    expect(Object.keys(q.decor).sort()).toEqual(['back', 'bed', 'book', 'den', 'floor', 'pond', 'side', 'sky']);
+    expect([q.house, q.worn, q.decor, q.yard]).toEqual([p.house, p.worn, p.decor, p.yard]);
+    expect(Object.keys(q.decor).sort()).toEqual(['bed', 'book', 'den']);
   });
   it('a moradia cresce um nível por vez, fica para o filhote e dá para voltar a um nível anterior', () => {
     const p = make();
@@ -464,9 +468,71 @@ describe('lojinha', () => {
     expect(p.starry).toBe(true);
     p.begin('stargaze');
     until(p, () => p.act === 'stargaze' && p.step === 1 && p.pose === 'gaze', 60);
-    expect(p.x).toBeLessThan(p.sideX);
+    expect(p.x).toBeLessThan(p.yard[0].x);
     p.sky = 'rain';
     expect(p.starry).toBe(false);
+  });
+});
+
+describe('quintal', () => {
+  const yard = () => make(80, 1, BAL.world.w);
+  it('nada se sobrepõe, sai do quintal, entra na água ou fecha o que é fixo', () => {
+    const p = yard();
+    p.furnish(ITEMS.filter(isYard).map((i) => i.id));
+    expect(p.yard.length).toBe(ITEMS.filter(isYard).length);
+    for (const o of p.yard) expect(fits(p, o.id, o.x, o.z, o), o.id).toBe(true);
+    // Em cima da moradia, do tesouro, do ovo, da fogueira, da água e do caminho até ela, não.
+    for (const [x, z] of [[32, 24], [p.hoardX, 16], [p.eggX, 12], [p.fireX, 12], [p.shore + 10, 24], [p.shore - 20, 8], [-8, 24], [200, 44]]) expect(fits(p, 'lantern', x, z), `${x},${z}`).toBe(false);
+    // O barquinho só na lagoa, e fora da fileira do banho.
+    expect([fits(p, 'boat', 200, 24), fits(p, 'boat', p.shore + 30, 8), fits(p, 'boat', p.shore + 30, 20, p.yard.find((o) => o.id === 'boat'))]).toEqual([false, false, true]);
+  });
+  it('quem já jogava abre com tudo no lugar', () => {
+    const p = yard(), ids = ['castle', 'fountain', 'fence', 'boat', 'lights'];
+    const old = JSON.parse(JSON.stringify(p.save()));
+    delete old.yard;
+    p.load({ ...old, house: [...ids, 'tree', 'den-1', 'bed-leaf'], decor: { back: 'castle', side: 'fountain', floor: 'fence', pond: 'boat', sky: 'lights', den: 'den-1', bed: 'bed-leaf' } });
+    expect(p.yard.map((o) => o.id).sort()).toEqual([...ids].sort());
+    expect(p.decor).toEqual({ den: 'den-1', bed: 'bed-leaf' });
+    // Perto de onde ficavam: a um passo da grade, ou logo ao lado se dois disputam o lugar.
+    for (const [id, x] of [['castle', 193], ['fountain', 336], ['fence', 210], ['boat', p.shore + 28], ['lights', 193]] as const) expect(Math.abs(p.yard.find((o) => o.id === id)!.x - x), id).toBeLessThan(30);
+  });
+  it('um salvamento estragado não perde o item nem o põe em lugar errado', () => {
+    const p = yard(), old = JSON.parse(JSON.stringify(p.save()));
+    p.load({ ...old, house: ['tree', 'rock'], yard: [{ id: 'tree', n: 0, x: 20, z: 24 }, { id: 'tree', n: 0, x: 200, z: 24 }, { id: 'rock', x: 'nada' }, { id: 'castle', x: 200, z: 24 }, null] });
+    expect(p.yard.length).toBe(1);
+    expect(fits(p, 'tree', p.yard[0].x, p.yard[0].z, p.yard[0])).toBe(true);
+    expect(p.inUse('rock')).toBe(false);
+    expect(p.owns('rock')).toBe(true);
+  });
+  it('mudar ou guardar o que ele está usando o faz parar com calma', () => {
+    const p = yard();
+    p.furnish(['rock', 'fountain']);
+    p.playWith('rock');
+    until(p, () => p.act === 'perch' && p.y > 5, 90);
+    const o = p.aim!, to = next(p, o, -1, 0)!;
+    expect(p.shift(o, to.x, to.z)).toBe(true);
+    expect(p.act).toBe('land');
+    until(p, () => p.y === 0, 5);
+    p.playWith('fountain');
+    until(p, () => p.act === 'toy' && p.step > 1, 90);
+    p.store(p.aim!);
+    run(p, 1);
+    expect([p.act === 'toy', p.yard.length]).toEqual([false, 1]);
+  });
+  it('com o objeto encostado na moradia, ele chega pelo outro lado, em toda idade', () => {
+    for (const stage of ['baby', 'teen', 'adult'] as const) {
+      const p = yard();
+      Object.assign(p, { traveler: true, coinWait: 1e9, sceneWait: 1e9 });
+      p.life.stage = stage;
+      p.life.bornAt = T0 - { baby: 0.1, teen: 3, adult: 9 }[stage] * DAY;
+      p.house = ['toadstool'];
+      const o = p.place('toadstool', { x: 80, z: 28 })!;
+      p.x = 200;
+      p.playWith('toadstool');
+      until(p, () => p.act === 'toy' && p.pose === 'bow', 60);
+      expect(p.pose, stage).toBe('bow');
+      expect(Math.sign(o.x - p.x), stage).toBe(p.facing);
+    }
   });
 });
 

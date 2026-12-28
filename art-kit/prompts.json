@@ -6575,6 +6575,37 @@
   }
  },
  {
+  "name": "bg/meadow",
+  "kind": "bg",
+  "note": "gramado; vai do fundo do quintal até a beira",
+  "width": 128,
+  "height": 43,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0,
+   0
+  ],
+  "box": [
+   0,
+   0,
+   128,
+   43
+  ],
+  "background": "opaque",
+  "outline": false,
+  "seed": 25500,
+  "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, green grass field seen from slightly above, darker at the top edge, tiny light grass blades, seamless horizontally",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/bg/meadow.png",
+   "strength": 0.5,
+   "until": 0.7
+  }
+ },
+ {
   "name": "bg/ground",
   "kind": "bg",
   "note": "chão; a grama fica nos 4 pixels do alto",
@@ -6596,7 +6627,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 25500,
+  "seed": 25600,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, side view of a grass strip on top of dark purple soil, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {

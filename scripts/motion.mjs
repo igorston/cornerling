@@ -16,7 +16,7 @@ async function audit(sp) {
     // O ritmo de quadros que o jogo usa em cada caso.
     const sp = window.__bal?.speed ?? { walk: 14, run: 42 }, at = (pose) => { p.pose = pose; return window.__fps ? 1 / window.__fps() : dt; };
     const calm = () => { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.coinWait = 9e9; p.sinceCare = 0; p.fx.length = p.events.length = 0; p.must = []; p.queue = null; };
-    const clean = () => { calm(); p.ball = p.mouse = p.meat = p.bug = null; p.drops = []; p.visitors = []; p.y = p.v = p.vy = 0; if (p.z !== undefined) p.z = p.tz = 14; };
+    const clean = () => { calm(); p.ball = p.mouse = p.meat = p.bug = p.bolt = null; p.drops = []; p.visitors = []; p.y = p.v = p.vy = 0; if (p.z !== undefined) p.z = p.tz = 14; };
     // Posição da pata no mundo: quadril mais a perna, girada.
     const foot = (n, L) => { const q = r.spots[n], f = Math.sign(r.root.scale.x) || 1; return { x: (q.x - Math.sin(q.rotation) * L) * f, y: q.y + Math.cos(q.rotation) * L }; };
     for (const stage of ['baby', 'teen', 'adult']) {
@@ -46,7 +46,7 @@ async function audit(sp) {
         row[pose] = `escorrega ${((slip / road) * 100).toFixed(0)}%, passos de ${Object.entries(n).map(([a, c]) => `${a}px ${((c / steps.length) * 100).toFixed(0)}%`).join(' ')}`;
       }
       // Um dia comum, em ritmo de quadro: trancos do corpo e saltos das peças.
-      clean(); p.decor = { back: 'swing', side: 'fountain', floor: 'rug', pond: 'boat' }; p.begin('rest'); let v0 = 0, x0 = p.x, y0 = p.y, vy0 = 0; const jerk = {}, vert = {}, parts = {}; let prev = null, act0 = p.act;
+      clean(); p.furnish(['swing', 'fountain', 'rug', 'boat', 'toadstool']); p.begin('rest'); let v0 = 0, x0 = p.x, y0 = p.y, vy0 = 0; const jerk = {}, vert = {}, parts = {}; let prev = null, act0 = p.act;
       for (let i = 0; i < 20 * 60 * 25; i++) {
         if (i % 400 === 0) { calm(); p.needs.fun = i % 1200 ? 85 : 20; if (i % 2000 === 0) p.needs.food = 20; if (i % 2800 === 0) p.needs.water = 20; if (i % 1600 === 800) p.sceneWait = 0; }
         const act = p.act; p.update(dt); s.update(dt); p.fx.length = p.events.length = 0;

@@ -104,7 +104,7 @@ describe('humor', () => {
       Object.assign(p, { traveler: true, coinWait: 1e9, sceneWait: 1e9, hour: i.id === 'telescope' || i.id === 'lights' || i.id === 'lantern' ? 21 : 12, x: 60 });
       p.life.stage = stage;
       p.life.bornAt = T0 - { baby: 0.1, teen: 3, adult: 9 }[stage] * DAY;
-      p.decor = { [i.spot!]: i.id };
+      p.furnish([i.id]);
       const act = playOf(p, i.id);
       expect(act, where).toBeTruthy();
       expect(p.playWith(i.id), where).toBe(true);
@@ -123,8 +123,8 @@ describe('humor', () => {
   it('brinca sozinho, varia, e coisa nova ele vai experimentar', () => {
     const p = make(85, 11), seen = new Set<string>();
     Object.assign(p, { traveler: true, coinWait: 1e9, coins: 500 });
-    p.house = ['castle', 'fountain', 'rug', 'boat'];
-    p.decor = { back: 'castle', side: 'fountain', floor: 'rug', pond: 'boat' };
+    p.width = BAL.world.w;
+    p.furnish(['castle', 'fountain', 'rug', 'boat']);
     for (let t = 0; t < 3 * 3600; t += 0.2) { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.update(0.2); p.fx.length = 0; if (p.act === 'toy') seen.add(p.toy); }
     expect([...seen].sort()).toEqual(['boat', 'castle', 'fountain', 'rug']);
     p.begin('rest');

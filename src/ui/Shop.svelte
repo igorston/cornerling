@@ -49,14 +49,14 @@
   }
   function press({ i, owned, lack, locked }: Row) {
     message = '';
-    if (owned) act.pet.use(i.id);
+    if (owned) { if (!act.pet.use(i.id)) { message = TXT.shop.noRoom; return; } }
     else if (locked) { message = TXT.shop.lockedNote; return; }
     else if (lack > 0) { message = fit(TXT.shop.earn, act.pet.life.sex); return; }
     else if (isTreat(i)) {
       const r = act.treat(i.id);
       if (r === 'ok') ui.screen = null; else message = fit(TXT.treated[r as 'busy' | 'wait'], act.pet.life.sex);
       return;
-    } else { act.pet.buy(i.id); message = TXT.bought; }
+    } else { act.pet.buy(i.id); message = i.spot && !act.pet.inUse(i.id) ? TXT.shop.noRoom : TXT.bought; }
     chosen = i.id;
     act.changed();
   }

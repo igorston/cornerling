@@ -11,8 +11,8 @@ const FAST = new Set<Pose>(['run', 'glide', 'held', 'hop', 'fan', 'shake', 'summ
  */
 export function rhythm(p: Pet, lively: boolean): number {
   if (FAST.has(p.pose) || p.y > 0 || p.ball || p.mouse || p.jet || p.sway > 0.02 || p.visitors.some((v) => v.pose === 'glide')) return 30;
-  // Andando com a câmera deslizando junto: meio pixel por quadro, sem alternar passos desiguais.
-  if (lively && p.pose === 'walk') return 30;
+  // Andando, só 15 ou 30: um pixel ou meio por quadro. A 20, os passos sairiam desiguais.
+  if (p.pose === 'walk' && (lively || p.bolt || p.drops.length || p.bug || p.meat)) return 30;
   if (lively || p.bolt || !(STILL.has(p.pose) || p.pose === 'walk') || p.drops.length || p.bug || p.meat) return 20;
   if (p.pose === 'walk' || p.raining || p.sky === 'snow' || p.weather || p.visitors.some((v) => v.pose === 'walk') || p.act === 'court') return 15;
   return p.pose === 'sleep' || p.pose === 'lie' ? 6 : 10;

@@ -1,7 +1,6 @@
 import { BAL } from '../../data/balance';
 import { hintOf, MOOD_POSE } from '../mood';
 import { clamp, type Pet } from '../pet';
-import { SPOT_AT } from '../shop';
 
 /** O que ele faz à toa, quando não precisa de nada. */
 
@@ -119,8 +118,8 @@ export function hoard(p: Pet, dt: number): void {
 }
 /** Descansa à sombra da árvore. */
 export function shade(p: Pet, dt: number): void {
-  if (p.decor.back !== 'tree') return p.finish();
-  if (p.step === 0) return p.settle(p.width * SPOT_AT.back - 8, 1, dt);
+  if (!p.aim) return p.finish();
+  if (p.step === 0) return p.settle(p.aim.x - 8, 1, dt);
   p.hold('sit', 18);
 }
 /** Entra na moradia e espera o clima que ele detesta passar, olhando para fora de vez em quando. */
@@ -133,15 +132,15 @@ export function shelter(p: Pet, dt: number): void {
 }
 /** À noite, olha as estrelas pelo telescópio. */
 export function stargaze(p: Pet, dt: number): void {
-  if (!p.starry) return p.finish();
-  if (p.step === 0) return p.settle(p.sideX - p.reach - 9, 1, dt);
+  if (!p.starry || !p.aim) return p.finish();
+  if (p.step === 0) return p.settle(Math.max(16, p.aim.x - p.reach - 9), 1, dt);
   p.pose = p.t < 9 ? 'look' : p.t < 17 ? 'gaze' : 'sit';
   if (p.t > 22) p.finish();
 }
 /** Sobe na pedra e olha ao longe. */
 export function perch(p: Pet, dt: number): void {
-  if (p.decor.side !== 'rock' && p.y === 0) return p.finish();
-  if (p.step === 0) return p.settle(p.sideX, -1, dt);
+  if (!p.aim) return p.finish();
+  if (p.step === 0) return p.settle(p.aim.x, -1, dt);
   if (p.step === 1) { p.pose = p.flies ? 'glide' : 'hop'; if (p.fly(9, 24, dt)) { p.step = 2; p.t = 0; } return; }
   p.pose = p.t < 5 ? 'proud' : 'sit';
   if (p.t > 16) p.leave();

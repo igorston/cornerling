@@ -35,7 +35,7 @@ await wait(3);
 const set = (o) => page.evaluate((o) => {
   const p = window.__pet;
   p.life.name = 'P'; p.life.stage = 'adult'; p.life.bornAt = p.now - 9 * 864e5; p.traveler = true; p.coinWait = 9e9;
-  p.house = Object.values(o.decor ?? {}); p.decor = o.decor ?? {};
+  p.house = []; p.decor = {}; p.furnish(Object.values(o.decor ?? {})); if (o.act === 'sleep') { p.x = p.bedX; p.z = p.tz = 20; }
   p.needs = { food: 85, water: 85, energy: o.act === 'sleep' ? 20 : 85, fun: 85 };
   if (o.zoom !== undefined) window.__scene.setZoom(o.zoom);
   window.__scene.hour = p.hour = o.hour ?? 12; window.__sky(o.sky ?? 'clear'); p.begin(o.act ?? 'rest');

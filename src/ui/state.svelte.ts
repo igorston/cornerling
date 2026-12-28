@@ -2,6 +2,7 @@ import type { Mood } from '../core/mood';
 import type { Needs, Pet } from '../core/pet';
 import type { Req } from '../core/requests';
 import type { Step } from '../core/steps';
+import type { Placed } from '../core/yard';
 import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
 
@@ -53,6 +54,11 @@ export const ui = $state({
   /** Quem está salvo, em uma linha, abaixo de Continuar. */
   saveLine: '',
   canFloat: false,
+  /** Arrumando a casa? E um contador que muda quando a vista se mexe, para os botões acompanharem. */
+  arrange: false,
+  /** O objeto na mão não cabe onde está. */
+  bad: false,
+  frame: 0,
   /** Vendo o quintal inteiro? */
   wide: false,
   /** Missão mostrada agora. */
@@ -80,6 +86,17 @@ export interface Actions {
   focus(on: boolean): void;
   /** Aproxima (+1) ou afasta (-1); 0 alterna entre perto e o quintal inteiro. */
   zoom(by: number): void;
+  /** Entra ou sai do modo de arrumar a casa. */
+  arrange(on: boolean): void;
+  /** Põe um objeto na mão, em um lugar; nulo solta. */
+  hold(o: Placed | null, x?: number, z?: number): void;
+  /** Arrasta a partir de um lugar, pela distância do ponteiro em pixels da página. */
+  dragTo(o: Placed, x: number, z: number, dx: number, dy: number): void;
+  /** Solta: fica se couber, e senão volta. */
+  letGo(o: Placed): boolean;
+  /** Anda até o próximo lugar em que cabe. */
+  nudge(o: Placed, dx: number, dz: number): boolean;
+  boxOf(o: Placed): { x: number; y: number; w: number; h: number };
   /** Manda o pet brincar com uma coisa da casa que está na cena. */
   play(id: string): void;
   treat(id: string): ReturnType<Pet['giveTreat']>;
