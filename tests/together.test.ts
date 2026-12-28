@@ -52,93 +52,88 @@ describe('equilíbrio de uma semana de trabalho', () => {
 });
 
 describe('foco', () => {
-  it('lê até o fim, comemora e ganha moedas', () => {
+  it('não tem hora para acabar: lê até você encerrar, e só então ganha moedas', () => {
     const p = make(90);
-    p.startFocus(15);
+    p.startFocus();
     until(p, () => p.act === 'read' && p.step === 1, 30);
     run(p, 0.1);
-    expect(p.pose).toBe('read');
-    run(p, 600, 0.1);
-    expect(p.act).toBe('read');
-    until(p, () => p.act === 'cheer', 400);
-    run(p, 2);
-    expect([p.focus, p.coins]).toEqual([null, BAL.focusCoins]);
-    expect(p.events).toContain('focusDone');
-  });
-  it('só fome e sede o tiram do livro, e ele volta para o mesmo', () => {
-    const p = make(90), seen = new Set<string>();
-    p.startFocus(50);
-    const book = p.focus!.book;
-    p.needs = { food: 39, water: 39, energy: 5, fun: 5 };
-    for (let i = 0; i < 12_000; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); }
-    expect([...seen].sort()).toEqual(expect.arrayContaining(['drink', 'meat', 'read']));
-    for (const a of ['sleep', 'ball', 'coins', 'hunt', 'breathe', 'butterfly', 'pause']) expect(seen).not.toContain(a);
-    expect(p.needs.food).toBeGreaterThan(45);
-    expect([p.act, p.focus?.book]).toEqual(['read', book]);
+    expect([p.pose, p.focus?.end]).toEqual(['read', 0]);
+    // Começar de novo não troca o livro.
+    const { book } = p.focus!;
+    p.startFocus();
+    expect(p.focus!.book).toBe(book);
+    run(p, 3 * 600, 0.2);
+    expect([p.act, p.coins]).toEqual(['read', 0]);
     p.stopFocus();
-    until(p, () => p.act === 'sleep', 60);
-    expect([p.act, p.coins]).toEqual(['sleep', 0]);
+    expect([p.focus, p.coins, p.events.includes('focusDone')]).toEqual([null, BAL.focusCoins, true]);
+    until(p, () => p.act === 'cheer', 10);
+    expect(p.act).toBe('cheer');
+    // Encerrar logo depois de começar não dá moedas.
+    const q = make(90);
+    q.startFocus();
+    run(q, 60, 0.2);
+    q.stopFocus();
+    expect([q.coins, q.events.includes('focusOff')]).toEqual([0, true]);
   });
-  it('conta com a tela bloqueada, e sobrevive a recarregar e ao relógio voltando', () => {
-    const p = make(90);
-    p.startFocus(25);
-    until(p, () => p.act === 'read' && p.step === 1, 30);
-    p.sync(p.now + 10 * 60_000, 10);
-    expect([p.act, p.focusPart > 0.4]).toEqual(['read', true]);
-    const q = new Pet(210, rng(3), T0);
-    q.load(JSON.parse(JSON.stringify(p.save())));
-    expect(q.focus).toEqual(p.focus);
-    const part = q.focusPart;
-    q.sync(T0 - DAY, 10);
-    expect(q.focusPart).toBe(part);
-    q.sync(T0 - DAY + 20 * 60_000, 10);
-    run(q, 3);
-    expect([q.focus, q.coins]).toEqual([null, BAL.focusCoins]);
+  it('esquecido no foco, reclama de vez em quando, sem largar o livro', () => {
+    const p = make(90), at: number[] = [];
+    p.startFocus();
+    for (let i = 0; i < 5 * 3600 * 5; i++) { p.needs = { food: 90, water: 90, energy: 90, fun: 90 }; const was = p.act; p.update(0.2); p.fx.length = 0; if (p.act === 'nag' && was !== 'nag') at.push(i / 5); }
+    expect(at[0]).toBeGreaterThanOrEqual(BAL.focusForget);
+    expect(at[0]).toBeLessThan(BAL.focusForget + 60);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(BAL.focusNag);
+    expect(at.length).toBeGreaterThanOrEqual(3);
+    expect(p.events.filter((e) => e === 'focusLong').length).toBe(at.length);
+    expect(p.focus).not.toBeNull();
+    until(p, () => p.act === 'read', 20);
+    // Encerrar no meio da reclamação vale.
+    until(p, () => p.act === 'nag', BAL.focusNag + 30);
+    p.stopFocus();
+    until(p, () => p.act !== 'nag', 5);
+    expect([p.focus, p.act]).toEqual([null, 'cheer']);
+  });
+  it('só fome, sede e sono o tiram do livro, e ele volta para o mesmo', () => {
+    const p = make(90), seen = new Set<string>();
+    p.startFocus();
+    const { book } = p.focus!;
+    for (let i = 0; i < 8 * 36_000; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); for (const v of Object.values(p.needs)) if (v > 100 || v < 0) throw new Error('necessidade'); }
+    for (const a of ['read', 'drink', 'meat', 'sleep']) expect(seen).toContain(a);
+    for (const a of ['ball', 'coins', 'hunt', 'breathe', 'butterfly', 'pause', 'cheer', 'glide', 'host']) expect(seen).not.toContain(a);
+    expect(p.needs.food > 30 && p.needs.water > 30 && p.needs.energy > 20).toBe(true);
+    expect(p.focus?.book).toBe(book);
   });
   it('atende um pedido no meio e volta ao livro', () => {
     const p = make(60);
-    p.startFocus(25);
+    p.startFocus();
     until(p, () => p.act === 'read' && p.step === 1, 30);
     expect(p.ask('feed')).toBe('ok');
     until(p, () => p.needs.food > 90, 30);
     until(p, () => p.act === 'read', 30);
     expect(p.needs.food).toBeGreaterThan(90);
   });
-});
-
-describe('foco sem hora para acabar', () => {
-  it('lê o dia todo, e só fome, sede e sono o tiram do livro', () => {
-    const p = make(90), seen = new Set<string>();
-    p.startFocus(0);
-    const { book } = p.focus!;
-    for (let i = 0; i < 8 * 36_000; i++) { p.update(0.1); p.fx.length = 0; seen.add(p.act); for (const v of Object.values(p.needs)) if (v > 100 || v < 0) throw new Error('necessidade'); }
-    for (const a of ['read', 'drink', 'meat', 'sleep']) expect(seen).toContain(a);
-    for (const a of ['ball', 'coins', 'hunt', 'breathe', 'butterfly', 'pause', 'cheer', 'glide', 'host']) expect(seen).not.toContain(a);
-    expect(p.needs.food > 30 && p.needs.water > 30 && p.needs.energy > 20).toBe(true);
-    expect([p.focus?.book, p.focusPart, p.coins]).toEqual([book, 0, 0]);
-    p.stopFocus();
-    expect(p.events).toContain('focusOff');
-    until(p, () => p.act !== 'read', 5);
-    expect([p.focus, p.coins]).toEqual([null, 0]);
-  });
-  it('sobrevive a recarregar, mas não a uma noite fora', () => {
+  it('continua com a tela bloqueada e ao recarregar, mas não depois de uma noite fora', () => {
     const p = make(90);
-    p.startFocus(0);
+    p.startFocus();
     run(p, 5);
     const q = new Pet(210, rng(3), T0);
     q.load(JSON.parse(JSON.stringify(p.save())));
     expect(q.focus).toEqual(p.focus);
-    q.sync(T0 + 2 * HOUR, 12);
-    expect(q.focus).not.toBeNull();
+    q.sync(T0 + 3 * HOUR, 12);
+    expect([q.focus !== null, q.nagWait]).toEqual([true, 0]);
     q.sync(T0 + 24 * HOUR, 10);
     expect([q.focus, q.act]).toEqual([null, 'greet']);
   });
-  it('quem estava no antigo modo quieto continua em foco', () => {
-    const p = make(90);
-    p.load({ ...JSON.parse(JSON.stringify(p.save())), quiet: true, act: 'quiet', step: 1, pose: 'lie' });
-    expect(p.focus?.end).toBe(0);
-    until(p, () => p.act === 'read' && p.step === 1, 30);
-    expect(p.act).toBe('read');
+  it('um foco com hora, salvo antes, vira um sem hora; e o antigo modo quieto também', () => {
+    const p = make(90), data = JSON.parse(JSON.stringify(p.save()));
+    p.load({ ...data, focus: { start: T0, end: T0 + 25 * 60_000, book: 2 }, act: 'read' });
+    expect(p.focus).toEqual({ start: T0, end: 0, book: 2 });
+    run(p, 30 * 60, 0.5);
+    expect(p.focus).not.toBeNull();
+    const q = make(90);
+    q.load({ ...data, quiet: true, act: 'quiet', step: 1, pose: 'lie' });
+    expect(q.focus?.end).toBe(0);
+    until(q, () => q.act === 'read' && q.step === 1, 30);
+    expect(q.act).toBe('read');
   });
 });
 
@@ -337,7 +332,7 @@ describe('sopro e clima', () => {
     const p = as('ice', 90), seen = new Set<string>();
     p.begin('ritual');
     run(p, 8);
-    p.startFocus(0);
+    p.startFocus();
     run(p, 8);
     for (let i = 0; i < 1500; i++) { p.update(0.1); seen.add(p.act); }
     for (const a of ['feel', 'sigh', 'ritual']) expect(seen).not.toContain(a);
@@ -380,7 +375,7 @@ describe('o primeiro de cada espécie', () => {
         expect([p.ask('feed'), p.grab(p.x, 10), p.call(60)]).toEqual(['ignored', false, false]);
         run(p, 60);
         p.away(30 * 3600);
-        p.startFocus(15);
+        p.startFocus();
         expect([p.act, p.unborn, p.needs, p.focus, p.egg?.element]).toEqual(['unborn', true, needs, null, egg.element]);
         // Recarregar no ovo continua no ovo.
         const q = new Pet(210, rng(9), T0, sp);
@@ -504,7 +499,7 @@ describe('visitas', () => {
     run(p, 300, 0.1);
     expect(p.visitors.length).toBe(0);
     startVisit(p);
-    p.startFocus(15);
+    p.startFocus();
     until(p, () => !p.visitors.length, 20);
     expect(p.visitors.length).toBe(0);
   });

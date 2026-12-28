@@ -327,30 +327,32 @@ test('colo, chamado e foco na janelinha', async ({ page }) => {
   await pip.getByRole('button', { name: 'Menu' }).click();
   await pip.getByRole('menuitem', { name: 'Foco' }).click();
   await pip.screenshot({ path: shot('22-foco') });
-  await expect(pip.getByRole('button', { name: 'Foco sem hora para acabar' })).toBeVisible();
-  await pip.getByRole('button', { name: 'Foco de 25 min' }).click();
+  await pip.getByRole('button', { name: 'Começar o foco' }).click();
   await page.waitForFunction(() => (window as any).__pet.act === 'read' && (window as any).__pet.step === 1);
   await pip.mouse.move(5, 5);
   await pip.waitForTimeout(800);
   await pip.screenshot({ path: shot('23-lendo') });
-  await pet(page, (p) => { p.focus.start -= 12 * 6e4; p.focus.end -= 12 * 6e4; });
-  await pip.waitForTimeout(500);
-  await pip.screenshot({ path: shot('24-lendo-metade') });
+  // À noite, a vela mágica; na chuva, a redoma.
+  await pet(page, (_p, s) => { s.hour = 21; });
+  await pip.waitForTimeout(3500);
+  await pip.screenshot({ path: shot('24-lendo-noite') });
+  await pet(page, (p, s) => { s.hour = 12; (window as any).__sky('rain'); p.sky = 'rain'; });
+  await pip.waitForTimeout(4000);
+  await pip.screenshot({ path: shot('24-lendo-chuva') });
+  expect(await pet(page, (_p, s) => !!s.sky.dome)).toBe(true);
+  await pet(page, (p) => { (window as any).__sky('clear'); p.sky = 'clear'; });
+  // Esquecido no foco, reclama.
+  await pet(page, (p) => { p.nagWait = 0; });
+  await page.waitForFunction(() => (window as any).__pet.act === 'nag' && (window as any).__pet.t > 1);
+  await pip.screenshot({ path: shot('24-lendo-esquecido') });
+  // Pelo atalho e pelo botão da barra, liga e desliga.
   await pip.keyboard.press('f');
   expect(await pet(page, (p) => p.focus)).toBeNull();
   await pip.keyboard.press('f');
-  expect(await pet(page, (p) => Math.round((p.focus.end - p.focus.start) / 6e4))).toBe(25);
-  await pip.keyboard.press('f');
-  // Sem hora para acabar, e depois o botão da barra repete a escolha.
-  await pip.getByRole('button', { name: 'Menu' }).click();
-  await pip.getByRole('menuitem', { name: 'Foco' }).click();
-  await pip.getByRole('button', { name: 'Foco sem hora para acabar' }).click();
-  await page.waitForFunction(() => (window as any).__pet.act === 'read' && (window as any).__pet.step === 1);
+  expect(await pet(page, (p) => p.focus.end)).toBe(0);
   const bar = pip.getByRole('button', { name: 'Foco', exact: true });
   await bar.hover();
   await expect(bar).toHaveAttribute('aria-pressed', 'true');
-  await pip.waitForTimeout(700);
-  await pip.screenshot({ path: shot('26-sem-hora') });
   await bar.click();
   expect(await pet(page, (p) => p.focus)).toBeNull();
   await bar.click();

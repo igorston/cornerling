@@ -20,10 +20,10 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 - Sem som, sem notificações e sem nada piscando.
 - Ele se vira sozinho: come, bebe, dorme e brinca por conta própria. Nunca morre.
-- **Foco** para se concentrar ou entrar em reunião: ele lê um livro ao seu lado, quietinho. Escolha 15, 25 ou 50 minutos, e uma vela mostra quanto falta, ou deixe sem hora para acabar.
+- **Foco** para se concentrar ou entrar em reunião: ele lê um livro ao seu lado, quietinho, até você encerrar. Não há hora marcada; se você esquecer o foco ligado por muito tempo, ele reclama. À noite, uma vela mágica ilumina a leitura, e na chuva uma redoma protege o livro.
 - Opção de menos movimento, que já vem ligada se o seu sistema pedir.
 
-<img src="docs/img/foco.png" width="630" alt="O dragão sentado lendo um livro mágico que flutua, ao lado de uma vela acesa.">
+<img src="docs/img/foco.png" width="630" alt="O dragão sentado lendo um livro mágico que flutua.">
 
 ## O que ele faz
 

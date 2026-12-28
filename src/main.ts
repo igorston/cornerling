@@ -25,7 +25,6 @@ function loadPrefs(old: any): void {
   for (const k of ['pinned', 'big', 'calm', 'keys'] as const) if (typeof old?.[k] === 'boolean') prefs[k] = old[k];
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
-  if ((BAL.focus as readonly number[]).includes(old?.focus)) prefs.focus = old.focus;
   if (LIVES.includes(old?.life)) prefs.life = old.life;
   if (Array.isArray(old?.seen)) prefs.seen = old.seen.filter((x: unknown) => typeof x === 'string');
 }
@@ -90,7 +89,7 @@ async function start(): Promise<void> {
     ui.suitor = !!pet.suitor && pet.courting && pet.act !== 'court' && !pet.must.includes('court');
     ui.sex = pet.life.sex;
     ui.egg = !pet.egg || pet.act === 'farewell' ? null : pet.eggReady ? 'ready' : pet.now - pet.egg.warmedAt > BAL.warmAgainMin * 60_000 ? 'cold' : 'warm';
-    ui.focusLeft = !pet.focus ? null : pet.focus.end ? Math.max(0, Math.ceil((pet.focus.end - pet.now) / 60_000)) : -1;
+    ui.focusFor = pet.focus ? pet.focusFor : null;
     ui.open = !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
     // Uma dica por vez, só com a barra aberta, e cada uma uma única vez.
     const tip = played > 240 ? 'focus' : 'drag';
@@ -107,7 +106,7 @@ async function start(): Promise<void> {
     ask(req: Req) { say(TXT.did[pet.ask(req)]); sync(); persist(); },
     egg() { const r = pet.touchEgg(); if (r) say(own(r, TXT.egg[r])); sync(); persist(); },
     court() { if (pet.court()) say(TXT.courted); sync(); persist(); },
-    focus(min) { if (min === null) pet.stopFocus(); else pet.startFocus(min); sync(); persist(); },
+    focus(on) { if (on) pet.startFocus(); else pet.stopFocus(); sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
     choose(species) { pets = {}; if (!trial) save.write(species, {}, options()); running = false; save.release(); location.reload(); },
@@ -243,7 +242,7 @@ async function start(): Promise<void> {
     if (side) { if (pet.call(pet.act === 'come' ? pet.target + side * 12 : pet.x + side * 40)) say(TXT.called); }
     else if (e.repeat) return;
     else if (n >= 1 && n <= REQS.length) act.ask(REQS[n - 1]);
-    else if (n === 6 || key === 'f') act.focus(pet.focus ? null : prefs.focus);
+    else if (n === 6 || key === 'f') act.focus(!pet.focus);
     else if (key === 'm') ui.menu = true;
     else return;
     e.preventDefault();

@@ -47,6 +47,9 @@ export class Scene {
   private puff = 1;
   private bloomAt = { x: 0, age: 99 };
   private bloom = 0;
+  /** De 0 a 1: a vela (escuro) no lugar da ampulheta (dia), e a redoma contra a chuva. */
+  private dim = 0;
+  private cover = 0;
   private isCalm = false;
   /** Altura do chão pedida pela barra, em pixels da página; 0 = barra escondida. */
   barHeight = 0;
@@ -107,7 +110,7 @@ export class Scene {
 
   update(dt: number): void {
     this.t += dt;
-    const now = new Date(), hour = this.hour ?? now.getHours() + now.getMinutes() / 60, { night } = light(hour);
+    const now = new Date(), hour = this.hour ?? now.getHours() + now.getMinutes() / 60, { night, dusk } = light(hour);
     const goal = this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR;
     if (Math.abs(goal - this.floor) > 0.2) { this.floor += (goal - this.floor) * (this.calm ? 1 : Math.min(1, dt * 9)); this.place(); }
     this.sky.update(dt, hour, this.month ?? now.getMonth(), this.world.y);
@@ -118,10 +121,11 @@ export class Scene {
     this.furniture(dt);
     this.pets(dt);
     this.lights(night);
-    this.book(night);
+    this.book(night, dusk, dt);
     this.particles(dt);
     this.puddles();
     this.aura();
+    this.dome();
     this.overhead();
     const p = this.pet;
     this.jet.update(dt, p, this.rig.mouth(), p.force * p.life.size * this.puff, this.sky.amount.wind, this.calm);
@@ -368,19 +372,25 @@ export class Scene {
   }
 
   /** O livro que flutua e a vela que mostra quanto falta do foco. */
-  private book(night: number): void {
+  private book(night: number, dusk: number, dt: number): void {
     const p = this.pet, g = this.reading.clear(), here = p.act === 'read' && p.step === 1;
     // Flutua à altura do focinho, inclinado para ele.
     const x = p.readX + p.reach + 12, bob = this.calm ? 0 : Math.sin(this.t * 1.3) * 1.5, high = Math.round(p.build.mouth * 0.6), y = Math.round(here ? high + bob : 12), cx = x + 27;
+    // A vela só acende ao entardecer e à noite, devagar.
+    const dark = Math.max(night, dusk * 0.9) > 0.5 ? 1 : 0;
+    this.dim = this.calm ? dark : this.dim + Math.max(-dt / 3, Math.min(dt / 3, dark - this.dim));
     const book = this.show('book', 'thing/book', p.focus ? { x, y } : null, 1, `cover:${p.focus?.book ?? 0}`, this.front);
-    this.show('candle', 'thing/candle', p.focus ? { x: cx, y: -1 } : null);
+    const holder = this.show('candle', 'thing/candle', p.focus && this.dim > 0.01 ? { x: cx, y: -1 } : null);
+    if (holder) holder.alpha = this.dim;
     if (!p.focus || !book) return;
-    // Sem hora para acabar, a vela não diminui, e a chama é azul, mágica.
-    const free = !p.focus.end, [low, tip] = free ? [0x3b5dc9, 0x73eff7] : [0xef7d57, 0xffcd75];
-    const left = 1 - p.focusPart, wax = 2 + Math.round(17 * left), f = Math.floor(this.t * (this.calm ? 2 : 6)) % 2;
-    for (const [r, a] of [[26, 0.04], [18, 0.06], [10, 0.1]]) g.circle(cx, -7 - wax, r).fill({ color: tip, alpha: a * (0.5 + night * 0.5) });
-    g.rect(cx - 2, -4 - wax, 4, wax).fill(0xf4f4f4).rect(cx + 1, -4 - wax, 1, wax).fill(0x94b0c2);
-    g.rect(cx, -6 - wax, 1, 2).fill(0x1a1c2c).rect(cx - 1, -9 - wax, 2, 3).fill(low).rect(cx - (f ? 1 : 0), -11 - wax, 1, 3).fill(tip);
+    // A vela não marca tempo: é uma luz mágica, azul, que só aparece no escuro.
+    const low = 0x3b5dc9, tip = 0x73eff7, d = this.dim;
+    if (d > 0.01) {
+      const wax = 12, f = Math.floor(this.t * (this.calm ? 2 : 6)) % 2;
+      for (const [r, a] of [[26, 0.04], [18, 0.06], [10, 0.1]]) g.circle(cx, -7 - wax, r).fill({ color: tip, alpha: a * (0.5 + night * 0.5) * d });
+      g.rect(cx - 2, -4 - wax, 4, wax).fill({ color: 0xf4f4f4, alpha: d }).rect(cx + 1, -4 - wax, 1, wax).fill({ color: 0x94b0c2, alpha: d });
+      g.rect(cx, -6 - wax, 1, 2).fill({ color: 0x1a1c2c, alpha: d }).rect(cx - 1, -9 - wax, 2, 3).fill({ color: low, alpha: d }).rect(cx - (f ? 1 : 0), -11 - wax, 1, 3).fill({ color: tip, alpha: d });
+    }
     // Uma página vira sozinha de tempos em tempos.
     const turn = (this.t % 9.6) / 0.8;
     if (!here || turn >= 1) return;
@@ -389,6 +399,26 @@ export class Scene {
     g.moveTo(bx, by).quadraticCurveTo((bx + tx) / 2 - 2, (by + ty) / 2 - 3, tx, ty).stroke({ width: 2, color: 0xf4f4f4 });
   }
 
+  /** Redoma mágica sobre ele e o livro, enquanto chove ou neva no foco. A água desvia por fora. */
+  private dome(): void {
+    const p = this.pet, want = p.focus && p.act === 'read' && p.step === 1 && Math.max(this.sky.amount.rain, this.sky.amount.snow) > 0.15 ? 1 : 0;
+    this.cover = this.calm ? want : this.cover + Math.max(-0.02, Math.min(0.02, want - this.cover));
+    const c = this.cover, g = this.veil;
+    if (c < 0.01) { this.sky.dome = null; return; }
+    const x0 = p.readX - p.reach - 6, x1 = p.readX + p.reach + 46, x = (x0 + x1) / 2, rx = (x1 - x0) / 2, ry = Math.max(p.build.tall * p.life.size * 1.05, 34) * (0.4 + 0.6 * c);
+    this.sky.dome = { x, y: 0, rx: rx + 2, ry: ry + 2 };
+    // Uma bolha achatada: a borda é a parte mais visível, e o miolo quase some.
+    const arc = (k: number) => { g.moveTo(x - rx * k, 0); for (let i = 1; i <= 24; i++) { const q = Math.PI - (i / 24) * Math.PI; g.lineTo(x + Math.cos(q) * rx * k, -Math.sin(q) * ry * k); } };
+    arc(1); g.closePath().fill({ color: 0x73eff7, alpha: 0.1 * c });
+    arc(1); g.stroke({ width: 1, color: 0x73eff7, alpha: 0.65 * c });
+    arc(0.93); g.stroke({ width: 1, color: 0x41a6f6, alpha: 0.25 * c });
+    // Brilho no alto, e as gotas que batem e escorrem.
+    g.moveTo(x - rx * 0.55, -ry * 0.72).quadraticCurveTo(x - rx * 0.2, -ry * 0.98, x + rx * 0.1, -ry * 0.96).stroke({ width: 1, color: 0xf4f4f4, alpha: 0.6 * c });
+    if (!this.calm && this.sky.amount.rain > 0.15) for (let i = 0; i < 5; i++) {
+      const q = (this.t * 1.3 + i * 0.37) % 1, ang = Math.PI * (0.15 + ((i * 0.61) % 0.7)), px = x - Math.cos(ang) * rx, py = -Math.sin(ang) * ry;
+      g.circle(px, py, 0.6 + q * 1.8).stroke({ width: 1, color: 0xf4f4f4, alpha: (1 - q) * 0.8 * c });
+    }
+  }
   private show(key: string, id: string, at: Pick<Body, 'x' | 'y'> | null, flip = 1, el = '', layer = this.things): Sprite | null {
     let s = this.sprites.get(key);
     if (!at) { if (s) s.visible = false; return null; }

@@ -110,7 +110,7 @@ describe('pedidos', () => {
   it('qualquer pedido, em qualquer momento, sem saltos', () => {
     for (let s = 1; s < 25; s++) {
       const p = make(45 + s, s, [130, 210, 420][s % 3]), r = rng(s * 77);
-      for (let i = 0; i < 60; i++) { p.ask(REQS[Math.floor(r() * 5)]); if (r() < 0.1) { if (p.focus) p.stopFocus(); else p.startFocus(r() < 0.5 ? 0 : 15); } run(p, r() * 6); }
+      for (let i = 0; i < 60; i++) { p.ask(REQS[Math.floor(r() * 5)]); if (r() < 0.1) { if (p.focus) p.stopFocus(); else p.startFocus(); } run(p, r() * 6); }
     }
   });
   it('atende mesmo dormindo, deitado ou planando, com transição', () => {

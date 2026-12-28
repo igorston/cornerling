@@ -29,8 +29,8 @@
     </button>
   {/each}
   <button
-    type="button" class:on={ui.focusLeft !== null} aria-pressed={ui.focusLeft !== null} aria-label={TXT.focus.button}
-    {...show((ui.focusLeft === null ? TXT.focus.long(prefs.focus) : `${TXT.focus.left(ui.focusLeft)} ${TXT.focus.stop}`) + key('6'))} onclick={() => act.focus(ui.focusLeft === null ? prefs.focus : null)}
+    type="button" class:on={ui.focusFor !== null} aria-pressed={ui.focusFor !== null} aria-label={TXT.focus.button}
+    {...show((ui.focusFor === null ? TXT.focus.begin : `${TXT.focus.since(ui.focusFor)} ${TXT.focus.stop}`) + key('6'))} onclick={() => act.focus(ui.focusFor === null)}
   >
     <img src={artUrl('icon/focus')} alt="" />
   </button>

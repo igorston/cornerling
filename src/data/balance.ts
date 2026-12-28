@@ -77,8 +77,11 @@ export const BAL = {
   gravity: 190,
 
   /** Foco, em minutos (0 = sem hora para acabar), e o prêmio por terminar. */
-  focus: [15, 25, 50, 0],
+  /** Foco: só termina quando você encerra. Depois de `focusPaid` minutos, encerrar dá moedas. Esquecido por `focusForget` segundos, ele reclama, e de novo a cada `focusNag`. */
+  focusPaid: 15,
   focusCoins: 2,
+  focusForget: 7200,
+  focusNag: 1200,
   treatAgain: 1800,
   mushroomFor: 240,
 

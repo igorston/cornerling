@@ -49,7 +49,7 @@ export const TXT = {
     scorch: '{Ele|Ela} perdeu a paciência e estragou a barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: '{Ele|Ela} cresceu!',
     egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: '{O adulto|A adulta} partiu rumo ao horizonte. Dê um nome ao filhote em Ajustes.',
     fire: '{Ele|Ela} acendeu uma fogueira.', crystal: '{Ele|Ela} ergueu um cristal de gelo que brilha.', glow: '{Ele|Ela} fez nascer cogumelos que brilham.', weather: '{Ele|Ela} mudou o tempo.', pause: '{Ele|Ela} se espreguiça e vai beber água.', coin: '{Ele|Ela} juntou todas as moedas.',
-    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: '{Ele|Ela} abriu um livro e começou a ler.', focusDone: 'O período de foco terminou.', focusOff: '{Ele|Ela} fechou o livro.',
+    rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: '{Ele|Ela} abriu um livro e começou a ler.', focusDone: 'O foco terminou. Ele ganhou moedas pela leitura.', focusLong: '{Ele|Ela} está lendo há muito tempo e olha para você: talvez seja hora de encerrar o foco.', focusOff: '{Ele|Ela} fechou o livro.',
     suitor: 'Chegou alguém de fora para {conhecê-lo|conhecê-la}. Use o botão Apresentar.', paired: 'Os dois formaram um casal.',
   } as Record<Event, string>,
   mood: {
@@ -85,9 +85,9 @@ export const TXT = {
   reset: { button: 'Recomeçar do zero', ask: 'Apagar todos os pets, moedas, enfeites, álbum e ajustes, e recomeçar? Não dá para desfazer. Se quiser guardar, baixe uma cópia antes.', yes: 'Apagar e recomeçar', no: 'Cancelar' },
 
   focus: {
-    button: 'Foco', stop: 'Encerrar o foco', about: '{Ele|Ela} lê um livro ao seu lado, quietinh{o|a}, sem visitas nem cenas especiais. A vela mostra quanto falta. O botão do livro repete a sua última escolha.',
-    start: (n: number) => (n ? `${n} min` : 'Sem hora'), long: (n: number) => (n ? `Foco de ${n} min` : 'Foco sem hora para acabar'),
-    left: (n: number) => (n < 0 ? 'Foco sem hora para acabar.' : n <= 1 ? 'Falta menos de 1 min.' : `Faltam ${n} min.`),
+    button: 'Foco', begin: 'Começar o foco', stop: 'Encerrar o foco',
+    about: '{Ele|Ela} lê um livro ao seu lado, quietinh{o|a}, sem visitas nem cenas especiais, até você encerrar. Se ficar esquecid{o|a} no foco por muito tempo, reclama.',
+    since: (n: number) => (n < 1 ? 'Lendo há menos de 1 min.' : n < 60 ? `Lendo há ${Math.floor(n)} min.` : `Lendo há ${Math.floor(n / 60)} h${n % 60 >= 1 ? ` ${Math.floor(n % 60)} min` : ''}.`),
   },
   tips: {
     drag: 'Arraste para pegar no colo. Clique no chão para chamar.',

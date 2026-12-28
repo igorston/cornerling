@@ -39,7 +39,8 @@ export const ui = $state({
   sex: null as Sex,
   named: true,
   /** Minutos que faltam do foco; -1 sem hora para acabar; nulo fora dele. */
-  focusLeft: null as number | null,
+  /** Minutos de foco, ou nulo fora dele. */
+  focusFor: null as number | null,
   /** Barra à vista. */
   open: false,
   /** Lista suspensa aberta, e a tela escolhida nela. */
@@ -64,7 +65,8 @@ export interface Actions {
   /** Apresenta o pet à pretendente. */
   court(): void;
   /** Começa o foco, em minutos (0 = sem hora para acabar); nulo encerra. */
-  focus(min: number | null): void;
+  /** Liga ou desliga o foco. */
+  focus(on: boolean): void;
   treat(id: string): ReturnType<Pet['giveTreat']>;
   /** Põe outra espécie na janelinha. */
   swap(species: string): void;

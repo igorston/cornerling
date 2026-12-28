@@ -4,7 +4,7 @@ import { brood, court, farewell, greet, grow, hatch, lay, unborn } from './famil
 import { bathe, count, dig, express, glide, hoard, land, look, mirror, perch, rest, scratch, shade, sit, smoke, sneeze, stretch, tidy, walk } from './idle';
 import { breathe, butterfly, campfire, cozy, pause, rainbow, ritual, scorch } from './scenes';
 import { feel, sigh } from './weather';
-import { cheer, come, held, host, read, treat } from './together';
+import { cheer, come, held, host, nag, read, treat } from './together';
 
 /** Uma função por ação, chamada a cada passo enquanto ela durar. `p.t` é o tempo na etapa e `p.step`, a etapa. */
 const ALL = {
@@ -13,7 +13,7 @@ const ALL = {
   scorch, breathe, ritual, campfire, cozy, butterfly, rainbow, pause,
   greet, grow, lay, brood, court, farewell, unborn, hatch,
   feel, sigh,
-  held, come, read, cheer, treat, host,
+  held, come, read, cheer, nag, treat, host,
   /** Só a entrada: `begin` transforma em `meat`. */
   snack: meat,
 };

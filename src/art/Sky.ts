@@ -77,6 +77,8 @@ export class Sky {
   private w = 210;
   private first = true;
   calm = false;
+  /** Redoma da cena (nas medidas do chão): o que cai desvia dela. */
+  dome: { x: number; y: number; rx: number; ry: number } | null = null;
 
   constructor(private pet: Pet) {
     this.power.addChild(...this.moods);
@@ -203,6 +205,8 @@ export class Sky {
   private falling(night: number, y0: number): void {
     const { snow, rain, wind, fog, petals, haze } = this.amount, p = this.pet, g = this.air.clear(), t = this.t, slow = this.calm ? 0.4 : 1;
     const wrap = (v: number) => ((v % this.w) + this.w) % this.w;
+    // Dentro da redoma não chove: a gota some ao tocar nela.
+    const d = this.dome, out = (x: number, y: number) => !d || ((x - d.x) / d.rx) ** 2 + ((y - y0 - d.y) / d.ry) ** 2 > 1;
     // O que cai começa embaixo de onde o poder surgiu e depois toma a cena.
     const from = p.weather, reach = from ? 24 + from.age * 20 : Infinity, near = (x: number) => Math.abs(x - (from?.x ?? 0)) < reach, { pack } = p;
     if (pack > 0.02) {
@@ -212,11 +216,12 @@ export class Sky {
     }
     if (snow > 0.02) for (let i = 0; i < 44 * snow; i++) {
       const x = wrap(i * 53 + Math.sin(t * 0.6 + i) * 6);
-      if (near(x)) g.rect(Math.round(x), Math.round((i * 37 + t * (9 + (i % 4) * 3) * slow) % y0), i % 3 ? 1 : 2, i % 3 ? 1 : 2).fill({ color: 0xf4f4f4, alpha: 0.95 });
+      const fy = (i * 37 + t * (9 + (i % 4) * 3) * slow) % y0;
+      if (near(x) && out(x, fy)) g.rect(Math.round(x), Math.round(fy), i % 3 ? 1 : 2, i % 3 ? 1 : 2).fill({ color: 0xf4f4f4, alpha: 0.95 });
     }
     if (rain > 0.02) for (let i = 0; i < 40 * rain; i++) {
       const y = (i * 41 + t * (95 + (i % 3) * 15) * slow) % y0, x = wrap(i * 59 - y * 0.2);
-      if (near(x)) g.rect(Math.round(x), Math.round(y), 1, 4).fill({ color: 0x94b0c2, alpha: 0.55 });
+      if (near(x) && out(x, y + 4)) g.rect(Math.round(x), Math.round(y), 1, 4).fill({ color: 0x94b0c2, alpha: 0.55 });
     }
     if (!this.calm) for (const [k, colors, n, v] of [[wind, [0x38b764, 0xef7d57], 5, 26], [petals, [0xffcd75, 0xf4f4f4, 0xef7d57], 9, 9]] as const) if (k > 0.05) for (let i = 0; i < n; i++) {
       const x = Math.round(wrap(i * 71 + t * (v + i * (v / 6)))), y = Math.round(y0 - 12 - ((i * 23) % 60) + Math.sin(t * 1.7 + i * 2) * 7);

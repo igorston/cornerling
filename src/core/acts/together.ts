@@ -24,8 +24,15 @@ export function read(p: Pet, dt: number): void {
   p.pose = 'read';
   p.every(1.4, dt, () => p.emit('rune', p.x + p.reach + 9 + (p.rnd() - 0.5) * 8, p.build.mouth * 0.85, (p.rnd() - 0.5) * 4, 7));
 }
+/** Esquecido no foco: fecha o livro, olha para você, bate na capa e bufa. Depois volta a ler, e espera mais um pouco. */
+export function nag(p: Pet): void {
+  if (!p.focus) return p.finish();
+  if (p.step === 0) { p.step = 1; p.nagWait = BAL.focusNag; p.events.push('focusLong'); }
+  p.pose = p.t < 2.6 ? 'beg' : p.t < 4.4 ? 'tidy' : p.t < 5.6 ? 'angry' : 'bored';
+  if (p.t > 4.5 && p.step === 1) { p.step = 2; p.puff(); }
+  if (p.t > 8) p.finish();
+}
 export function cheer(p: Pet, dt: number): void {
-  if (p.focus) p.endFocus();
   p.pose = p.t < 1.6 ? 'stretch' : p.t < 3.6 ? 'hop' : 'proud';
   if (p.t > 1.6 && p.t < 2.6) p.every(0.15, dt, () => p.emit('spark', p.x + (p.rnd() - 0.5) * 36, p.rnd() * p.top));
   if (p.step === 0) { p.step = 1; p.please(); }
