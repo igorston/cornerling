@@ -98,8 +98,11 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   expect(await pet(page, (p) => p.queue)).toBe('water');
   await expect(pip.getByRole('button', { name: 'Levar para beber, na fila' })).toBeVisible();
   await expect(pip.locator('[aria-live]')).toHaveText(/quando terminar/);
+  // O humor aparece como medidor, com o nome do humor.
+  await pet(page, (p) => { p.spirit = 22; });
+  await expect(pip.getByRole('meter', { name: 'Humor' })).toHaveAttribute('aria-valuenow', '22');
   await pip.keyboard.press('m');
-  await expect(pip.getByRole('menuitem', { name: 'Foco' })).toBeFocused();
+  await expect(pip.getByRole('menuitem', { name: 'Lojinha' })).toBeFocused();
   await pip.waitForTimeout(300);
   await pip.screenshot({ path: shot('13-lista') });
   await pip.keyboard.press('ArrowUp');
@@ -161,8 +164,6 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   expect(await pet(page, (p) => [p.coins, p.decor.floor])).toEqual([20, 'rug']);
   await page.getByRole('button', { name: /Dar por 12\s+Pão de queijo/ }).scrollIntoViewIfNeeded();
   await page.locator('.stage').screenshot({ path: shot('09-loja-petiscos') });
-  await go('Foco');
-  await audit('foco');
   expect(await pet(page, (p) => [p.coins, p.worn.hat])).toEqual([20, 'hat']);
   await go('Álbum');
   await audit('album');
@@ -323,11 +324,9 @@ test('colo, chamado e foco na janelinha', async ({ page }) => {
   await pet(page, (p) => { p.x = 60; p.begin('sit'); });
   await pip.mouse.click(300, 140);
   expect((await where()).act).toBe('come');
-  // Foco pela tela, e pelo atalho.
-  await pip.getByRole('button', { name: 'Menu' }).click();
-  await pip.getByRole('menuitem', { name: 'Foco' }).click();
-  await pip.screenshot({ path: shot('22-foco') });
-  await pip.getByRole('button', { name: 'Começar o foco' }).click();
+  // Foco pelo botão do livro, na barra.
+  await expect(pip.getByRole('menuitem', { name: 'Foco' })).toHaveCount(0);
+  await pip.getByRole('button', { name: 'Foco', exact: true }).click();
   await page.waitForFunction(() => (window as any).__pet.act === 'read' && (window as any).__pet.step === 1);
   await pip.mouse.move(5, 5);
   await pip.waitForTimeout(800);

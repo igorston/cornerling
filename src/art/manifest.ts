@@ -92,6 +92,9 @@ export const ART: ArtDef[] = [
   icon('pet', 'red heart', 'Carinho'),
   icon('sleep', 'yellow crescent moon', 'Dormir'),
   icon('focus', 'open book with white pages', 'Foco'),
+  icon('spirit', 'round yellow smiling face', 'Humor bom'),
+  icon('spirit-mid', 'round yellow face with a straight mouth', 'Humor médio'),
+  icon('spirit-low', 'round grey sad face with a small tear', 'Humor baixo'),
   code('icon/menu', 16, 16, 'Menu'), code('icon/alert', 16, 16, 'Aviso'),
 
   bg('sky-day', 256, 112, 'clear blue sky gradient, no clouds, empty, no ground, seamless horizontally', 'céu de dia'),

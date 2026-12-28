@@ -24,6 +24,7 @@ export const TXT = {
   toolbar: 'Cuidar do pet',
 
   needs: { food: 'Comida', water: 'Água', energy: 'Energia', fun: 'Diversão' },
+  spirit: 'Humor',
   low: 'baixo',
   req: { feed: 'Alimentar', water: 'Levar para beber', play: 'Brincar', pet: 'Fazer carinho', sleep: 'Dormir' } as Record<Req, string>,
   wake: 'Acordar',
@@ -54,10 +55,10 @@ export const TXT = {
   } as Record<Event, string>,
   mood: {
     happy: 'feliz', calm: 'tranquil{o|a}', playful: 'brincalh{ão|ona}', needy: 'carente', bored: 'entediad{o|a}', hungry: 'com fome', thirsty: 'com sede',
-    sleepy: 'com sono', nervous: 'nervos{o|a}', furious: 'furios{o|a}', sulky: 'emburrad{o|a}', proud: 'orgulhos{o|a}',
+    sleepy: 'com sono', nervous: 'nervos{o|a}', furious: 'furios{o|a}', sulky: 'emburrad{o|a}', proud: 'orgulhos{o|a}', gloomy: 'abatid{o|a}',
   } as Record<Mood, string>,
 
-  screens: { focus: 'Foco', shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
+  screens: { shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
   back: 'Voltar',
   close: 'Fechar',
   name: 'Nome',
@@ -86,7 +87,6 @@ export const TXT = {
 
   focus: {
     button: 'Foco', begin: 'Começar o foco', stop: 'Encerrar o foco',
-    about: '{Ele|Ela} lê um livro ao seu lado, quietinh{o|a}, sem visitas nem cenas especiais, até você encerrar. Se ficar esquecid{o|a} no foco por muito tempo, reclama.',
     since: (n: number) => (n < 1 ? 'Lendo há menos de 1 min.' : n < 60 ? `Lendo há ${Math.floor(n)} min.` : `Lendo há ${Math.floor(n / 60)} h${n % 60 >= 1 ? ` ${Math.floor(n % 60)} min` : ''}.`),
   },
   tips: {

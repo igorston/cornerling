@@ -31,7 +31,7 @@ const WEAR: Record<Stage, Record<Exclude<Slot, 'neck'>, [number, number]>> = {
   teen: { hat: [0, -19], eyes: [5, -14] },
   adult: { hat: [0, -20], eyes: [6, -15] },
 };
-const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'side' };
+const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'side', gloomy: 'sad' };
 const BLEND = 0.25;
 /** Segundos de uma batida de asa: o filhote se esforça, o adulto é amplo e lento. */
 const BEAT: Record<Stage, number> = { baby: 0.4, teen: 0.56, adult: 0.82 };

@@ -48,6 +48,7 @@ export function treat(p: Pet, dt: number): void {
       p.t = 0;
       p.addLove(4);
       p.please();
+      p.cheerUp(BAL.spirit.lift * (p.temper.cares.treats - 1));
       if (p.treat === 'chili') p.flushT = 7;
       if (p.treat === 'mushroom') p.puffy = { to: p.rnd() < 0.5 ? 1.35 : 0.62, t: BAL.mushroomFor };
       if (p.treat === 'cheesebread') p.joyT = 8 * 3600;

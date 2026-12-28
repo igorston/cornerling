@@ -192,6 +192,9 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/icon/pet.png` | Carinho | 16x16 | 0.5, 0.5 | transparente | simple game icon, red heart |
 | `assets/icon/sleep.png` | Dormir | 16x16 | 0.5, 0.5 | transparente | simple game icon, yellow crescent moon |
 | `assets/icon/focus.png` | Foco | 16x16 | 0.5, 0.5 | transparente | simple game icon, open book with white pages |
+| `assets/icon/spirit.png` | Humor bom | 16x16 | 0.5, 0.5 | transparente | simple game icon, round yellow smiling face |
+| `assets/icon/spirit-mid.png` | Humor médio | 16x16 | 0.5, 0.5 | transparente | simple game icon, round yellow face with a straight mouth |
+| `assets/icon/spirit-low.png` | Humor baixo | 16x16 | 0.5, 0.5 | transparente | simple game icon, round grey sad face with a small tear |
 
 ## Cenário
 

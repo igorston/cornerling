@@ -50,6 +50,16 @@ export const BAL = {
   grassGrow: 9000,
   grassRipe: 0.5,
 
+  /**
+   * Humor, de 0 a 100: busca um alvo feito das necessidades (com o peso de cada uma no temperamento), do carinho e da irritação.
+   * `tau`: segundos para percorrer boa parte do caminho (dividido pelo `swing` do temperamento).
+   * `joy` e `pride`: o quanto os bons momentos somam ao alvo. `lift`: o empurrão de cada cuidado.
+   * Clima: `liked` soma enquanto dura; o detestado tira `hated` por hora de exposição, sem limite.
+   * Cada cuidado acalma `soothe` segundos desse incômodo, e o ritual, `relief`.
+   * Abaixo de `gloomy`, ele fica abatido; a partir de `happy`, feliz.
+   */
+  spirit: { start: 70, tau: 900, love: 0.4, stress: 0.45, joy: 14, pride: 6, lift: 5, coin: 1, liked: 6, hated: 14, soothe: 2400, relief: 5400, gloomy: 32, happy: 66 },
+
   /** Cenas especiais: a primeira, e o intervalo entre elas (mínimo e o quanto pode variar). */
   firstScene: 2400,
   scene: [8400, 5400],

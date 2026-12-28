@@ -83,6 +83,7 @@ async function start(): Promise<void> {
   const own = (k: keyof typeof pet.sp.say, s: string) => pet.sp.say[k] ?? s;
   const sync = () => {
     Object.assign(ui.needs, pet.needs);
+    ui.spirit = pet.spirit;
     for (const r of REQS) ui.hurt[r] = Math.min(1, pet.patience.broken[r] / BAL.broken[0]);
     Object.assign(ui, { mood: pet.mood, asleep: pet.asleep, queue: pet.queue, serving: pet.serving, breath: pet.breath ?? 'dust', named: !!pet.life.name || pet.act === 'farewell' });
     if (ui.coins !== pet.coins) { ui.coins = pet.coins; ui.rev++; }

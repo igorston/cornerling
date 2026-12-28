@@ -54,6 +54,8 @@ export function ritual(p: Pet): void {
     if (power === 'sun' && isWet(p.sky)) p.rainbowT = BAL.weatherFor;
     p.weather = { kind: power, t: BAL.weatherFor, age: 0, x: p.target };
     p.powerWait = BAL.powerAgain + p.rnd() * BAL.powerSpread;
+    // O alívio de verdade: o incômodo acumulado diminui bastante.
+    p.irked = Math.max(0, p.irked - BAL.spirit.relief);
     p.sceneWait = Math.max(p.sceneWait, BAL.powerAgain + BAL.powerSpread);
     p.prideT = 20;
     p.add('energy', -4);

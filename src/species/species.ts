@@ -50,7 +50,13 @@ export interface Variant {
   swap: Partial<Record<Color, Color>>;
 }
 /** Multiplicadores: queda das necessidades, paciência, e o que prefere fazer à toa. */
-export interface Temper { name: string; food: number; energy: number; fun: number; patience: number; likes: Record<string, number>; }
+export interface Temper {
+  name: string; food: number; energy: number; fun: number; patience: number; likes: Record<string, number>;
+  /** Rapidez com que o humor sobe e desce (1 = normal). */
+  swing: number;
+  /** Peso de cada necessidade no humor, e o quanto petiscos e moedas alegram (1 = normal). */
+  cares: { food: number; water: number; energy: number; fun: number; treats: number };
+}
 export interface Species {
   id: string;
   name: string;

@@ -103,6 +103,7 @@ export function coins(p: Pet, dt: number): void {
   if (!p.go(c.x, BAL.speed.run * 0.7, dt)) return;
   p.drops.splice(p.drops.indexOf(c), 1);
   p.coins++;
+  p.cheerUp(BAL.spirit.coin * p.temper.cares.treats);
   p.add('fun', BAL.coinFun);
   p.emit('spark', c.x, 8);
   p.emit('spark', c.x + 4, 12);

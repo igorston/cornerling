@@ -2,7 +2,7 @@
   import { artUrl } from '../art/textures';
   import type { Need } from '../core/pet';
   import { REQS, type Req } from '../core/requests';
-  import { TXT } from '../data/strings';
+  import { fit, TXT } from '../data/strings';
   import { prefs, ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
@@ -11,6 +11,7 @@
   const note = (r: Req) => (ui.hurt[r] > 0 ? TXT.healing : ui.queue === r ? TXT.queued : '');
   let tip = $state('');
   const show = (s: string) => ({ onpointerenter: () => (tip = s), onpointerleave: () => (tip = ''), onfocus: (e: FocusEvent) => { if ((e.target as HTMLElement).matches(':focus-visible')) tip = s; }, onblur: () => (tip = '') });
+  const s = $derived(Math.round(ui.spirit));
   const key = (n: string) => (prefs.keys ? ` (${n})` : '');
 </script>
 
@@ -43,6 +44,9 @@
         <img src={artUrl(`icon/${icon}`)} alt="" /><i><b style:width={`${v}%`}></b></i><em>{low ? '!' : ''}</em>
       </div>
     {/each}
+    <div class="need spirit" class:low={s < 35} class:mid={s >= 35 && s < 60} title={`${TXT.spirit}: ${s}%, ${fit(TXT.mood[ui.mood], ui.sex)}`} role="meter" aria-label={TXT.spirit} aria-valuenow={s} aria-valuemin="0" aria-valuemax="100" aria-valuetext={`${s}%, ${fit(TXT.mood[ui.mood], ui.sex)}`}>
+      <img src={artUrl(`icon/${s < 35 ? 'spirit-low' : s < 60 ? 'spirit-mid' : 'spirit'}`)} alt="" /><i><b style:width={`${s}%`}></b></i>
+    </div>
   </div>
   <span class="coins" title={TXT.coins}><img src={artUrl('thing/coin')} alt={TXT.coins} />{ui.coins}</span>
   <button type="button" data-menu aria-haspopup="menu" aria-expanded={ui.menu} aria-label={TXT.menu} {...show(TXT.menu + key('M'))} onclick={() => (ui.menu = !ui.menu)}>
@@ -65,12 +69,18 @@
   .hurt img { filter: grayscale(var(--hurt)) brightness(calc(1 - 0.55 * var(--hurt))); transition: filter 0.4s linear; }
   /* A marca some de cima para baixo enquanto clareia: o botão se recupera à vista. */
   .mark { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; border-radius: 4px; opacity: calc(0.25 + 0.75 * var(--hurt)); clip-path: inset(calc((1 - var(--hurt)) * 100%) 0 0); transition: clip-path 0.4s linear, opacity 0.4s linear; }
-  .needs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 4px; min-width: 0; margin-left: 4px; }
+  .needs { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px 4px; min-width: 0; margin-left: 4px; }
   .need { display: flex; align-items: center; gap: 3px; min-width: 0; }
   .need img { width: 13px; height: 13px; }
   .need i { flex: 1; height: 8px; min-width: 10px; background: #566c86; border-radius: 2px; overflow: hidden; }
   .need b { display: block; height: 100%; background: #a7f070; transition: width 0.4s; }
   .need em { width: 5px; color: #ffcd75; font-style: normal; font-weight: 800; line-height: 1; }
+  /* O humor ocupa a terceira coluna, nas duas linhas, com a carinha maior. */
+  .spirit { grid-column: 3; grid-row: 1 / span 2; }
+  .spirit img { width: 18px; height: 18px; }
+  .spirit i { height: 10px; }
+  .spirit b { background: #38b764; }
+  .spirit.mid b { background: #ffcd75; }
   .low b { background: repeating-linear-gradient(45deg, #ffcd75 0 3px, #ef7d57 3px 6px); }
   .coins { display: flex; align-items: center; gap: 3px; margin-right: 3px; font-variant-numeric: tabular-nums; }
   .coins img { width: 14px; height: 14px; }

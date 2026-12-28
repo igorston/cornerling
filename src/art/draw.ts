@@ -235,6 +235,15 @@ function icon(id: string): Px {
     case 'play': return put(ball());
     case 'pet': { const h = new Px(14, 13); h.blob(4, 4, 3.4, 3.4, ['red', 'red', 'orange']).blob(9, 4, 3.4, 3.4, ['red', 'red', 'orange']).poly([[1, 5], [13, 5], [6.6, 12]], 'red'); return put(h.outline()); }
     case 'sleep': p.blob(7.5, 7.5, 6, 6, ['orange', 'yellow', 'white']); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x - 11) ** 2 + (y - 5) ** 2 < 22) p.set(x, y, null); return p.outline();
+    case 'spirit': case 'spirit-mid': case 'spirit-low': {
+      // Uma carinha: sorri, fica séria ou fica triste.
+      p.blob(7.5, 7.5, 6.6, 6.6, id === 'spirit' ? ['orange', 'yellow', 'yellow'] : id === 'spirit-mid' ? ['orange', 'yellow', 'yellow'] : ['dusk', 'slate', 'silver']).outline();
+      p.rect(5, 5, 1, 2, 'ink').rect(10, 5, 1, 2, 'ink');
+      if (id === 'spirit') p.set(4, 9, 'ink').rect(5, 10, 6, 1, 'ink').set(11, 9, 'ink');
+      else if (id === 'spirit-mid') p.rect(5, 10, 6, 1, 'ink');
+      else p.set(4, 11, 'ink').rect(5, 10, 6, 1, 'ink').set(11, 11, 'ink').set(10, 7, 'sky');
+      return p;
+    }
     case 'menu': for (const y of [3, 7, 11]) p.rect(2, y, 12, 2, 'white'); return p.outline();
     case 'alert': p.rect(6, 1, 4, 8, 'yellow').rect(6, 11, 4, 3, 'yellow'); return p.outline();
     case 'focus': { const b = new Px(15, 12); b.poly([[1, 1], [7, 3], [13, 1], [13, 9], [7, 11], [1, 9]], 'white').outline(); return put(b.rect(7, 3, 1, 8, 'orange').line(3, 4, 5, 5, 'silver').line(3, 6, 5, 7, 'silver').line(9, 5, 11, 4, 'silver').line(9, 7, 11, 6, 'silver')); }

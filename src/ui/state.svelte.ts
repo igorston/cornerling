@@ -17,7 +17,7 @@ export interface Prefs {
 }
 export const LIVES = ['cycles', 'forever'] as const;
 export type Life = (typeof LIVES)[number];
-export const SCREENS = ['focus', 'shop', 'album', 'settings'] as const;
+export const SCREENS = ['shop', 'album', 'settings'] as const;
 export type Screen = (typeof SCREENS)[number];
 export const PAUSES = [0, 30, 50, 90];
 
@@ -39,6 +39,8 @@ export const ui = $state({
   sex: null as Sex,
   named: true,
   /** Minutos que faltam do foco; -1 sem hora para acabar; nulo fora dele. */
+  /** O humor, de 0 a 100. */
+  spirit: 70,
   /** Minutos de foco, ou nulo fora dele. */
   focusFor: null as number | null,
   /** Barra à vista. */
@@ -46,7 +48,7 @@ export const ui = $state({
   /** Lista suspensa aberta, e a tela escolhida nela. */
   menu: false,
   screen: null as Screen | null,
-  last: 'focus' as Screen,
+  last: 'shop' as Screen,
   /** Dica mostrada agora, uma única vez cada. */
   tip: '',
   say: '',

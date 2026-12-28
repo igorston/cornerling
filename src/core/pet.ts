@@ -153,6 +153,8 @@ export class Pet {
   wait = 4;
   target = 0;
   byUser = false;
+  /** O humor, de 0 a 100. */
+  spirit: number = BAL.spirit.start;
   /** Quanto falta para ele reclamar de ter ficado esquecido no foco. */
   nagWait = 0;
   /** O primeiro pet, ainda no ovo. */
@@ -248,7 +250,7 @@ export class Pet {
   get sideX(): number { return Math.min(Math.round(this.width * SPOT_AT.side), this.shore - 12); }
   get fireX(): number { return Math.round(Math.min(Math.max(this.eggX + 34, this.width * 0.64), this.sideX - 26)); }
   get mood(): Mood {
-    return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, joy: this.joyT, neglect: this.neglect });
+    return moodOf({ needs: this.needs, love: this.love, stress: this.patience.stress, sulk: this.sulkT, pride: this.prideT, joy: this.joyT, neglect: this.neglect, spirit: this.spirit });
   }
   get asleep(): boolean { return this.act === 'sleep' && this.step === 1; }
   get breath(): Breath | null { return this.variant.breath; }
@@ -489,6 +491,7 @@ export class Pet {
     this.patience.update(dt);
     if (hurt && !this.patience.isBroken) this.events.push('healed');
     this.decay(dt);
+    this.lift(dt);
     this.grow(dt);
     this.x = clamp(this.x, 16, this.width - 16);
     this.advance(true);
@@ -595,6 +598,8 @@ export class Pet {
     this.weather = null;
     this.mark = null;
     this.irked = 0;
+    // Na volta, o humor já chegou aonde ia.
+    this.spirit = this.spiritGoal;
     this.cloud = null;
     this.bolt = null;
     this.pack = this.wet = 0;
@@ -784,7 +789,26 @@ export class Pet {
 
   /** Registra um cuidado: zera a carência e deixa um bom humor. */
   cared(): void { this.sinceCare = 0; this.neglect = 0; }
-  please(): void { this.joyT = Math.min(BAL.joyMax, this.joyT + BAL.joy); }
+  please(): void { this.joyT = Math.min(BAL.joyMax, this.joyT + BAL.joy); this.cheerUp(BAL.spirit.lift); this.irked = Math.max(0, this.irked - BAL.spirit.soothe); }
+  /** Um empurrão no humor, já com o jeito de cada um. */
+  cheerUp(v: number): void { this.spirit = clamp(this.spirit + v, 0, 100); }
+  /** Para onde o humor caminha agora. */
+  get spiritGoal(): number {
+    const b = BAL.spirit, n = this.needs, w = this.temper.cares, sum = w.food + w.water + w.energy + w.fun;
+    const needs = (n.food * w.food + n.water * w.water + n.energy * w.energy + n.fun * w.fun) / sum;
+    let goal = needs * (1 - b.love) + this.love * b.love - (this.patience.stress * b.stress) / this.temper.patience;
+    if (this.joyT > 0) goal += b.joy;
+    if (this.prideT > 0) goal += b.pride;
+    // O clima de cada elemento: o que ele ama alegra; o que detesta abate, e pesa mais quanto mais dura.
+    const c = this.climate, like = c ? this.variant.feels[c].like : 0;
+    if (like > 0) goal += b.liked;
+    goal -= (this.irked / 3600) * b.hated;
+    return clamp(goal, 0, 100);
+  }
+  private lift(dt: number): void {
+    const k = Math.min(1, (dt * this.temper.swing) / BAL.spirit.tau);
+    this.spirit = clamp(this.spirit + (this.spiritGoal - this.spirit) * k, 0, 100);
+  }
   add(k: Need, v: number): void {
     this.needs[k] = clamp(this.needs[k] + v, 0, 100);
     if (this.needs[k] < BAL.fullReset) this.patience.extra[k] = 0;
@@ -988,7 +1012,7 @@ export class Pet {
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
   'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
-  'wait', 'target', 'unborn', 'nagWait', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
+  'wait', 'target', 'unborn', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops', 'tufts', 'tuft',
 ];
 const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];

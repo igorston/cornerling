@@ -27,7 +27,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 ## O que ele faz
 
-**Ele não fala: mostra.** Alegria, sede, sono, irritação, mau humor e orgulho aparecem no corpo e no rosto.
+**Ele não fala: mostra.** Alegria, sede, sono, irritação, mau humor e orgulho aparecem no corpo e no rosto. A barra da carinha mostra o humor, que sobe e desce aos poucos: os cuidados alegram, cada temperamento tem o seu ritmo e o que mais sente, e um clima de que ele não gosta abate cada vez mais, até você cuidar dele ou o dragão usar o próprio poder.
 
 <img src="docs/img/humores.png" alt="Seis humores do dragão: feliz, com sede, com sono, nervoso, emburrado de costas e orgulhoso.">
 

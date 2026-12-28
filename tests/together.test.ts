@@ -51,6 +51,75 @@ describe('equilíbrio de uma semana de trabalho', () => {
   });
 });
 
+describe('humor', () => {
+  /** Um pet bem cuidado, parado no tempo, só com o humor andando. */
+  const steady = (o: { temper?: string; element?: string; sky?: Sky; spirit?: number } = {}) => {
+    const p = make(85);
+    if (o.temper) p.life.temper = o.temper;
+    if (o.element) p.life.element = o.element;
+    if (o.sky) p.sky = o.sky;
+    p.spirit = o.spirit ?? p.spiritGoal;
+    return p;
+  };
+  const after = (p: Pet, s: number) => { for (let t = 0; t < s; t += 1) { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.update(1); p.fx.length = 0; } return p.spirit; };
+  it('sobe e desce aos poucos, no ritmo do temperamento', () => {
+    const calm = steady({ temper: 'calm', spirit: 20 }), hot = steady({ temper: 'hot', spirit: 20 });
+    after(calm, 5); after(hot, 5);
+    expect(calm.spirit - 20).toBeGreaterThan(0);
+    expect(calm.spirit - 20).toBeLessThan(2);
+    expect(hot.spirit - 20).toBeGreaterThan((calm.spirit - 20) * 2);
+  });
+  it('cada temperamento sente mais a sua necessidade', () => {
+    const goal = (temper: string, need: 'fun' | 'food' | 'energy') => { const p = steady({ temper }); p.needs[need] = 45; return p.spiritGoal; };
+    expect(goal('playful', 'fun')).toBeLessThan(goal('calm', 'fun') - 3);
+    expect(goal('greedy', 'food')).toBeLessThan(goal('calm', 'food') - 3);
+    expect(goal('sleepy', 'energy')).toBeLessThan(goal('calm', 'energy') - 3);
+    // O esquentado se irrita mais com o mesmo estresse.
+    const stressed = (temper: string) => { const p = steady({ temper }); p.patience.stress = 40; return p.spiritGoal; };
+    expect(stressed('hot')).toBeLessThan(stressed('calm') - 5);
+    // O guloso se alegra mais com um petisco.
+    const treat = (temper: string) => { const p = steady({ temper }); p.coins = 50; const was = p.spirit; p.giveTreat('cheesebread'); until(p, () => p.act !== 'treat', 20); return p.spirit - was; };
+    expect(treat('greedy')).toBeGreaterThan(treat('calm'));
+  });
+  it('o clima de que ele gosta alegra, e o que detesta abate cada vez mais, sem virar carência', () => {
+    const base = steady({ element: 'fire', sky: 'cloudy' }).spiritGoal;
+    expect(steady({ element: 'fire', sky: 'hot' }).spiritGoal).toBeGreaterThan(base);
+    const rain = steady({ element: 'fire', sky: 'rain' }), at: number[] = [];
+    // Sem o poder, que traria alívio.
+    rain.powerWait = 1e9;
+    for (let h = 0; h < 4; h++) { after(rain, 3600); at.push(rain.spirit); }
+    for (let i = 1; i < at.length; i++) expect(at[i]).toBeLessThan(at[i - 1]);
+    expect(at[3]).toBeLessThan(BAL.spirit.gloomy);
+    expect(rain.mood).toBe('gloomy');
+    expect(rain.mood).not.toBe('needy');
+    // Para o de terra, a chuva é boa.
+    expect(steady({ element: 'earth', sky: 'rain' }).spiritGoal).toBeGreaterThan(steady({ element: 'earth', sky: 'cloudy' }).spiritGoal);
+  });
+  it('cuidados e o ritual aliviam o clima ruim', () => {
+    const p = steady({ element: 'fire', sky: 'rain' });
+    after(p, 3 * 3600);
+    const low = p.spiritGoal;
+    p.ask('pet');
+    expect(p.spiritGoal).toBeGreaterThan(low + 10);
+    const q = steady({ element: 'fire', sky: 'rain' });
+    after(q, 3 * 3600);
+    const before = q.spiritGoal;
+    q.begin('ritual');
+    run(q, 8);
+    expect(q.spiritGoal).toBeGreaterThan(before + 15);
+  });
+  it('fica salvo, e uma semana de clima detestado com 3 cuidados por dia ainda é boa', () => {
+    const p = steady({ spirit: 41 }), q = new Pet(210, rng(3), T0);
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    expect(q.spirit).toBe(41);
+    for (const [element, sky] of [['fire', 'rain'], ['ice', 'hot'], ['earth', 'snow']] as const) {
+      const w = week({ element, sky, care: 3, days: 3 });
+      expect(share(w, GOOD), `${element} em ${sky}`).toBeGreaterThan(0.6);
+      expect(w.mood.needy ?? 0).toBeLessThan(0.05);
+    }
+  }, 60_000);
+});
+
 describe('foco', () => {
   it('não tem hora para acabar: lê até você encerrar, e só então ganha moedas', () => {
     const p = make(90);
@@ -201,10 +270,10 @@ describe('sopro e clima', () => {
       expect(acts).toContain('sigh');
     }
   });
-  it('uma semana de qualquer clima não deixa ninguém mal', () => {
+  it('uma semana de qualquer clima: o ruim abate, mas não leva à carência', () => {
     for (const element of ELEMENTS) for (const sky of SKIES) {
       const w = week({ element, sky, days: 2 });
-      expect(share(w, GOOD), `${element} em ${sky}`).toBeGreaterThan(0.6);
+      expect(share(w, GOOD), `${element} em ${sky}`).toBeGreaterThan(0.45);
       expect(w.mood.needy ?? 0).toBeLessThan(0.1);
     }
   }, 120_000);
@@ -541,7 +610,7 @@ describe('outras espécies', () => {
   const blob: Species = {
     id: 'blob', name: 'Bolota', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
     build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
-    variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {} } },
+    variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
     moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', say: {}, places: ['no lago'],
   };

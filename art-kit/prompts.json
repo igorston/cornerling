@@ -5463,6 +5463,99 @@
   }
  },
  {
+  "name": "icon/spirit",
+  "kind": "icon",
+  "note": "Humor bom",
+  "width": 16,
+  "height": 16,
+  "render": [
+   1024,
+   1024
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ],
+  "box": [
+   1,
+   1,
+   14,
+   14
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 21800,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, round yellow smiling face, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/icon/spirit.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "icon/spirit-mid",
+  "kind": "icon",
+  "note": "Humor médio",
+  "width": 16,
+  "height": 16,
+  "render": [
+   1024,
+   1024
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ],
+  "box": [
+   1,
+   1,
+   14,
+   14
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 21900,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, round yellow face with a straight mouth, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/icon/spirit-mid.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "icon/spirit-low",
+  "kind": "icon",
+  "note": "Humor baixo",
+  "width": 16,
+  "height": 16,
+  "render": [
+   1024,
+   1024
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ],
+  "box": [
+   1,
+   1,
+   14,
+   14
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 22000,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, round grey sad face with a small tear, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/icon/spirit-low.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
   "name": "bg/sky-day",
   "kind": "bg",
   "note": "céu de dia",
@@ -5484,7 +5577,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 21800,
+  "seed": 22100,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, clear blue sky gradient, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -5510,7 +5603,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 21900,
+  "seed": 22200,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, pale white blue winter sky gradient, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -5536,7 +5629,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 22000,
+  "seed": 22300,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, dark lead grey stormy sky gradient, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -5562,7 +5655,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 22100,
+  "seed": 22400,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, very hot orange summer sky gradient, no clouds, no sun, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -5588,7 +5681,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 22200,
+  "seed": 22500,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, warm spring sky gradient from light blue to pale yellow, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -5614,7 +5707,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 22300,
+  "seed": 22600,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -5640,7 +5733,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 22400,
+  "seed": 22700,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, dark blue night sky with small stars, empty, no moon, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -5666,7 +5759,7 @@
   ],
   "background": "transparent-top",
   "outline": false,
-  "seed": 22500,
+  "seed": 22800,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, distant rolling hills, grey blue mountains behind green hills, seamless horizontally, plain empty sky above",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5697,7 +5790,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 22600,
+  "seed": 22900,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, side view of a grass strip on top of dark purple soil, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {

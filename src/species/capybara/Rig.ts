@@ -18,7 +18,7 @@ type Tweak = Partial<Record<Part, [dx: number, dy: number, rot?: number]>>;
 const BASE: Record<Part, [number, number]> = { legBB: [-7, -7], legFB: [9, -7], body: [0, -3], legB: [-9, -7], legF: [7, -7], head: [10, -13] };
 /** Onde os enfeites ficam na cabeça, a partir da nuca, nas medidas da filhote. */
 const WEAR: Record<Slot, [number, number]> = { hat: [3, -8], eyes: [5, -5], neck: [-2, 3] };
-const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'closed' };
+const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'closed', gloomy: 'sad' };
 const BLEND = 0.25;
 const sin = Math.sin, abs = Math.abs;
 
