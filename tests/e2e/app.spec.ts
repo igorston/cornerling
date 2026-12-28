@@ -102,7 +102,7 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   await pet(page, (p) => { p.spirit = 22; });
   await expect(pip.getByRole('meter', { name: 'Humor' })).toHaveAttribute('aria-valuenow', '22');
   await pip.keyboard.press('m');
-  await expect(pip.getByRole('menuitem', { name: 'Lojinha' })).toBeFocused();
+  await expect(pip.getByRole('menuitem', { name: 'Ficha' })).toBeFocused();
   await pip.waitForTimeout(300);
   await pip.screenshot({ path: shot('13-lista') });
   await pip.keyboard.press('ArrowUp');
@@ -110,14 +110,23 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
   await pip.keyboard.press('ArrowUp');
   await pip.keyboard.press('Enter');
   await expect(pip.getByRole('dialog', { name: 'Álbum' })).toBeVisible();
-  await expect(pip.getByRole('heading', { name: 'Álbum' })).toBeFocused();
+  // O foco cai na aba aberta, e as setas trocam de tela, dando a volta.
+  const tab = (name: string) => pip.getByRole('tab', { name });
+  await expect(tab('Álbum')).toBeFocused();
+  await pip.keyboard.press('ArrowRight');
+  await expect(tab('Ajustes')).toBeFocused();
+  await pip.keyboard.press('ArrowRight');
+  await expect(tab('Ficha')).toBeFocused();
+  await expect(pip.getByRole('dialog', { name: 'Ficha' })).toBeVisible();
+  await expect(tab('Ficha')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('Álbum')).toHaveAttribute('aria-selected', 'false');
   await pip.keyboard.press('Escape');
   await expect(pip.getByRole('dialog')).toHaveCount(0);
   await expect(pip.getByRole('menu')).toHaveCount(0);
   await expect(pip.getByRole('button', { name: 'Menu' })).toBeFocused();
   // Digitar no nome não dispara atalhos.
   await pip.keyboard.press('Enter');
-  await pip.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await pip.getByRole('menuitem', { name: 'Ficha' }).click();
   await pip.getByLabel('Nome').fill('Brasa 12m');
   await pip.getByLabel('Nome').press('3');
   expect(await pet(page, (p) => [p.life.name, p.queue])).toEqual(['Brasa 12m3', 'water']);
@@ -135,9 +144,8 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await page.waitForTimeout(400);
   await audit('barra');
   const go = async (name: string) => {
-    if (await page.getByRole('dialog').count()) await page.getByRole('button', { name: 'Voltar' }).click();
-    else await page.getByRole('button', { name: 'Menu' }).click();
-    await page.getByRole('menuitem', { name }).click();
+    if (await page.getByRole('dialog').count()) await page.getByRole('tab', { name }).click();
+    else { await page.getByRole('button', { name: 'Menu' }).click(); await page.getByRole('menuitem', { name }).click(); }
     await expect(page.getByRole('dialog')).toHaveCount(1);
   };
   await page.getByRole('button', { name: 'Menu' }).click();
@@ -156,13 +164,25 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await page.getByLabel('Texto e botões maiores').uncheck();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar cópia' }).click()]);
   const copy = readFileSync((await file.path())!);
+  await go('Ficha');
+  await audit('ficha');
+  await page.locator('.stage').screenshot({ path: shot('08-ficha') });
   await go('Lojinha');
   await audit('loja');
-  await page.getByRole('button', { name: /Comprar por 15\s+Cartola/ }).click();
+  const kind = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true'); };
+  await kind('Enfeites');
+  await page.getByRole('button', { name: /Cartola\s+Comprar por 15/ }).click();
+  await expect(page.getByRole('button', { name: /Em uso\s+Cartola\s+Tirar/ })).toBeVisible();
+  await audit('loja, enfeites');
   await page.locator('.stage').screenshot({ path: shot('09-loja') });
-  await page.getByRole('button', { name: /Comprar por 35\s+Tapete/ }).click();
+  await kind('Casa');
+  await page.getByRole('button', { name: /Tapete\s+Comprar por 35/ }).click();
   expect(await pet(page, (p) => [p.coins, p.decor.floor])).toEqual([20, 'rug']);
-  await page.getByRole('button', { name: /Dar por 12\s+Pão de queijo/ }).scrollIntoViewIfNeeded();
+  // O que falta não se compra, e a tela diz quanto falta.
+  await page.getByRole('button', { name: /Árvore\s+Faltam 70\s+Moedas/ }).click({ force: true });
+  await expect(page.getByText('Faltam moedas. Faltam 70.')).toBeVisible();
+  await kind('Petiscos');
+  await page.getByRole('button', { name: /Pão de queijo\s+Dar por 12/ }).scrollIntoViewIfNeeded();
   await page.locator('.stage').screenshot({ path: shot('09-loja-petiscos') });
   expect(await pet(page, (p) => [p.coins, p.worn.hat])).toEqual([20, 'hat']);
   await go('Álbum');
@@ -276,6 +296,31 @@ test('capturas: ações, humores, idades, elementos e climas', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test('a interface cabe em toda largura, com letra comum ou grande, e os alvos têm tamanho', async ({ page }) => {
+  const { errors } = await boot(page);
+  const set = (code: string) => page.evaluate((c) => new Function('ui', 'prefs', 'pet', c)((window as any).__ui, (window as any).__prefs, (window as any).__pet), code);
+  await set("prefs.pinned = true; prefs.seen = ['drag', 'focus']; pet.life.name = 'Brasa'; pet.coins = 188; pet.needs.food = 10");
+  for (const width of [300, 420, 900]) for (const big of [false, true]) for (const screen of [null, 'pet', 'shop', 'album', 'settings']) {
+    await page.locator('#home').evaluate((el, w) => { el.style.width = `${w}px`; }, width);
+    await set(`prefs.big = ${big}; ui.screen = ${JSON.stringify(screen)}`);
+    await page.waitForTimeout(260);
+    const bad = await page.evaluate(() => {
+      const box = document.querySelector('.stage')!.getBoundingClientRect(), out: string[] = [];
+      const open = !!document.querySelector('.sheet'), all = [...document.querySelectorAll<HTMLElement>(open ? '.sheet *' : '.bar *')];
+      const seen = (e: HTMLElement) => e.checkVisibility() && !e.closest('.sr') && e.getBoundingClientRect().width > 1;
+      for (const e of all.filter(seen)) { const r = e.getBoundingClientRect(); if (r.right > box.right + 1 || r.left < box.left - 1) out.push(`fora: ${e.className || e.tagName}`); }
+      // Alvos de pelo menos 24 px, como pede a WCAG 2.2.
+      for (const e of all.filter((x) => seen(x) && x.matches('button, select, .check'))) { const r = e.getBoundingClientRect(); if (r.width < 24 || r.height < 24) out.push(`pequeno: ${e.textContent}`); }
+      if (!open) { const kids = [...document.querySelectorAll<HTMLElement>('.bar .slot, .bar > .btn, .bar .hud > *')].filter(seen).map((e) => e.getBoundingClientRect()); kids.forEach((a, i) => kids.slice(i + 1).forEach((b) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('sobreposto na barra'); })); }
+      return [...new Set(out)];
+    });
+    expect(bad, `${width} px, ${big ? 'grande' : 'normal'}, ${screen ?? 'barra'}`).toEqual([]);
+  }
+  await set("ui.screen = null; prefs.plain = true");
+  await expect(page.locator('body')).toHaveClass(/plain/);
+  expect(errors).toEqual([]);
+});
+
 test('alto contraste e movimento reduzido', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   const { errors } = await boot(page);
@@ -322,7 +367,7 @@ test('colo, chamado e foco na janelinha', async ({ page }) => {
   expect((await where()).love).toBeGreaterThan(45);
   // Clicar no chão chama.
   await pet(page, (p) => { p.x = 60; p.begin('sit'); });
-  await pip.mouse.click(300, 140);
+  await pip.mouse.click(300, 128);
   expect((await where()).act).toBe('come');
   // Foco pelo botão do livro, na barra.
   await expect(pip.getByRole('menuitem', { name: 'Foco' })).toHaveCount(0);
@@ -371,18 +416,18 @@ test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ p
   await page.locator('.stage').hover();
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('menuitem', { name: 'Ajustes' }).click();
-  await page.getByLabel('Tempo lá fora').selectOption({ label: 'Brasília (DF)' });
+  await page.getByLabel('Cidade').selectOption({ label: 'Brasília (DF)' });
   await expect.poll(() => pet(page, (p) => p.sky)).toBe('rain');
   await page.locator('.stage').screenshot({ path: shot('25-ajustes') });
   await page.waitForTimeout(1500);
   expect(asked.length).toBe(1);
   expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1$/);
   reply = 'fail';
-  await page.getByLabel('Tempo lá fora').selectOption({ label: 'Recife (PE)' });
+  await page.getByLabel('Cidade').selectOption({ label: 'Recife (PE)' });
   await page.waitForTimeout(600);
   expect(asked.length).toBe(2);
   expect(await page.evaluate(() => (window as any).__prefs.city)).toBe('recife-pe');
-  await page.getByLabel('Tempo lá fora').selectOption('');
+  await page.getByLabel('Cidade').selectOption('');
   await page.waitForTimeout(600);
   expect(asked.length).toBe(2);
 });

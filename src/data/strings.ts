@@ -1,8 +1,9 @@
-import type { Event } from '../core/pet';
+import type { Event, Why } from '../core/pet';
 import type { Mood } from '../core/mood';
 import type { Req, Verdict } from '../core/requests';
 import type { Sky } from '../core/sky';
 import type { Sex } from '../core/life';
+import type { Climate } from '../species/species';
 import type { Season } from './calendar';
 
 /** Escolhe a forma de cada marca `{ele|ela}`: a segunda para fêmea, a primeira para os outros. */
@@ -48,7 +49,7 @@ export const TXT = {
   courted: 'Os dois vão se conhecer.',
   events: {
     scorch: '{Ele|Ela} perdeu a paciência e estragou a barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: '{Ele|Ela} cresceu!',
-    egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: '{O adulto|A adulta} partiu rumo ao horizonte. Dê um nome ao filhote em Ajustes.',
+    egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: '{O adulto|A adulta} partiu rumo ao horizonte. Dê um nome ao filhote na Ficha.',
     fire: '{Ele|Ela} acendeu uma fogueira.', crystal: '{Ele|Ela} ergueu um cristal de gelo que brilha.', glow: '{Ele|Ela} fez nascer cogumelos que brilham.', weather: '{Ele|Ela} mudou o tempo.', pause: '{Ele|Ela} se espreguiça e vai beber água.', coin: '{Ele|Ela} juntou todas as moedas.',
     rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: '{Ele|Ela} abriu um livro e começou a ler.', focusDone: 'O foco terminou. Ele ganhou moedas pela leitura.', focusLong: '{Ele|Ela} está lendo há muito tempo e olha para você: talvez seja hora de encerrar o foco.', focusOff: '{Ele|Ela} fechou o livro.',
     suitor: 'Chegou alguém de fora para {conhecê-lo|conhecê-la}. Use o botão Apresentar.', paired: 'Os dois formaram um casal.',
@@ -58,18 +59,23 @@ export const TXT = {
     sleepy: 'com sono', nervous: 'nervos{o|a}', furious: 'furios{o|a}', sulky: 'emburrad{o|a}', proud: 'orgulhos{o|a}', gloomy: 'abatid{o|a}',
   } as Record<Mood, string>,
 
-  screens: { shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
-  back: 'Voltar',
+  screens: { pet: 'Ficha', shop: 'Lojinha', album: 'Álbum', settings: 'Ajustes' },
   close: 'Fechar',
   name: 'Nome',
   swap: 'Pet na janelinha',
+  card: {
+    portrait: 'Retrato', up: 'Alegra', down: 'Abate', even: 'Nada pesa no humor agora.', loves: 'Ama', hates: 'Detesta',
+    why: { food: 'fome', water: 'sede', energy: 'sono', fun: 'tédio', love: 'carinho', joy: 'bons momentos', pride: 'orgulho', climate: 'o clima', stress: 'irritação' } as Record<Why, string>,
+    climates: { sun: 'sol', heat: 'calor', cold: 'frio', rain: 'chuva', storm: 'tempestade', snow: 'neve', wind: 'vento', fog: 'neblina', spring: 'primavera' } as Record<Climate, string>,
+  },
   prefs: {
+    comfort: 'Tela e conforto', company: 'Companhia', plain: 'Letra comum em títulos e botões',
     pinned: 'Barra sempre visível', big: 'Texto e botões maiores', calm: 'Menos movimento', keys: 'Atalhos de teclado (1 a 6, F, M e setas)',
     life: 'Vida', lives: { cycles: 'Ciclos: cresce, deixa filhote e parte', forever: 'Para sempre: fica com você' },
     pause: 'Pausa para se espreguiçar', pauseOff: 'Desligada', pauseMin: (n: number) => `A cada ${n} min`,
   },
   sky: {
-    label: 'Tempo lá fora', off: 'Imaginário, sem internet',
+    label: 'Tempo lá fora', city: 'Cidade', off: 'Imaginário, sem internet',
     note: 'Ao escolher uma cidade, o jogo passa a consultar o tempo e a temperatura dela uma vez por hora pela internet, e compara com o normal da cidade para saber se é calor ou frio fora do comum. Só a localização aproximada da cidade é enviada. No trabalho, confirme antes com a TI. Dados:',
   },
   skies: { clear: 'Céu limpo', cloudy: 'Nublado', drizzle: 'Garoa', rain: 'Chuva', storm: 'Tempestade', wind: 'Vento', fog: 'Neblina', hot: 'Calor', cold: 'Frio', snow: 'Neve' } as Record<Sky, string>,
@@ -101,8 +107,10 @@ export const TXT = {
     home: 'Casa', homeNote: 'Ficam para as próximas gerações.',
   },
   buy: (n: number) => `Comprar por ${n}`,
+  bought: (item: string) => `${item}: na sua coleção.`,
+  inUse: 'Em uso',
   give: (n: number) => `Dar por ${n}`,
-  short: (n: number) => `Faltam ${n} moedas`,
+  short: (n: number) => `Faltam ${n}`,
   wear: 'Vestir',
   place: 'Colocar',
   takeOff: 'Tirar',
@@ -119,7 +127,6 @@ export const TXT = {
   sexes: { m: 'macho', f: 'fêmea' },
   gen: (n: number) => `${n}ª geração`,
   age: (days: number) => (days < 1 ? 'nasceu hoje' : days < 2 ? '1 dia' : `${Math.floor(days)} dias`),
-  now: 'Com você agora',
   family: 'Já partiram',
   lone: 'Quem partir aparece aqui, com notícias de vez em quando. Quanto maior a família, mais visitas.',
   cards: 'Cartões-postais',

@@ -47,7 +47,7 @@ export const dragon: Species = {
   food: 'thing/meat-raw',
   say: {
     scorch: 'Ele perdeu a paciência e soprou na barra. Os botões vão se recuperar aos poucos.',
-    left: 'O adulto voou para o horizonte. Dê um nome ao filhote em Ajustes.',
+    left: 'O adulto voou para o horizonte. Dê um nome ao filhote na Ficha.',
     weather: 'Ele abriu as asas e mudou o tempo.',
   },
   places: [

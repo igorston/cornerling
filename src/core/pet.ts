@@ -13,6 +13,8 @@ export type { Sex } from './life';
 
 export type { Act } from './acts';
 export type Need = 'food' | 'water' | 'energy' | 'fun';
+/** O que mexe com o humor, para a ficha. */
+export type Why = Need | 'love' | 'joy' | 'pride' | 'climate' | 'stress';
 export type Needs = Record<Need, number>;
 export type Pose =
   | 'idle' | 'walk' | 'run' | 'sit' | 'look' | 'lie' | 'sleep' | 'eat' | 'drink' | 'glide' | 'smoke' | 'hop'
@@ -804,6 +806,19 @@ export class Pet {
     if (like > 0) goal += b.liked;
     goal -= (this.irked / 3600) * b.hated;
     return clamp(goal, 0, 100);
+  }
+  /** O que mais pesa no humor agora, para a ficha: o que alegra e o que abate. */
+  get spiritWhy(): { up: Why[]; down: Why[] } {
+    const c = this.climate, like = c ? this.variant.feels[c].like : 0, up: Why[] = [], down: Why[] = [];
+    if (this.love > 60) up.push('love');
+    if (this.joyT > 0) up.push('joy');
+    if (this.prideT > 0) up.push('pride');
+    if (like > 0) up.push('climate');
+    for (const k of ['food', 'water', 'energy', 'fun'] as const) if (this.needs[k] < BAL.low[k]) down.push(k);
+    // O incômodo do clima demora a passar, mesmo depois que o tempo muda.
+    if (like < 0 || this.irked > 900) down.push('climate');
+    if (this.patience.stress > 30) down.push('stress');
+    return { up, down };
   }
   private lift(dt: number): void {
     const k = Math.min(1, (dt * this.temper.swing) / BAL.spirit.tau);

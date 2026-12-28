@@ -96,6 +96,17 @@ describe('humor', () => {
     // Para o de terra, a chuva é boa.
     expect(steady({ element: 'earth', sky: 'rain' }).spiritGoal).toBeGreaterThan(steady({ element: 'earth', sky: 'cloudy' }).spiritGoal);
   });
+  it('a ficha diz o que alegra e o que abate', () => {
+    const p = steady({ element: 'fire', sky: 'hot' });
+    Object.assign(p, { needs: { food: 80, water: 80, energy: 80, fun: 80 }, love: 80, irked: 0, joyT: 0, prideT: 0 });
+    p.patience.stress = 0;
+    expect(p.spiritWhy).toEqual({ up: ['love', 'climate'], down: [] });
+    p.sky = 'rain'; p.needs.water = 10; p.patience.stress = 50; p.love = 40;
+    expect(p.spiritWhy).toEqual({ up: [], down: ['water', 'climate', 'stress'] });
+    // O tempo abriu, mas o incômodo ainda pesa.
+    p.sky = 'cloudy'; p.needs.water = 80; p.patience.stress = 0; p.irked = 3600;
+    expect(p.spiritWhy.down).toEqual(['climate']);
+  });
   it('cuidados e o ritual aliviam o clima ruim', () => {
     const p = steady({ element: 'fire', sky: 'rain' });
     after(p, 3 * 3600);

@@ -8,54 +8,77 @@
 
   let { act }: { act: Actions } = $props();
   const now = season(new Date());
-  const kinds: [string, string, (i: Item) => boolean][] = [
-    [TXT.shop.treats, TXT.shop.treatsNote, isTreat],
-    [TXT.shop.wear, fit(TXT.shop.wearNote, act.pet.life.sex), (i) => !!i.slot],
-    [TXT.shop.home, TXT.shop.homeNote, (i) => !!i.spot],
+  const kinds: { name: string; note: string; of: (i: Item) => boolean }[] = [
+    { name: TXT.shop.treats, note: TXT.shop.treatsNote, of: isTreat },
+    { name: TXT.shop.wear, note: TXT.shop.wearNote, of: (i) => !!i.slot },
+    { name: TXT.shop.home, note: TXT.shop.homeNote, of: (i) => !!i.spot },
   ];
+  let at = $state(0);
+  const kind = $derived(kinds[at]);
   // Os de época só aparecem na época, ou se a casa já tiver.
-  const list = $derived((ui.rev, ITEMS.filter((i) => !i.season || i.season === now || act.pet.owns(i.id)).map((i) => ({
+  const list = $derived((ui.rev, ITEMS.filter((i) => kind.of(i) && (!i.season || i.season === now || act.pet.owns(i.id))).map((i) => ({
     i, owned: act.pet.owns(i.id), used: act.pet.inUse(i.id), lack: i.price - act.pet.coins,
   }))));
   let message = $state('');
   function press({ i, owned, lack }: { i: Item; owned: boolean; lack: number }) {
     message = '';
     if (owned) act.pet.use(i.id);
-    else if (lack > 0) return;
+    else if (lack > 0) { message = `${TXT.treated.short} ${TXT.short(lack)}.`; return; }
     else if (isTreat(i)) {
       const r = act.treat(i.id);
       if (r === 'ok') ui.screen = null; else message = fit(TXT.treated[r], act.pet.life.sex);
       return;
-    } else act.pet.buy(i.id);
+    } else { act.pet.buy(i.id); message = TXT.bought(TXT.items[i.id]); }
     act.changed();
   }
 </script>
 
-<p class="purse"><img src={artUrl('thing/coin')} alt={TXT.coins} /> {ui.coins} <span role="status">{message}</span></p>
-{#each kinds as [title, note, of] (title)}
-  <h3>{title}</h3>
-  <p class="note">{note}</p>
-  <ul>
-    {#each list.filter((x) => of(x.i)) as x (x.i.id)}
-      <li>
-        <span class="pic"><img src={artUrl(itemArt(x.i))} alt="" style:width={`${Math.min(50, artDef(itemArt(x.i)).w * 2)}px`} /></span>
-        <span>{TXT.items[x.i.id]}{#if x.i.season}<small>{TXT.season[x.i.season]}</small>{/if}</span>
-        <button type="button" aria-disabled={!x.owned && x.lack > 0} aria-pressed={x.owned ? x.used : undefined} onclick={() => press(x)}>
-          {x.owned ? (x.used ? TXT.takeOff : x.i.spot ? TXT.place : TXT.wear) : x.lack > 0 ? TXT.short(x.lack) : isTreat(x.i) ? TXT.give(x.i.price) : TXT.buy(x.i.price)}<span class="sr"> {TXT.items[x.i.id]}</span>
-        </button>
-      </li>
-    {/each}
-  </ul>
-{/each}
+<div class="top">
+  <div class="kinds" role="group" aria-label={TXT.screens.shop}>
+    {#each kinds as k, i (k.name)}<button type="button" class="btn quiet" class:on={at === i} aria-pressed={at === i} onclick={() => { at = i; message = ''; }}>{k.name}</button>{/each}
+  </div>
+  <span class="purse"><img src={artUrl('thing/coin')} alt={TXT.coins} /> {ui.coins}</span>
+</div>
+<p class="note" class:news={!!message} role="status">{message || fit(kind.note, act.pet.life.sex)}</p>
+<ul>
+  {#each list as x (x.i.id)}
+    {@const name = TXT.items[x.i.id]}
+    <li>
+      <button type="button" class="btn quiet tile" class:used={x.used} class:poor={!x.owned && x.lack > 0} aria-disabled={!x.owned && x.lack > 0} onclick={() => press(x)}>
+        {#if x.used}<span class="tag">{TXT.inUse}</span>{:else if x.i.season}<span class="tag season">{TXT.season[x.i.season]}</span>{/if}
+        <span class="pic"><img src={artUrl(itemArt(x.i))} alt="" style:width={`${Math.min(52, artDef(itemArt(x.i)).w * 2)}px`} /></span>
+        <span class="name">{name}</span>
+        {#if x.owned}<span class="do">{x.used ? TXT.takeOff : x.i.spot ? TXT.place : TXT.wear}</span>
+        {:else if x.lack > 0}<span class="do lack">{TXT.short(x.lack)}</span><span class="sr"> {TXT.coins}</span>
+        {:else}<span class="sr">{isTreat(x.i) ? TXT.give(x.i.price) : TXT.buy(x.i.price)}</span><span class="do price" aria-hidden="true"><img src={artUrl('thing/coin')} alt="" />{x.i.price}</span>{/if}
+      </button>
+    </li>
+  {/each}
+</ul>
 
 <style>
-  .purse { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; gap: 5px; margin: -8px -12px 4px; padding: 6px 12px; background: #1a1c2c; font-weight: 700; }
-  .purse span { margin-left: 8px; font-weight: 400; color: #ffcd75; }
-  h3 { margin: 10px 0 0; font-size: 1em; color: #ffcd75; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 8px; min-height: 40px; border-top: 1px solid #333c57; }
-  .pic { display: grid; place-items: center; }
-  img { image-rendering: pixelated; max-height: 36px; object-fit: contain; }
-  small { display: block; color: #ffcd75; font-size: 1em; }
-  .note { color: #94b0c2; margin: 0 0 4px; }
+  .top { position: sticky; top: -8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: -8px -12px 0; padding: 5px 10px 3px; background: #1a1c2c; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+  .kinds .on { --face: #3b5dc9; --lit: #41a6f6; --rim: #ffcd75; }
+  .purse { display: flex; align-items: center; gap: 6px; font: var(--px)/1.25 var(--pix); color: #ffcd75; }
+  .purse img { width: var(--px); height: var(--px); }
+  .note { margin: 0 0 4px; line-height: 1.25; color: #94b0c2; }
+  .note.news { color: #ffcd75; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs) * 6.8), 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+  li { display: grid; }
+  .tile { display: grid; grid-template-rows: 32px 1fr auto; justify-items: center; gap: 1px; padding: 4px 3px 3px; }
+  .tile:active { padding: 6px 3px 1px; }
+  .pic { display: grid; place-items: center; height: 32px; }
+  img { image-rendering: pixelated; max-height: 32px; object-fit: contain; }
+  .name { font: 600 var(--fs)/1.2 system-ui, sans-serif; }
+  .do { display: flex; align-items: center; gap: 4px; color: #73eff7; }
+  .do img { width: calc(var(--px) * 0.875); height: calc(var(--px) * 0.875); }
+  .price { color: #ffcd75; }
+  .lack { color: #94b0c2; }
+  .poor .pic { filter: grayscale(0.8) brightness(0.75); }
+  .used { --rim: #a7f070; }
+  .tag { position: absolute; left: 0; top: 2px; padding: 0 4px; font: 600 11px/14px system-ui, sans-serif; color: #1a1c2c; background: #a7f070; z-index: 1; }
+  .season { background: #ffcd75; }
+  @container (min-width: 640px) { .top { top: -14px; margin: -14px -20px 0; padding: 10px 18px 6px; } .tag { font-size: 14px; line-height: 18px; } }
+  @media (forced-colors: active) { .kinds .on, .used { outline: 3px solid Highlight; outline-offset: -3px; } }
 </style>

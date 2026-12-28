@@ -2,7 +2,7 @@
 
 Um companion em pixel art que deixa o seu dia e a sua tela mais animados, sem tirar a sua atenção.
 
-O seu pet mora em uma janelinha sempre visível, cuida de si, cresce e tem humor próprio. Escolha entre um dragãozinho e uma capivara, em Ajustes. Sem som, sem notificações e sem cobrança: olhe quando quiser, brinque quando der.
+O seu pet mora em uma janelinha sempre visível, cuida de si, cresce e tem humor próprio. Comece com um dragãozinho ou uma capivara, e troque quando quiser em Ajustes. Sem som, sem notificações e sem cobrança: olhe quando quiser, brinque quando der.
 
 **[Abrir o Cornerling](https://igorston.github.io/cornerling/)**
 
@@ -27,7 +27,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 ## O que ele faz
 
-**Ele não fala: mostra.** Alegria, sede, sono, irritação, mau humor e orgulho aparecem no corpo e no rosto. A barra da carinha mostra o humor, que sobe e desce aos poucos: os cuidados alegram, cada temperamento tem o seu ritmo e o que mais sente, e um clima de que ele não gosta abate cada vez mais, até você cuidar dele ou o dragão usar o próprio poder.
+**Ele não fala: mostra.** Alegria, sede, sono, irritação, mau humor e orgulho aparecem no corpo e no rosto. A barra da carinha mostra o humor, que sobe e desce aos poucos, e a Ficha diz o que alegra e o que abate: os cuidados alegram, cada temperamento tem o seu ritmo e o que mais sente, e um clima de que ele não gosta abate cada vez mais, até você cuidar dele ou o dragão usar o próprio poder.
 
 <img src="docs/img/humores.png" alt="Seis humores do dragão: feliz, com sede, com sono, nervoso, emburrado de costas e orgulhoso.">
 
@@ -63,7 +63,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 | M | Menu |
 | Esc | Fechar |
 
-Tudo funciona por teclado e toque, com descrições para leitores de tela, suporte ao alto contraste do Windows e opção de texto maior. Os atalhos podem ser desligados em Ajustes.
+Tudo funciona por teclado e toque, com descrições para leitores de tela, suporte ao alto contraste do Windows, opção de texto maior e de letra comum no lugar da pixelada. Os atalhos podem ser desligados em Ajustes.
 
 ## Privacidade
 

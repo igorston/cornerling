@@ -34,7 +34,7 @@ export const capybara: Species = {
     scorch: '{Ele|Ela} perdeu a paciência e jogou terra na barra. Os botões vão se recuperar aos poucos.',
     egg: 'Há um ninho na cena. O filhote vai nascer daqui a algumas horas.',
     ready: 'O filhote está para nascer. Use o botão Conhecer o filhote.',
-    left: 'Os dois partiram juntos rumo ao horizonte. Dê um nome ao filhote em Ajustes.',
+    left: 'Os dois partiram juntos rumo ao horizonte. Dê um nome ao filhote na Ficha.',
     warmEgg: 'Aconchegar o ninho',
     openEgg: 'Conhecer o filhote',
     warmed: 'O ninho ficou mais aconchegante.',

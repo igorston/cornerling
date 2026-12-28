@@ -1,7 +1,7 @@
 import { Application } from 'pixi.js';
 import { mount } from 'svelte';
 import { Scene } from './art/Scene';
-import { loadArt } from './art/textures';
+import { artUrl, loadArt } from './art/textures';
 import { Pet } from './core/pet';
 import { REQS, type Req } from './core/requests';
 import { pack, Save, unpack } from './core/save';
@@ -14,6 +14,7 @@ import { CityWeather } from './net/weather';
 import { SPECIES, speciesById } from './species';
 import App from './ui/App.svelte';
 import { LIVES, PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
+import './ui/letter.css';
 import './style.css';
 import { Floating, Loop } from './window/pip';
 
@@ -22,7 +23,7 @@ const home = $('home'), stage = $('stage'), hint = $('hint'), button = $<HTMLBut
 
 function loadPrefs(old: any): void {
   prefs.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (const k of ['pinned', 'big', 'calm', 'keys'] as const) if (typeof old?.[k] === 'boolean') prefs[k] = old[k];
+  for (const k of ['pinned', 'big', 'calm', 'keys', 'plain'] as const) if (typeof old?.[k] === 'boolean') prefs[k] = old[k];
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
   if (LIVES.includes(old?.life)) prefs.life = old.life;
@@ -96,6 +97,8 @@ async function start(): Promise<void> {
     const tip = played > 240 ? 'focus' : 'drag';
     ui.tip = ui.open && floating.win && !pet.focus && !prefs.seen.includes(tip) ? tip : '';
     stage.classList.toggle('big', prefs.big);
+    // A letra vale nas duas janelas: na página e na janelinha.
+    for (const b of [document.body, stage.ownerDocument.body]) b.classList.toggle('plain', prefs.plain);
     scene.calm = prefs.calm;
     scene.barHeight = ui.open ? (stage.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0) : 0;
     pet.pauseEvery = prefs.pause;
@@ -148,7 +151,10 @@ async function start(): Promise<void> {
     for (const s of SPECIES) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = s.name;
+      const face = document.createElement('img');
+      face.src = artUrl(`${s.id}/baby/head-happy`, `${s.id}:${s.first.element}`);
+      face.alt = '';
+      b.append(face, s.name);
       b.setAttribute('aria-pressed', String(s.id === pet.sp.id));
       b.onclick = () => { if (s.id === pet.sp.id) box.remove(); else act.choose(s.id); };
       row.append(b);

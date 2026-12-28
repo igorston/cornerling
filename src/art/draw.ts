@@ -245,6 +245,12 @@ function icon(id: string): Px {
       return p;
     }
     case 'menu': for (const y of [3, 7, 11]) p.rect(2, y, 12, 2, 'white'); return p.outline();
+    // A ficha: um cartão com retrato e linhas. A lojinha: uma sacola. O álbum: uma foto. Os ajustes: três controles.
+    case 'card': return p.rect(2, 3, 12, 10, 'white').rect(3, 5, 4, 5, 'green').rect(4, 4, 2, 1, 'green').rect(9, 5, 4, 1, 'slate').rect(9, 7, 4, 1, 'silver').rect(9, 9, 3, 1, 'silver').outline();
+    case 'shop': return p.rect(3, 6, 10, 8, 'orange').rect(3, 6, 10, 1, 'yellow').rect(3, 12, 10, 2, 'red').rect(5, 3, 1, 3, 'yellow').rect(10, 3, 1, 3, 'yellow').rect(6, 2, 4, 1, 'yellow').rect(7, 8, 2, 3, 'yellow').outline();
+    case 'album': return p.rect(2, 2, 12, 12, 'white').rect(3, 3, 10, 8, 'sky').rect(10, 4, 2, 2, 'yellow').poly([[3, 11], [6, 6], [10, 11]], 'green').poly([[7, 11], [10, 8], [13, 11]], 'teal').outline();
+    case 'settings': for (const [y, x] of [[3, 9], [8, 4], [13, 7]]) p.rect(2, y - 1, 12, 1, 'silver').rect(x, y - 2, 3, 3, 'cyan'); return p.outline();
+    case 'close': for (let i = 0; i < 8; i++) p.rect(4 + i, 4 + i, 2, 1, 'white').rect(11 - i, 4 + i, 2, 1, 'white'); return p.outline();
     case 'alert': p.rect(6, 1, 4, 8, 'yellow').rect(6, 11, 4, 3, 'yellow'); return p.outline();
     case 'focus': { const b = new Px(15, 12); b.poly([[1, 1], [7, 3], [13, 1], [13, 9], [7, 11], [1, 9]], 'white').outline(); return put(b.rect(7, 3, 1, 8, 'orange').line(3, 4, 5, 5, 'silver').line(3, 6, 5, 7, 'silver').line(9, 5, 11, 4, 'silver').line(9, 7, 11, 6, 'silver')); }
     default: throw new Error(`Ícone desconhecido: ${id}`);

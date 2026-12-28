@@ -17,30 +17,30 @@
 </script>
 
 {#key ui.rev}
-  <h3>{TXT.now}</h3>
-  <div class="one"><img src={face(pet.life.stage, 'head', pet.life.element)} alt="" />
-    <span><b>{pet.life.name || TXT.noName}</b>{TXT.gen(pet.life.gen)}. {about(pet.life.element, pet.life.temper, pet.life.sex)}. {day(pet.life.bornAt)}</span></div>
   {#if pet.cards.length}
-    <h3>{TXT.cards}</h3>
+    <h2>{TXT.cards}</h2>
     <ul>{#each pet.cards as c, i (i)}<li><time>{day(c.at)}</time> {fit(TXT.seen(who(c.gen), sp.places[c.place % sp.places.length]), sexOf(c.gen))}</li>{/each}</ul>
   {/if}
-  <h3>{TXT.family}</h3>
-  {#each pet.album as r (r.gen)}
-    <div class="one"><img src={face('adult', 'head-happy', r.element)} alt="" />
-      <span><b>{r.name || TXT.noName}</b>{TXT.gen(r.gen)}. {about(r.element, r.temper, r.sex)}. {day(r.bornAt)} a {day(r.leftAt)}</span></div>
+  <h2>{TXT.family}</h2>
+  {#if pet.album.length}
+    <ul class="shelf">
+      {#each pet.album as r (r.gen)}
+        <li class="frame"><img src={face('adult', 'head-happy', r.element)} alt="" />
+          <span><b>{r.name || TXT.noName}</b>{TXT.gen(r.gen)}. {about(r.element, r.temper, r.sex)}. {day(r.bornAt)} a {day(r.leftAt)}</span></li>
+      {/each}
+    </ul>
   {:else}
     <p>{TXT.lone}</p>
-  {/each}
+  {/if}
 {/key}
 
 <style>
-  h3 { margin: 8px 0 4px; font-size: 1em; color: #ffcd75; }
-  h3:first-child { margin-top: 0; }
-  .one { display: flex; align-items: center; gap: 10px; min-height: 46px; }
-  .one img { width: 46px; height: 42px; object-fit: contain; image-rendering: pixelated; }
-  b { display: block; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 2px 0; }
-  time { color: #94b0c2; }
-  p { margin: 0; color: #94b0c2; }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr)); gap: 8px; }
+  .shelf li { display: flex; align-items: center; gap: 10px; margin: 2px; padding: 4px 8px; background: #333c57; }
+  .shelf img { flex: none; width: 46px; height: 42px; object-fit: contain; image-rendering: pixelated; }
+  b { display: block; }
+  time, p { color: #94b0c2; }
+  p { margin: 0; }
 </style>

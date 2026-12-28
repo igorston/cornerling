@@ -5,11 +5,9 @@ import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
 
 export interface Prefs {
-  pinned: boolean; big: boolean; calm: boolean; keys: boolean; pause: number;
+  pinned: boolean; big: boolean; calm: boolean; keys: boolean; plain: boolean; pause: number;
   /** Cidade do tempo real; vazio = imaginário, sem rede. */
   city: string;
-  /** Última duração de foco escolhida, repetida pelo botão da barra. */
-  focus: number;
   /** Dicas já vistas. */
   seen: string[];
   /** Ciclos de gerações, ou o mesmo pet para sempre. */
@@ -17,7 +15,7 @@ export interface Prefs {
 }
 export const LIVES = ['cycles', 'forever'] as const;
 export type Life = (typeof LIVES)[number];
-export const SCREENS = ['shop', 'album', 'settings'] as const;
+export const SCREENS = ['pet', 'shop', 'album', 'settings'] as const;
 export type Screen = (typeof SCREENS)[number];
 export const PAUSES = [0, 30, 50, 90];
 
@@ -38,7 +36,6 @@ export const ui = $state({
   /** Sexo do pet, para os textos (`fit`). */
   sex: null as Sex,
   named: true,
-  /** Minutos que faltam do foco; -1 sem hora para acabar; nulo fora dele. */
   /** O humor, de 0 a 100. */
   spirit: 70,
   /** Minutos de foco, ou nulo fora dele. */
@@ -48,7 +45,7 @@ export const ui = $state({
   /** Lista suspensa aberta, e a tela escolhida nela. */
   menu: false,
   screen: null as Screen | null,
-  last: 'shop' as Screen,
+  last: 'pet' as Screen,
   /** Dica mostrada agora, uma única vez cada. */
   tip: '',
   say: '',
@@ -57,7 +54,7 @@ export const ui = $state({
   /** Muda quando algo que as telas leem direto do pet mudou. */
   rev: 0,
 });
-export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, pause: 50, city: '', focus: 25, seen: [], life: 'cycles' });
+export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, pause: 50, city: '', seen: [], life: 'cycles' });
 
 /** O que a interface pode pedir ao jogo. */
 export interface Actions {
@@ -66,7 +63,6 @@ export interface Actions {
   egg(): void;
   /** Apresenta o pet à pretendente. */
   court(): void;
-  /** Começa o foco, em minutos (0 = sem hora para acabar); nulo encerra. */
   /** Liga ou desliga o foco. */
   focus(on: boolean): void;
   treat(id: string): ReturnType<Pet['giveTreat']>;
@@ -83,3 +79,5 @@ export interface Actions {
   /** Lê uma cópia; devolve o nome do pet e a função que a aplica, ou nulo se for inválida. */
   restore(text: string): { name: string; apply: () => void } | null;
 }
+/** O ícone de cada tela, no menu e nas abas. */
+export const ICONS: Record<Screen, string> = { pet: 'card', shop: 'shop', album: 'album', settings: 'settings' };

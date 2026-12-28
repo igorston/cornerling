@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { artUrl } from '../art/textures';
   import { TXT } from '../data/strings';
-  import { SCREENS, ui, type Screen } from './state.svelte';
+  import { ICONS, SCREENS, ui, type Screen } from './state.svelte';
 
   let { choose, close }: { choose: (s: Screen) => void; close: () => void } = $props();
   let list = $state<HTMLElement>();
-  // Abre com o foco na primeira opção, como um menu comum.
+  // Abre com o foco na última opção usada, como um menu comum.
   $effect(() => { list?.querySelector<HTMLElement>(`[data-go=${ui.last}]`)?.focus(); });
 
   function keys(e: KeyboardEvent) {
@@ -17,16 +18,20 @@
   }
 </script>
 
-<div class="menu" role="menu" aria-label={TXT.menu} tabindex="-1" bind:this={list} onkeydown={keys}>
+<div class="menu frame" role="menu" aria-label={TXT.menu} tabindex="-1" bind:this={list} onkeydown={keys}>
   {#each SCREENS as s (s)}
-    <button type="button" role="menuitem" tabindex="-1" data-go={s} onclick={() => choose(s)}>{TXT.screens[s]}</button>
+    <button type="button" role="menuitem" tabindex="-1" data-go={s} onclick={() => choose(s)} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl(`icon/${ICONS[s]}`)} alt="" />{TXT.screens[s]}</button>
   {/each}
 </div>
 
 <style>
-  .menu { position: absolute; right: 4px; bottom: calc(var(--btn) + 12px); display: grid; min-width: 9em; max-height: calc(100cqh - var(--btn) - 14px); overflow: auto; padding: 4px; background: #1a1c2c; border: 2px solid #566c86; border-radius: 4px; }
-  button { min-height: calc(var(--btn) - 2px); padding: 0 12px; text-align: left; font: inherit; font-weight: 600; color: #f4f4f4; background: none; border: 0; border-radius: 3px; cursor: pointer; }
-  button:hover, button:focus { background: #3b5dc9; outline: none; }
+  .menu { position: absolute; right: 6px; bottom: calc(var(--btn) + 22px); display: grid; min-width: 9em; max-height: calc(100cqh - var(--btn) - 28px); overflow: auto; padding: 4px; }
+  /* A setinha marca a opção escolhida, como nos menus de jogo: não depende só da cor. */
+  button { position: relative; display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 1px 14px 1px 20px; text-align: left; font: var(--px)/1.25 var(--pix); color: #f4f4f4; background: none; border: 0; cursor: pointer; }
+  button::before { content: ''; position: absolute; left: 6px; width: 4px; height: 14px; background: #ffcd75; clip-path: polygon(0 0, 50% 0, 50% 28%, 100% 28%, 100% 72%, 50% 72%, 50% 100%, 0 100%); opacity: 0; }
+  button:focus { background: #3b5dc9; outline: none; }
+  button:focus::before { opacity: 1; }
   button:focus-visible { outline: 2px solid #ffcd75; outline-offset: -2px; }
+  img { width: var(--px); height: var(--px); image-rendering: pixelated; }
   @media (forced-colors: active) { button:focus { outline: 3px solid Highlight; outline-offset: -3px; } }
 </style>

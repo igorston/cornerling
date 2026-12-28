@@ -21,7 +21,10 @@
 - **Nada fora de `src/species/` conhece o dragão nem a capivara.** Há um teste para isso.
 - **Mexeu em `balance.ts` ou criou uma espécie?** Rode `npm run balance`, que simula cada espécie. Com 2 cuidados por dia, cada uma deve passar 60% do tempo bem e menos de 10% carente.
 - **Começar e recomeçar:** sem nada salvo, a página mostra abaixo do pet a escolha do animal (`act.choose`); a variação, o temperamento, o tamanho e o sexo vêm de nascença, nunca se escolhem. O primeiro de cada espécie começa no ovo (`Pet.startAsEgg`, `unborn`), com tudo sorteado, e nasce com um clique (`hatch`); no ovo, nada acontece além do tempo. Na depuração, só com `&egg`. "Recomeçar do zero", em Ajustes, pede confirmação e apaga tudo (`Save.clear`), ajustes inclusive.
-- **Humor (`spirit`, de 0 a 100, a barra da carinha):** anda aos poucos rumo a `spiritGoal`, feito das necessidades (com os pesos `cares` do temperamento), do carinho, da irritação, dos bons momentos e do clima pelo `feels` do elemento. O ritmo é o `swing` do temperamento. Cada cuidado dá um empurrão e acalma o incômodo do clima (`soothe`); o ritual, mais (`relief`). Abaixo de `BAL.spirit.gloomy`, ele fica abatido (`gloomy`). Os números ficam em `BAL.spirit`.
+- **Cara de jogo:** a interface usa a paleta da cena, molduras com quina de pixel (`.btn` e `.frame`, em `style.css`) e a letra própria (`--pix`, sempre em `--px`, múltiplo de 8) em títulos, botões e números; texto corrido fica em letra comum. Não crie botão nem moldura por fora dessas classes. Nada de som, piscada ou tela de abertura para parecer jogo.
+- **Cada necessidade mora no botão que cuida dela** (`Bar.svelte`), e o limite de "baixo" é o `BAL.low`, o mesmo do pet. Baixo, escolhido, ligado e em uso nunca dependem só da cor: levam listra, sinal, moldura ou texto.
+- **Tudo cabe de 300 px para cima**, também com letra grande, e todo alvo tem 24 px ou mais: há um teste e2e que mede. O dado do pet (nome, jeito, humor e seus motivos, `Pet.spiritWhy`) fica na Ficha; Ajustes é só do jogo.
+- **Humor (`spirit`, de 0 a 100, a barra com a carinha e a palavra):** anda aos poucos rumo a `spiritGoal`, feito das necessidades (com os pesos `cares` do temperamento), do carinho, da irritação, dos bons momentos e do clima pelo `feels` do elemento. O ritmo é o `swing` do temperamento. Cada cuidado dá um empurrão e acalma o incômodo do clima (`soothe`); o ritual, mais (`relief`). Abaixo de `BAL.spirit.gloomy`, ele fica abatido (`gloomy`). Os números ficam em `BAL.spirit`.
 - **Nada importante acontece escondido:** o casal só se forma, o ovo só abre (ou o filhote só nasce), e o adulto só parte, com um clique do usuário.
 - **Nada de chão acontece no ar:** `begin()` pousa antes, venha o pedido de onde vier.
 - **Comer e beber:** quem tem `holds` pega a comida e a leva à boca com as patas (`Scene.food`); quem não tem come do chão, onde ela caiu, baixando a cabeça. Para beber, a cabeça desce até a água da lagoa, logo depois da margem (`Pet.sip`, `View.bite`), e ele para a `reach` dela; a pose precisa alcançar a água em toda idade (há um teste e2e que mede). Nunca puxe a cabeça para trás, sobre o corpo. Quem pasta (`graze`) também baixa a cabeça, até o tufo de capim.
@@ -63,7 +66,7 @@
 | `src/art/Sky.ts` | Céu, nuvens, montanhas, chuva, neve, raios. Sol, lua, aurora e ar quente. Um `Look` por tempo, de fora ou trazido pelo poder |
 | `src/art/Jet.ts` | O sopro de todos os elementos, a partir da boca, no tamanho de quem sopra |
 | `src/window/pip.ts` | Janelinha e laço |
-| `src/ui/` | Barra, lista do menu e telas. `state.svelte.ts` é a ponte com o jogo |
+| `src/ui/` | Barra, lista do menu e telas em abas (`Card`, a Ficha; `Shop`, `Album`, `Settings`). `letter.css` é a letra pixelada, gerada por `node scripts/letter.mjs`. `state.svelte.ts` é a ponte com o jogo |
 | `scripts/sim.ts` | Simulação de semanas de trabalho, usada por `npm run balance` e pelos testes |
 
 Pontos que não são óbvios:
@@ -85,6 +88,7 @@ Pontos que não são óbvios:
 - **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`.
 - **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
 - **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png` (com `capybara` como segundo argumento, a capivara; `ONLY=sit,eat BIG=1` mostra só algumas, maiores). Batida de asa, quadro a quadro: `node scripts/flight.mjs saida.png`.
+- **Capturas da interface:** `node scripts/ui.mjs pasta` junta todos os estados (largo, estreito, letra grande, alto contraste) em `tudo.png`, `tudo2.png` e `paginas.png`, e avisa se algo sai da janela.
 - **Asas:** cinco formas em `parts.ts` (`fold`, em repouso sobre as costas; `wrap`, enrolada no corpo; `half`, `up` e `down`, no voo). Parado, nunca penduradas para baixo.
 - **Nova arte:** entrada em `manifest.ts`, desenho, `npm run art:kit`. Para ver tudo: `npx tsx scripts/sheet.ts saida.png`.
 
