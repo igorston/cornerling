@@ -313,6 +313,7 @@ function icon(id: string): Px {
     case 'shop': return p.rect(3, 6, 10, 8, 'orange').rect(3, 6, 10, 1, 'yellow').rect(3, 12, 10, 2, 'red').rect(5, 3, 1, 3, 'yellow').rect(10, 3, 1, 3, 'yellow').rect(6, 2, 4, 1, 'yellow').rect(7, 8, 2, 3, 'yellow').outline();
     case 'album': return p.rect(2, 2, 12, 12, 'white').rect(3, 3, 10, 8, 'sky').rect(10, 4, 2, 2, 'yellow').poly([[3, 11], [6, 6], [10, 11]], 'green').poly([[7, 11], [10, 8], [13, 11]], 'teal').outline();
     case 'settings': for (const [y, x] of [[3, 9], [8, 4], [13, 7]]) p.rect(2, y - 1, 12, 1, 'silver').rect(x, y - 2, 3, 3, 'cyan'); return p.outline();
+    case 'zoom-in': case 'zoom-out': p.blob(6, 6, 5, 5, ['slate', 'sky', 'cyan']).line(9, 9, 13, 13, 'orange').line(10, 9, 14, 13, 'orange').outline().rect(4, 6, 5, 1, 'white'); return id === 'zoom-in' ? p.rect(6, 4, 1, 5, 'white') : p;
     case 'close': for (let i = 0; i < 8; i++) p.rect(4 + i, 4 + i, 2, 1, 'white').rect(11 - i, 4 + i, 2, 1, 'white'); return p.outline();
     case 'alert': p.rect(6, 1, 4, 8, 'yellow').rect(6, 11, 4, 3, 'yellow'); return p.outline();
     case 'focus': { const b = new Px(15, 12); b.poly([[1, 1], [7, 3], [13, 1], [13, 9], [7, 11], [1, 9]], 'white').outline(); return put(b.rect(7, 3, 1, 8, 'orange').line(3, 4, 5, 5, 'silver').line(3, 6, 5, 7, 'silver').line(9, 5, 11, 4, 'silver').line(9, 7, 11, 6, 'silver')); }
@@ -340,8 +341,20 @@ function hills(): Px {
   }
   return p;
 }
+/** O gramado visto de cima: mais escuro ao fundo, com tufos e terra batida, e repete na horizontal. */
+function meadow(): Px {
+  const p = new Px(128, 43), bayer = [0, 2, 3, 1];
+  for (let y = 0; y < 43; y++) for (let x = 0; x < 128; x++) {
+    const near = y / 42 + ((bayer[(y % 2) * 2 + (x % 2)] - 1.5) / 4) * 0.22;
+    p.set(x, y, near < 0.16 ? 'teal' : 'green');
+  }
+  // Folhinhas claras e sombras curtas, mais juntas ao fundo.
+  for (let i = 0; i < 70; i++) { const x = (i * 37 + 11) % 126, y = 3 + ((i * 17) % 39); p.set(x, y, 'lime').set(x + 1, y + 1, 'teal'); if (y > 12) p.set(x, y - 1, 'lime').set(x + 2, y, 'lime'); }
+  for (let i = 0; i < 14; i++) p.rect((i * 53 + 20) % 120, 6 + ((i * 11) % 34), 3 + (i % 3), 1, 'teal');
+  return p.rect(0, 0, 128, 1, 'lime');
+}
 function ground(): Px {
-  const p = new Px(64, 20).rect(0, 0, 64, 20, 'plum').rect(0, 0, 64, 4, 'green').rect(0, 0, 64, 1, 'lime');
+  const p = new Px(64, 20).rect(0, 0, 64, 20, 'plum').rect(0, 0, 64, 4, 'green');
   for (let x = 0; x < 64; x++) { const d = (x * 7) % 5; p.rect(x, 4, 1, d > 2 ? 2 : d > 0 ? 1 : 0, 'teal'); }
   for (let i = 0; i < 14; i++) p.rect((i * 23) % 62, 8 + ((i * 5) % 11), 2, 1, i % 2 ? 'red' : 'dusk');
   return p;
@@ -398,6 +411,7 @@ export function draw(id: string): Px {
     case 'bg/sky-dusk': return sky(['navy', 'plum', 'red', 'orange', 'yellow']);
     case 'bg/sky-night': return sky(['ink', 'ink', 'navy', 'navy', 'blue'], 46);
     case 'bg/hills': return hills();
+    case 'bg/meadow': return meadow();
     case 'bg/ground': return ground();
   }
   throw new Error(`Sem desenho para ${id}`);

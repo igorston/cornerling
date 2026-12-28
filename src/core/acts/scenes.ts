@@ -29,7 +29,7 @@ export function breathe(p: Pet): void {
   if (t > 0.9 && t < 2.5) p.blow('front');
   if (t > 2.4 && p.step === 0) {
     p.step = 1;
-    if (!p.doused && p.breath) { p.mark = { x: clamp(p.x + p.facing * (p.reach + 14 + 12 * p.force), 10, p.width - 10), kind: p.breath, t: BAL.markFor }; p.prideT = 20; }
+    if (!p.doused && p.breath) { p.mark = { x: clamp(p.x + p.facing * (p.reach + 14 + 12 * p.force), 10, p.bank), z: p.z, kind: p.breath, t: BAL.markFor }; p.prideT = 20; }
     p.mega = false;
     p.add('energy', -2);
   }
@@ -43,7 +43,7 @@ export function ritual(p: Pet): void {
   p.pose = t < 1.7 ? 'gather' : t < 3.8 ? 'summon' : t < 5.4 ? 'gaze' : 'proud';
   if (p.step === 0 && t > 1.9) {
     p.step = 1;
-    p.target = clamp(p.x + p.facing * 14, 34, p.width - 34);
+    p.target = clamp(p.x + p.facing * 14, p.view.x0 + 34, p.view.x1 - 34);
     // Neve e tempestade vêm de uma nuvem; os outros se abrem direto do ponto em que a luz surge.
     if (power === 'snow' || power === 'rain') p.cloud = { x: p.target, size: p.cloud?.size ?? 0.05, want: 0.55 + 0.23 * p.force, kind: power };
   }
@@ -94,15 +94,15 @@ export function cozy(p: Pet, dt: number): void {
 export function butterfly(p: Pet, dt: number): void {
   const b = p.bug;
   if (!b) return p.finish();
-  const from = b.t < 0.1 ? (b.x < 0 ? -1 : 1) : 0;
+  const { x0, x1 } = p.view, from = b.t < 0.1 ? (b.x < x0 ? -1 : 1) : 0;
   if (from) p.target = from;
   // Entra por um lado, dá voltas perto dele e sai pelo outro.
-  const home = b.t < 11 ? p.x + Math.sin(b.t * 0.9) * 26 : p.target > 0 ? -30 : p.width + 30;
+  const home = b.t < 11 ? p.x + Math.sin(b.t * 0.9) * 26 : p.target > 0 ? x0 - 30 : x1 + 30;
   b.x += clamp(home - b.x, -24, 24) * dt * (b.t < 11 ? 1.2 : 1.6);
   b.y = 40 + Math.sin(b.t * 2.3) * 9 + p.build.tall * 0.2;
   p.facing = b.x > p.x ? 1 : -1;
   p.pose = b.t > 6 && b.t < 7.4 ? 'hop' : b.t > 9 && b.t < 10.6 ? 'bow' : 'look';
-  if ((b.t > 11 && (b.x < -8 || b.x > p.width + 8)) || b.t > 24) { p.bug = null; p.finish('sit'); }
+  if ((b.t > 11 && (b.x < x0 - 8 || b.x > x1 + 8)) || b.t > 24) { p.bug = null; p.finish('sit'); }
 }
 export function rainbow(p: Pet): void {
   if (p.step === 0) { p.step = 1; p.rainbowT = BAL.rainbowFor; p.events.push('rainbow'); }

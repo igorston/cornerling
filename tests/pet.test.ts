@@ -107,7 +107,7 @@ describe('pedidos', () => {
   });
   it('moeda no chão vem antes do pedido', () => {
     const p = make(80);
-    p.drops = [{ x: 150, y: 0, vx: 0, vy: 0 }, { x: 30, y: 0, vx: 0, vy: 0 }];
+    p.drops = [{ x: 150, y: 0, z: 4, vx: 0, vy: 0 }, { x: 30, y: 0, z: 12, vx: 0, vy: 0 }];
     expect(p.ask('feed')).toBe('queued');
     expect(p.act).toBe('coins');
     until(p, () => p.act === 'meat');

@@ -16,7 +16,7 @@ async function audit(sp) {
     // O ritmo de quadros que o jogo usa em cada caso.
     const sp = window.__bal?.speed ?? { walk: 14, run: 42 }, at = (pose) => { p.pose = pose; return window.__fps ? 1 / window.__fps() : dt; };
     const calm = () => { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.coinWait = 9e9; p.sinceCare = 0; p.fx.length = p.events.length = 0; p.must = []; p.queue = null; };
-    const clean = () => { calm(); p.ball = p.mouse = p.meat = p.bug = null; p.drops = []; p.visitors = []; p.y = p.v = p.vy = 0; };
+    const clean = () => { calm(); p.ball = p.mouse = p.meat = p.bug = null; p.drops = []; p.visitors = []; p.y = p.v = p.vy = 0; if (p.z !== undefined) p.z = p.tz = 14; };
     // Posição da pata no mundo: quadril mais a perna, girada.
     const foot = (n, L) => { const q = r.spots[n], f = Math.sign(r.root.scale.x) || 1; return { x: (q.x - Math.sin(q.rotation) * L) * f, y: q.y + Math.cos(q.rotation) * L }; };
     for (const stage of ['baby', 'teen', 'adult']) {
@@ -24,21 +24,21 @@ async function audit(sp) {
       const row = { stage };
       for (const [pose, speed] of [['walk', sp.walk], ['run', sp.run]]) {
         clean(); p.x = 30; p.facing = 1; p.begin('rest'); p.wait = 999;
-        const L = (dragon ? 8 : 7) * k[stage]; for (let i = 0; i < 20; i++) s.update(dt); const dt2 = at(pose); let slip = 0, road = 0, last = null, steps = [], lx = null;
+        const L = (dragon ? 8 : 7) * k[stage]; for (let i = 0; i < 90; i++) s.update(dt); const dt2 = at(pose); let across = 0, slip = 0, road = 0, last = null, steps = [], lx = null;
         // Vai e volta andando de verdade, com `go`, e ouve cada pata de apoio.
-        const up = p.update; let to = 150;
+        const up = p.update; let to = 135;
         for (let i = 0; i < 24 / dt2; i++) {
-          p.pose = pose; const x0 = p.x, f0 = p.facing;
-          if (p.go(to, speed, dt2)) to = to === 150 ? 30 : 150;
+          p.pose = pose; const x0 = p.x, z0 = p.z ?? 0, f0 = p.facing;
+          if (p.go(to, speed, dt2)) { to = to === 135 ? 30 : 135; p.tz = to === 135 ? 34 : 6; }
           s.update(dt2);
           const feet = legs.map((n) => foot(n, L)), v = (p.x - x0) / dt2, rx = Math.round(p.x);
           if (last && f0 === p.facing && last.f === p.facing && Math.abs(v) > speed * 0.8) {
             // A de apoio é a que anda para trás em relação ao corpo.
-            const g = feet.map((q, j) => (q.x - last.feet[j].x) / dt2), back = Math.min(...g.map((u) => Math.abs(v + u)));
+            const total = Math.sign(v) * Math.hypot(v, ((p.z ?? 0) - z0) / dt2), g = feet.map((q, j) => (q.x - last.feet[j].x) / dt2), back = Math.min(...g.map((u) => Math.abs(total + u)));
             slip += back * dt2; road += Math.abs(v) * dt2;
             if (lx !== null) steps.push(Math.abs(rx - lx));
           }
-          last = { feet, f: p.facing }; lx = rx;
+          across += Math.abs((p.z ?? 0) - z0); last = { feet, f: p.facing }; lx = rx;
         }
         p.update = up;
         const n = {}; for (const q of steps) n[q] = (n[q] ?? 0) + 1;

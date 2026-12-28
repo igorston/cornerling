@@ -26,6 +26,7 @@ const home = $('home'), stage = $('stage'), hint = $('hint'), button = $<HTMLBut
 function loadPrefs(old: any): void {
   prefs.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const k of ['pinned', 'big', 'calm', 'keys', 'plain'] as const) if (typeof old?.[k] === 'boolean') prefs[k] = old[k];
+  if (Number.isInteger(old?.zoom) && Math.abs(old.zoom) < 9) prefs.zoom = old.zoom;
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
   if (LIVES.includes(old?.life)) prefs.life = old.life;
@@ -57,12 +58,13 @@ async function start(): Promise<void> {
   if (!titled || (hadPets && !Array.isArray((saved.prefs as { steps?: unknown } | null)?.steps))) prefs.steps = [...STEPS];
   // Na demonstração e na depuração, `pet=` escolhe a espécie sem passar por Opções.
   const chosen = trial || debug ? q.get('pet') : null;
-  const pet = new Pet(210, Math.random, Date.now(), speciesById(chosen ?? saved?.active));
+  const pet = new Pet(BAL.world.w, Math.random, Date.now(), speciesById(chosen ?? saved?.active));
   // Antes de o relógio andar: uma ausência longa não pode botar um ovo no modo "para sempre".
   pet.forever = prefs.life === 'forever';
   let pets: Record<string, unknown> = { ...saved?.pets };
   const scene = new Scene(app, pet, prefs.calm);
   // A largura vem antes do estado salvo: é ela que diz onde as coisas cabem.
+  scene.start(prefs.zoom);
   scene.fit(stage.clientWidth, stage.clientHeight, devicePixelRatio || 1);
   pet.load(pets[pet.sp.id]);
   // O primeiro de cada espécie nasce de um ovo, com o jeito sorteado. Na depuração, só com `&egg`.
@@ -105,6 +107,7 @@ async function start(): Promise<void> {
     ui.egg = !pet.egg || pet.act === 'farewell' ? null : pet.eggReady ? 'ready' : pet.now - pet.egg.warmedAt > BAL.warmAgainMin * 60_000 ? 'cold' : 'warm';
     ui.focusFor = pet.focus ? pet.focusFor : null;
     ui.canFloat = floating.supported;
+    ui.wide = scene.zoom < 0;
     if (ui.title === 'menu') ui.saveLine = pet.unborn ? TXT.title[pet.sp.family === 'pair' ? 'nest' : 'egg'] : fit([pet.life.name || pet.sp.name, pet.sp.stages[pet.life.stage], TXT.gen(pet.life.gen)].join(', '), pet.life.sex);
     ui.open = !ui.title && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
     // Uma dica por vez, só com a barra aberta, e cada uma uma única vez.
@@ -130,6 +133,19 @@ async function start(): Promise<void> {
     pet.burst('spark', nextStep(prefs.steps) ? 4 : 10);
     say(nextStep(prefs.steps) ? TXT.steps.done(n) : TXT.steps.last(n));
   };
+  /** Troca a ampliação. A nova é sempre inteira; entre uma e outra, a imagem cresce ou encolhe a partir dele. */
+  const zoom = (by: number) => {
+    const at = scene.toCss(pet.x, pet.y + pet.z), k = scene.setZoom(scene.zoom + by);
+    prefs.zoom = scene.zoom;
+    if (k !== 1) {
+      scene.update(0);
+      app.render();
+      const to = scene.toCss(pet.x, pet.y + pet.z), from = 1 / k;
+      if (!prefs.calm) app.canvas.animate([{ transformOrigin: '0 0', transform: `translate(${at.x - to.x * from}px, ${at.y - to.y * from}px) scale(${from})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,0,.2,1)' });
+      loop.wake();
+    }
+    sync(); persist();
+  };
   const act: Actions = {
     pet,
     ask(req: Req) {
@@ -145,6 +161,7 @@ async function start(): Promise<void> {
     egg() { const r = pet.touchEgg(); if (r) say(own(r, TXT.egg[r])); sync(); persist(); },
     court() { if (pet.court()) say(TXT.courted); sync(); persist(); },
     focus(on) { if (on) pet.startFocus(); else pet.stopFocus(); sync(); persist(); },
+    zoom(by) { zoom(by || (scene.zoom < 0 ? -scene.zoom : -9)); },
     play(id) { if (pet.playWith(id)) { ui.screen = null; say(TXT.called); } sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
@@ -235,18 +252,18 @@ async function start(): Promise<void> {
   stage.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') { touch = 8; sync(); }
     if (e.target !== app.canvas || e.button !== 0) return;
-    const at = local(e), what = scene.at(at.x, at.y), { x } = scene.toWorld(at.x, at.y);
+    const at = local(e), what = scene.at(at.x, at.y), { x, y } = scene.toWorld(at.x, at.y);
     if (what === 'egg') act.egg();
     else if (what === 'suitor') act.court();
     else if (what === 'pet') { press = at; app.canvas.setPointerCapture(e.pointerId); }
     else if (pet.act !== 'ball' && scene.thing(at.x, at.y)) { if (pet.playWith(scene.thing(at.x, at.y)!)) say(TXT.called); }
     else if (pet.act === 'ball') { pet.ask('play', x); persist(); }
-    else if (pet.call(x)) say(TXT.called);
+    else if (pet.call(x, y)) say(TXT.called);
   });
   stage.addEventListener('pointermove', (e) => {
     const at = local(e), p = scene.toWorld(at.x, at.y);
     // Segura pelo meio do corpo, e não pelos pés.
-    const hand = { x: p.x, y: Math.max(0, p.y - pet.build.tall * 0.45) };
+    const hand = { x: p.x, y: Math.max(0, p.y - pet.z - pet.build.tall * 0.45) };
     if (press && !carrying && Math.hypot(at.x - press.x, at.y - press.y) > 6 && pet.grab(hand.x, hand.y)) { carrying = true; say(TXT.held); queueMicrotask(sync); }
     if (carrying) pet.drag(hand.x, hand.y);
     const over = e.target === app.canvas ? scene.at(at.x, at.y) : null;
@@ -259,6 +276,9 @@ async function start(): Promise<void> {
     carrying = false;
     queueMicrotask(sync);
   };
+  // A roda afasta e aproxima, um passo por gesto.
+  let rolled = 0;
+  stage.addEventListener('wheel', (e) => { if (ui.screen || ui.menu || ui.title) return; e.preventDefault(); if (e.timeStamp - rolled < 220 || Math.abs(e.deltaY) < 4) return; rolled = e.timeStamp; act.zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   stage.addEventListener('pointerup', letGo);
   stage.addEventListener('pointercancel', letGo);
   stage.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { hover = true; queueMicrotask(sync); } });
@@ -279,6 +299,8 @@ async function start(): Promise<void> {
     else if (n >= 1 && n <= REQS.length) act.ask(REQS[n - 1]);
     else if (n === 6 || key === 'f') act.focus(!pet.focus);
     else if (key === 'm') ui.menu = true;
+    else if (key === '+' || key === '=') act.zoom(1);
+    else if (key === '-' || key === '_') act.zoom(-1);
     else return;
     e.preventDefault();
   }

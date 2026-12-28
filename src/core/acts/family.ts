@@ -1,12 +1,12 @@
 import { BAL, DAY } from '../../data/balance';
 import { ageDays, stageAt, type Egg } from '../life';
-import type { Pet } from '../pet';
+import { clamp, type Pet } from '../pet';
 import { Patience } from '../requests';
 
 /** Crescer, botar o ovo, cuidar dele e partir. */
 
 export function greet(p: Pet, dt: number): void {
-  if (p.step === 0) { p.pose = 'run'; if (p.go(p.width / 2, BAL.speed.run * 0.8, dt)) { p.step = 1; p.t = 0; } return; }
+  if (p.step === 0) { p.pose = 'run'; if (p.go(clamp(p.middle, 40, p.dry), BAL.speed.run * 0.8, dt)) { p.step = 1; p.t = 0; } return; }
   p.every(0.7, dt, () => p.emit('heart', p.x + (p.rnd() - 0.5) * 24, p.top));
   p.hold('hop', p.count, 'sit');
 }

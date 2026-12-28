@@ -66,6 +66,7 @@
     {:else if !ui.named && ui.open && !ui.tip}<button type="button" class="btn" onclick={() => choose('pet')}><img src={artUrl('icon/card')} alt="" />{TXT.giveName}</button>{/if}
     {#if ui.tip}<p class="tip frame">{fit(TXT.tips[ui.tip], ui.sex)} <button type="button" class="btn" onclick={() => act.tipSeen()}>{TXT.gotIt}</button></p>{/if}
   </div>
+  {#if ui.open && !ui.screen}<button type="button" class="btn quiet lens" aria-label={ui.wide ? TXT.zoomIn : TXT.zoomOut} title={`${ui.wide ? TXT.zoomIn : TXT.zoomOut}${prefs.keys ? (ui.wide ? ' (+)' : ' (-)') : ''}`} onclick={() => act.zoom(0)}><img src={artUrl(ui.wide ? 'icon/zoom-in' : 'icon/zoom-out')} alt="" /></button>{/if}
   <Bar {act} />
   {#if ui.menu}
     <div class="outside" aria-hidden="true" onpointerdown={outside}></div>
@@ -95,7 +96,8 @@
 
 <style>
   img { width: var(--px); height: var(--px); image-rendering: pixelated; }
-  .alerts { position: absolute; left: 6px; right: 6px; top: 6px; align-items: flex-start; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .lens { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: calc(var(--px) + 14px); padding: 0; }
+  .alerts { position: absolute; left: 6px; right: calc(var(--px) + 28px); top: 6px; align-items: flex-start; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; }
   .alerts .btn { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
   .pill { display: flex; align-items: center; margin: 2px; padding: 2px 3px; }
   .tip { display: flex; align-items: center; gap: 8px; margin: 2px; padding: 2px 3px 2px 8px; }

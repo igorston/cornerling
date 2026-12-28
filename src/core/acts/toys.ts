@@ -30,6 +30,8 @@ const TOYS: Record<string, Toy> = {
 /** Itens que já tinham uma ação própria. */
 const OWN: Record<string, { act: Act; when?: (p: Pet) => boolean }> = { tree: { act: 'shade' }, rock: { act: 'perch' }, telescope: { act: 'stargaze', when: (p) => p.starry } };
 
+/** A fileira de um item da cena. */
+const laneOfItem = (p: Pet, id: string): number => { const s = Object.entries(p.decor).find(([, v]) => v === id)?.[0] as 'back' | undefined; return s ? BAL.world.lane[s] ?? 12 : 12; };
 /** O que ele pode fazer com um item que está na cena, agora; nulo se nada. */
 export function playOf(p: Pet, id: string): Act | null {
   if (!Object.values(p.decor).includes(id)) return null;
@@ -43,7 +45,8 @@ export function toy(p: Pet, dt: number): void {
   const t = TOYS[p.toy];
   if (!t || !toysOf(p).includes(p.toy)) return p.finish();
   if (p.toy === 'swing' && p.life.stage === 'baby') return ride(p, dt);
-  if (p.step === 0) return p.settle(t.at(p), 1, dt);
+  // Fica um pouco à frente do item, para não sumir atrás dele. No tapete, em cima.
+  if (p.step === 0) { p.tz = p.toy === 'rug' ? BAL.world.lane.floor : laneOfItem(p, p.toy) - 3; return p.settle(t.at(p), 1, dt); }
   const [pose, long, what] = t.steps[p.step - 1], half = p.t > long * 0.5 && p.t - dt <= long * 0.5;
   p.pose = pose;
   if (what === 'push' && half) p.push = 0.45;
@@ -68,7 +71,7 @@ function played(p: Pet): void {
 /** O filhote cabe no assento: sobe com o balanço parado, vai e volta, e espera parar para descer. */
 function ride(p: Pet, dt: number): void {
   const x = back(p), { pivot, rope } = BAL.toy.swing;
-  if (p.step === 0) { p.push = 0; return p.settle(x, 1, dt); }
+  if (p.step === 0) { p.push = 0; p.tz = BAL.world.lane.back - 1; return p.settle(x, 1, dt); }
   if (p.step === 1) {
     // Só sobe quando o balanço parou.
     if (p.sway > 0.02) { p.pose = 'look'; return; }

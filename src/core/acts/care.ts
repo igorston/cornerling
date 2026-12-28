@@ -36,6 +36,7 @@ export function hunt(p: Pet, dt: number): void {
   const d = m.x - p.x;
   if (p.t < 1.2) { p.pose = 'look'; p.facing = d > 0 ? 1 : -1; return; }
   p.pose = 'run';
+  p.tz = m.z;
   p.go(m.x, p.t > 7 ? BAL.speed.pounce : BAL.speed.run, dt, 1.5, false);
   if (Math.abs(m.x - p.x) > 13) return;
   // Nos primeiros botes o ratinho escapa, dando meia-volta por baixo dele.
@@ -52,6 +53,7 @@ export function graze(p: Pet, dt: number): void {
   if (p.step === 0) {
     // Chega pelo lado de onde está, e para com a boca sobre o tufo.
     const side = x >= p.x ? 1 : -1;
+    p.tz = BAL.world.tufts[i];
     return p.settle(clamp(x - side * p.reach, 16, p.width - 16), side, dt);
   }
   p.pose = 'drink';
@@ -68,6 +70,7 @@ export function meat(p: Pet, dt: number): void {
   const { meal } = p.variant, raw = !!meal && !!p.breath && !m.prep && !p.doused, far = p.reach + (raw ? p.gap : 0);
   if (p.step === 0) {
     p.pose = 'run';
+    p.tz = m.z;
     if (!p.go(clamp(m.x - side * far, 16, p.width - 16), BAL.speed.run * 0.8, dt)) return;
     p.facing = side;
     p.pose = 'look';
@@ -97,9 +100,10 @@ export function coins(p: Pet, dt: number): void {
     if (p.step === 0) { p.step = 1; p.t = 0; p.prideT = 25; p.events.push('coin'); }
     return p.hold('hop', 1.3);
   }
-  const c = p.drops.filter((d) => d.y <= 1).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+  const c = p.drops.filter((d) => d.y <= 1).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
   if (!c) { p.pose = 'look'; return; }
   p.pose = 'run';
+  p.tz = c.z;
   if (!p.go(c.x, BAL.speed.run * 0.7, dt)) return;
   p.drops.splice(p.drops.indexOf(c), 1);
   p.coins++;
@@ -112,11 +116,12 @@ export function ball(p: Pet, dt: number): void {
   const b = p.ball;
   if (!b || p.step === 1) return p.hold('hop', 1.4, 'sit');
   p.pose = 'run';
+  p.tz = b.z;
   const near = p.go(b.x, p.byUser ? BAL.speed.run : BAL.speed.run * 0.75, dt, 12);
   if (near) p.pose = 'look';
   if (!near || b.y > 14 || p.t < 0.6) return;
   p.t = 0;
-  const dir = b.x < 45 ? 1 : b.x > p.width - 45 ? -1 : p.facing;
+  const dir = b.x < p.view.x0 + 45 ? 1 : b.x > Math.min(p.bank - 20, p.view.x1 - 45) ? -1 : p.facing;
   if (++p.count >= 5) {
     // Último toque: a bolinha rola e fica por ali.
     p.step = 1;

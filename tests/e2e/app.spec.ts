@@ -268,7 +268,7 @@ test('bebendo na lagoa, a boca chega à água em toda idade, nas duas espécies'
         p.begin('drink');
       }, stage);
       await page.waitForFunction(() => (window as any).__pet.pose === 'drink' && (window as any).__pet.t > 1.2);
-      const gap = await pet(page, (p, s) => { const m = s.rig.mouth(); return Math.hypot(m.x - p.sip, m.y - 1); });
+      const gap = await pet(page, (p, s) => { const m = s.rig.mouth(); return Math.hypot(m.x - p.sip, m.y - 1 + p.z); });
       expect(gap, `${sp} ${stage}`).toBeLessThan(2.5);
     }
   }
@@ -386,7 +386,7 @@ test('alto contraste e movimento reduzido', async ({ page }) => {
 test('colo, chamado e foco na janelinha', async ({ page }) => {
   const { errors } = await boot(page);
   const pip = await float(page);
-  const where = () => pet(page, (p, s) => { const r = s.app.canvas.getBoundingClientRect(); return { x: r.left + p.x * s.scale, y: r.top + (s.world.y - p.y - 22) * s.scale, px: p.x, py: p.y, act: p.act, love: p.love }; });
+  const where = () => pet(page, (p, s) => { const r = s.app.canvas.getBoundingClientRect(); const at = s.toCss(p.x, p.y + p.z + 22); return { x: r.left + at.x, y: r.top + at.y, px: p.x, py: p.y, act: p.act, love: p.love }; });
   await pet(page, (p) => { p.needs = { food: 80, water: 60, energy: 80, fun: 80 }; p.traveler = true; p.begin('sit'); });
   await pip.mouse.move(380, 30);
   await pip.waitForTimeout(700);
@@ -538,11 +538,75 @@ test('na lojinha e na cena, dá para mandar brincar com um item', async ({ page 
   await pip.getByRole('button', { name: /^Usar\s+Fonte/ }).click();
   await expect(pip.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => pet(page, (p) => [p.act, p.toy])).toEqual(['toy', 'fountain']);
-  await pet(page, (p) => { p.x = 40; p.begin('sit'); });
-  await pip.waitForTimeout(300);
-  const at = await pet(page, (p, s) => ({ x: p.sideX * s.scale, y: (s.world.y - 12) * s.scale }));
+  await pet(page, (p) => { p.x = 260; p.begin('sit'); });
+  await pip.waitForTimeout(2200);
+  const at = await pet(page, (p, s) => s.toCss(p.sideX, 20 + 12));
   await pip.mouse.click(at.x, at.y);
   await expect.poll(() => pet(page, (p) => [p.act, p.toy])).toEqual(['toy', 'fountain']);
+  expect(errors).toEqual([]);
+});
+
+test('quintal: a câmera segue sem salto, o zoom é sempre inteiro, e quem está na frente cobre quem está atrás', async ({ browser }) => {
+  for (const deviceScaleFactor of [1, 1.25, 1.5]) {
+    const context = await browser.newContext({ viewport: { width: 457, height: 760 }, deviceScaleFactor }), page = await context.newPage(), errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${FILE}?debug=1`);
+    await ready(page);
+    const r = await page.evaluate(() => {
+      const w = window as any, p = w.__pet, s = w.__scene, dpr = devicePixelRatio, zooms: number[] = [], bad: string[] = [];
+      s.app.render = () => {};
+      p.traveler = true;
+      // Do mais longe ao mais perto: a ampliação é inteira em pixels da tela.
+      s.setZoom(-9);
+      const far = { w: s.w, all: s.w >= p.width || s.scale * dpr === 1 };
+      for (let i = 0; i < 9; i++) { zooms.push(s.scale * dpr); s.setZoom(s.zoom + 1); }
+      s.setZoom(0);
+      // Passeia por uns minutos: ele nunca sai da vista, e a câmera nunca salta.
+      let last = s.camera.x, v = 0, most = 0, still = 0;
+      for (let i = 0; i < 30 * 240; i++) {
+        p.needs = { food: 80, water: i % 1500 < 40 ? 10 : 80, energy: 80, fun: i % 2300 < 40 ? 10 : 80 };
+        p.coinWait = i % 3000 === 10 ? 0 : p.coinWait; p.update(1 / 30); s.update(1 / 30); p.events.length = 0;
+        const now = (s.camera.x - last) * 30;
+        most = Math.max(most, Math.abs(now - v)); v = now; last = s.camera.x;
+        if (p.x < s.camera.x + 6 || p.x > s.camera.x + s.w - 6) bad.push(`${p.act}: fora da vista`);
+        if (p.z < -0.01 || p.z > 40.01) bad.push(`${p.act}: fora do quintal`);
+        if (p.act !== 'bathe' && p.act !== 'held' && p.x > p.shore) bad.push(`${p.act}: sobre a lagoa`);
+        if (p.pose === 'sleep' && now) still++;
+      }
+      // Ordem de desenho: do fundo para a frente.
+      p.house = ['fence']; p.decor = { floor: 'fence' };
+      const order = (z: number) => { p.z = p.tz = z; s.update(0.01); return Math.sign(s.rig.root.zIndex - s.sprites.get('fence').zIndex); };
+      return { zooms, far, most, still, bad: [...new Set(bad)], order: [order(38), order(2)] };
+    });
+    for (const z of r.zooms) expect(Math.abs(z - Math.round(z)), `${deviceScaleFactor}: ${z}`).toBeLessThan(0.001);
+    expect(new Set(r.zooms).size).toBeGreaterThanOrEqual(3);
+    expect(r.far.all).toBe(true);
+    expect(r.most, 'tranco da câmera, em px/s por quadro').toBeLessThan(25);
+    expect([r.bad, r.still, r.order]).toEqual([[], 0, [-1, 1]]);
+    expect(errors).toEqual([]);
+    await context.close();
+  }
+});
+
+test('zoom: roda, teclas e botão, e volta igual ao reabrir', async ({ page }) => {
+  const { errors } = await boot(page);
+  const pip = await float(page), zoom = () => pet(page, (_p, s) => s.zoom);
+  await page.evaluate(() => { (window as any).__prefs.seen = ['drag', 'focus']; });
+  await pip.mouse.move(200, 90);
+  await pip.waitForTimeout(400);
+  expect(await zoom()).toBe(0);
+  await pip.mouse.wheel(0, 120);
+  await expect.poll(zoom).toBeLessThan(0);
+  await pip.waitForTimeout(500);
+  await pip.screenshot({ path: shot('70-quintal-inteiro') });
+  await pip.getByRole('button', { name: 'Ver de perto' }).click();
+  await expect.poll(zoom).toBe(0);
+  await pip.keyboard.press('-');
+  await expect.poll(zoom).toBeLessThan(0);
+  await page.waitForTimeout(3500);
+  await page.reload();
+  await ready(page);
+  expect(await zoom()).toBeLessThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -617,7 +681,7 @@ test('sopro: sai da boca desenhada, em toda idade, lado e pose', async ({ page }
       Object.assign(p, { facing, pose, jet: null });
       for (let i = 0; i < 12; i++) s.update(0.05);
       // Só a montagem na tela, sem a asa: o roxo que sobra é o da boca.
-      const hidden = [...s.app.stage.children.filter((x: any) => x !== s.world), ...s.world.children.filter((x: any) => x !== s.rig.root), s.rig.spots.wing, s.rig.spots.wingR], was = hidden.map((x: any) => x.visible);
+      const hidden = [...s.app.stage.children.filter((x: any) => x !== s.world), ...s.world.children.filter((x: any) => x !== s.yard), ...s.yard.children.filter((x: any) => x !== s.rig.root), s.rig.spots.wing, s.rig.spots.wingR], was = hidden.map((x: any) => x.visible);
       hidden.forEach((x: any) => { x.visible = false; });
       s.app.render();
       g.clearRect(0, 0, c.width, c.height);
@@ -698,11 +762,13 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
     };
     const pose = s.rig.update.bind(s.rig);
     s.rig.update = (...a: unknown[]) => { pose(...a); s.rig.root.alpha = 0; };
+    // Só o céu interessa aqui: a câmera fica parada.
+    s.camera.follow = () => {};
     for (const hour of [12, 18, 23]) for (const element of ['normal', 'fire', 'ice', 'thunder', 'earth']) {
       s.hour = p.hour = hour; p.sky = 'clear'; p.traveler = true; s.calm = true;
       p.life = { ...p.life, element }; p.weather = p.cloud = null; p.pack = p.wet = 0; p.fire = 0; s.sky.first = true;
       p.begin('sit');
-      const step = () => { p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.fireWait = p.sceneWait = 999; p.sky = 'clear'; p.update(0.05); s.update(0.05); };
+      const step = () => { p.z = p.tz = 4; p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.fireWait = p.sceneWait = 999; p.sky = 'clear'; p.update(0.05); s.update(0.05); };
       for (let i = 0; i < 40; i++) step();
       const before = read();
       let last = before.light, jump = 0;

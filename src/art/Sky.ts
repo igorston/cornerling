@@ -2,7 +2,10 @@ import { Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { BOLT, type Pet } from '../core/pet';
 import { seasonOf, type Sky as Outside } from '../core/sky';
 import type { Weather } from '../species/species';
+import { BAL } from '../data/balance';
 import { snowTex, tex } from './textures';
+
+const DEEP = BAL.world.deep;
 
 type Amount = 'sunny' | 'haze' | 'snow' | 'rain' | 'wind' | 'fog' | 'petals' | 'rainbow';
 /** Como o ambiente inteiro fica em cada tempo. As cores de paisagem multiplicam as normais. */
@@ -77,6 +80,10 @@ export class Sky {
   private w = 210;
   private first = true;
   calm = false;
+  /** Canto esquerdo da vista: o céu quase não anda com a câmera, e o que é do quintal, sim. */
+  cam = 0;
+  /** A neve sobre a grama, por baixo de tudo o que está no quintal. */
+  readonly cover = new Graphics();
   /** Redoma da cena (nas medidas do chão): o que cai desvia dela. */
   dome: { x: number; y: number; rx: number; ry: number } | null = null;
 
@@ -94,7 +101,7 @@ export class Sky {
   }
   resize(w: number, h: number, floor: number): void {
     this.w = w;
-    for (const s of [...this.plain, ...this.moods]) { s.width = w; s.height = h; s.tilePosition.y = Math.min(0, h - floor - 100); }
+    for (const s of [...this.plain, ...this.moods]) { s.width = w; s.height = h; const k = Math.max(1, Math.ceil((h - floor) / 100)); s.tileScale.set(k); s.tilePosition.y = Math.min(0, h - floor - 100 * k); }
     for (const s of [this.land, this.caps]) { s.width = w; s.height = 48; }
   }
   /** Escuridão do tempo, de 0 a 1: acende a lanterna mais cedo. */
@@ -118,8 +125,9 @@ export class Sky {
     const from = p.weather, wide = from ? from.age * (this.w / 4) + 12 : Infinity;
     if (from && wide < this.w * 2.6) {
       // Borda em gomos, como a de uma nuvem que cresce.
-      this.reveal.clear().ellipse(from.x, 14, wide * 0.8, wide * 0.6);
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; this.reveal.ellipse(from.x + Math.cos(a) * wide * 0.72, 14 + Math.sin(a) * wide * 0.52, wide * (0.2 + ((i * 7) % 5) * 0.03), wide * (0.17 + ((i * 3) % 4) * 0.03)); }
+      const fx = from.x - this.cam;
+      this.reveal.clear().ellipse(fx, 14, wide * 0.8, wide * 0.6);
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; this.reveal.ellipse(fx + Math.cos(a) * wide * 0.72, 14 + Math.sin(a) * wide * 0.52, wide * (0.2 + ((i * 7) % 5) * 0.03), wide * (0.17 + ((i * 3) % 4) * 0.03)); }
       this.reveal.fill(0xffffff);
       this.reveal.visible = true;
       this.power.mask = this.reveal;
@@ -133,9 +141,11 @@ export class Sky {
     this.ground = rgb(tone(255, 150, 255, lr), tone(255, 155, 215, lg), tone(255, 205, 205, lb));
     this.caps.alpha = Math.min(1, p.pack * 1.4);
     this.caps.tint = rgb(mix(255, 150, night), mix(255, 165, night), mix(255, 215, night));
-    this.hills.y = horizon - 41;
+    this.hills.y = horizon - DEEP - 41;
+    // As montanhas andam menos que o quintal: é o que dá a distância.
+    this.land.tilePosition.x = this.caps.tilePosition.x = -Math.round(this.cam * 0.3);
     this.falling(night, horizon);
-    this.distance(horizon);
+    this.distance(horizon - DEEP);
   }
 
   /** Aproxima o ambiente do tempo de agora. */
@@ -156,7 +166,7 @@ export class Sky {
   /** Sol, ou lua e mais estrelas à noite; e a aurora do cristal de gelo. */
   private lights(night: number, dusk: number): void {
     const g = this.lamp.clear(), p = this.pet, a = this.amount.sunny, t = this.t;
-    if (p.weather && (p.weather.kind === 'sun' || p.weather.kind === 'heat')) this.sunX = p.weather.x; else if (a < 0.02) this.sunX = this.w * 0.78;
+    if (p.weather && (p.weather.kind === 'sun' || p.weather.kind === 'heat')) this.sunX = p.weather.x - this.cam; else if (a < 0.02) this.sunX = this.w * 0.78;
     if (a > 0.02) {
       const x = this.sunX, hot = this.now.hot, y = 17 + (1 - a) * 16, r = (8 + hot * 5) * (0.6 + a * 0.4), day = a * (1 - night);
       if (day > 0.02) {
@@ -191,7 +201,7 @@ export class Sky {
       // Espalhadas pela proporção áurea, todas no mesmo passo: nunca se amontoam.
       const size = n.big * (0.55 + ((i * 37) % 50) / 100), at = (i * 0.618 + this.way + Math.sin(this.t * 0.03 + i * 2) * 0.03 + 1) % 1;
       c.a = Math.max(0, Math.min(1, n.clouds - i));
-      const x = at * span - 45, y = 6 + ((i * 29) % 26) * (0.5 + n.low) + n.low * 8;
+      const x = at * span - 45 - this.cam * 0.08, y = 6 + ((i * 29) % 26) * (0.5 + n.low) + n.low * 8;
       c.light.position.set(Math.round(x), Math.round(y));
       c.dark.position.copyFrom(c.light.position);
       c.light.scale.set(size);
@@ -207,23 +217,25 @@ export class Sky {
   /** Neve, chuva, vento, pétalas e neblina. */
   private falling(night: number, y0: number): void {
     const { snow, rain, wind, fog, petals, haze } = this.amount, p = this.pet, g = this.air.clear(), t = this.t, slow = this.calm ? 0.4 : 1;
-    const wrap = (v: number) => ((v % this.w) + this.w) % this.w;
+    const cam = this.cam, wrap = (v: number) => (((v - cam) % this.w) + this.w) % this.w;
     // Dentro da redoma não chove: a gota some ao tocar nela.
-    const d = this.dome, r = this.roof, out = (x: number, y: number) => !(r && x > r.x0 && x < r.x1 && y > y0 - r.h) && (!d || ((x - d.x) / d.rx) ** 2 + ((y - y0 - d.y) / d.ry) ** 2 > 1);
+    const d = this.dome, r = this.roof, out = (x: number, y: number) => !(r && x + cam > r.x0 && x + cam < r.x1 && y > y0 - r.h) && (!d || ((x + cam - d.x) / d.rx) ** 2 + ((y - y0 - d.y) / d.ry) ** 2 > 1);
     // O que cai começa embaixo de onde o poder surgiu e depois toma a cena.
-    const from = p.weather, reach = from ? 24 + from.age * 20 : Infinity, near = (x: number) => Math.abs(x - (from?.x ?? 0)) < reach, { pack } = p;
+    const from = p.weather, reach = from ? 24 + from.age * 20 : Infinity, near = (x: number) => Math.abs(x + cam - (from?.x ?? 0)) < reach, { pack } = p;
+    this.cover.clear();
     if (pack > 0.02) {
       const deep = pack > 0.6 ? 4 : pack > 0.25 ? 3 : 2, color = rgb(mix(244, 150, night), mix(244, 165, night), mix(244, 215, night)), alpha = Math.min(1, pack * 2) * 0.92;
-      g.rect(0, y0 - 3, this.w, deep).fill({ color, alpha });
-      for (let x = 0; x < this.w; x += 5) g.rect(x, y0 - 3 + deep, 3, (x * 7) % 3).fill({ color, alpha });
+      // Cobre a grama toda, até a beira da frente.
+      this.cover.rect(0, y0 - DEEP - 2, this.w, DEEP + deep).fill({ color, alpha });
+      for (let i = Math.floor(cam / 5); i * 5 < cam + this.w; i++) this.cover.rect(i * 5 - cam, y0 - 2 + deep, 3, (i * 35) % 3).fill({ color, alpha });
     }
     if (snow > 0.02) for (let i = 0; i < 44 * snow; i++) {
       const x = wrap(i * 53 + Math.sin(t * 0.6 + i) * 6);
-      const fy = (i * 37 + t * (9 + (i % 4) * 3) * slow) % y0;
+      const fy = (i * 37 + t * (9 + (i % 4) * 3) * slow) % (y0 - ((i * 7) % DEEP));
       if (near(x) && out(x, fy)) g.rect(Math.round(x), Math.round(fy), i % 3 ? 1 : 2, i % 3 ? 1 : 2).fill({ color: 0xf4f4f4, alpha: 0.95 });
     }
     if (rain > 0.02) for (let i = 0; i < 40 * rain; i++) {
-      const y = (i * 41 + t * (95 + (i % 3) * 15) * slow) % y0, x = wrap(i * 59 - y * 0.2);
+      const y = (i * 41 + t * (95 + (i % 3) * 15) * slow) % (y0 - ((i * 11) % DEEP)), x = wrap(i * 59 - y * 0.2);
       if (near(x) && out(x, y + 4)) g.rect(Math.round(x), Math.round(y), 1, 4).fill({ color: 0x94b0c2, alpha: 0.55 });
     }
     if (!this.calm) for (const [k, colors, n, v] of [[wind, [0x38b764, 0xef7d57], 5, 26], [petals, [0xffcd75, 0xf4f4f4, 0xef7d57], 9, 9]] as const) if (k > 0.05) for (let i = 0; i < n; i++) {
@@ -245,7 +257,7 @@ export class Sky {
     if (!b) { this.path = null; return; }
     if (this.path?.of !== b) {
       const c = this.pet.cloud, top = c && Math.abs(c.x - b.x) < 40 ? 18 : 10, pts: number[] = [];
-      let x = b.x + (Math.random() - 0.5) * 8;
+      let x = b.x - this.cam + (Math.random() - 0.5) * 8;
       for (let y = top; y < y0 - 24; y += 7) { pts.push(Math.round(x), y); x += (Math.random() - 0.5) * 12; }
       pts.push(Math.round(x), y0 - 24);
       this.path = { of: b, pts };

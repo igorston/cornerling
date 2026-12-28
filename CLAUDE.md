@@ -31,9 +31,11 @@
 - **Nada importante acontece escondido:** o casal só se forma, o ovo só abre (ou o filhote só nasce), e o adulto só parte, com um clique do usuário.
 - **Nada de chão acontece no ar:** `begin()` pousa antes, venha o pedido de onde vier.
 - **Comer e beber:** quem tem `holds` pega a comida e a leva à boca com as patas (`Scene.food`); quem não tem come do chão, onde ela caiu, baixando a cabeça. Para beber, a cabeça desce até a água da lagoa, logo depois da margem (`Pet.sip`, `View.bite`), e ele para a `reach` dela; a pose precisa alcançar a água em toda idade (há um teste e2e que mede). Nunca puxe a cabeça para trás, sobre o corpo. Quem pasta (`graze`) também baixa a cabeça, até o tufo de capim.
-- **Lagoa e capim são de todos:** a lagoa fica no canto direito, não esvazia e congela na neve; fora do banho, ninguém entra nela: `go()` para em `Pet.dry` (patas na margem), e o que rola ou cai para em `Pet.bank`. Quem começa uma ação dentro d'água sai antes (`WET`, em `begin()`). Ratinho e visitas que andam chegam pela esquerda. Os tufos de capim crescem sozinhos (`BAL.grassGrow`) e só quem pasta come; sem tufo maduro, a fome espera o seu cuidado.
+- **Lagoa e capim são de todos:** a lagoa fica no canto direito, não esvazia e congela na neve; fora do banho, ninguém entra nela: `go()` para em `Pet.dry` (patas na margem), e o que rola ou cai para em `Pet.bank`. Quem começa uma ação dentro d'água sai antes (`WET`, em `begin()`). Ratinho e visitas que andam chegam pela esquerda da vista. Os tufos de capim crescem sozinhos (`BAL.grassGrow`) e só quem pasta come; sem tufo maduro, a fome espera o seu cuidado.
 - **O passo segue a distância, nunca o relógio** (`species/gait.ts`): a pata de apoio fica parada no chão. A cena diz quanto cada um andou (`View.gone`). Quem corre freia antes de virar (`skid`), e subir, descer e pousar passam por `Pet.fly` ou `Pet.sink`. `node scripts/motion.mjs --check` mede escorregão, passo irregular e trancos; o e2e roda isso.
-- **O ritmo de quadros segue o movimento** (`window/rhythm.ts`), porque cada quadro acorda o navegador e a placa de vídeo: 30 correndo, voando ou no colo; 15 andando (um pixel por quadro, a 15 px/s); 10 parado; 6 dormindo. Só divisores de 60. `node scripts/cost.mjs` mede o consumo no uso real.
+- **O quintal é maior que a janelinha** (`BAL.world`: 420 de largura e 40 de fundo), e quem mostra um pedaço é a câmera (`art/Camera.ts`). `pet.width` é o quintal, nunca a janela. O que surge perto dele ou entra pela borda usa `pet.view` (o que a câmera mostra). A câmera só anda quando ele sai do meio da vista, e o zoom é do usuário (roda, + e -, lupa; `prefs.zoom`), sempre em ampliação inteira de pixel da tela.
+- **Profundidade:** `z` vai de 0, na frente, a `BAL.world.deep`, no fundo; na tela, soma com a altura. Nada encolhe com a distância, porque borra o pixel art. Bichos e objetos ficam em uma camada só (`Scene.yard`), ordenada por `z`. Cada coisa tem a sua fileira (`BAL.world.lane`), `Pet.laneOf()` diz em qual fileira cada ação acontece, e quem persegue algo põe `p.tz` antes de `go()`. Efeitos e corpos novos levam `z`.
+- **O ritmo de quadros segue o movimento** (`window/rhythm.ts`), porque cada quadro acorda o navegador e a placa de vídeo: 30 correndo, voando, no colo ou andando com a câmera; 15 andando (um pixel por quadro, a 15 px/s); 10 parado; 6 dormindo. Só divisores de 60. `node scripts/cost.mjs` mede o consumo no uso real.
 - **Nada que se compra para a casa é só enfeite:** todo item tem o que fazer com ele, em `acts/toys.ts` (gestos em sequência) ou em ação própria. Há um teste para todas as idades e espécies.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
 - **Moeda no chão vem antes de qualquer pedido.**
@@ -72,6 +74,7 @@
 | `src/art/draw.ts`, `px.ts`, `manifest.ts` | Desenho por código do que é comum, paleta, lista de artes |
 | `src/art/textures.ts` | Monta as texturas: usa o PNG de `assets/` quando existe, ou o desenho por código, e troca as cores de cada elemento |
 | `src/art/Scene.ts` | Monta tudo: casa, pets, livro, partículas, escala |
+| `src/art/Camera.ts` | O pedaço do quintal que se vê, e como ele segue o pet |
 | `src/art/Sky.ts` | Céu, nuvens, montanhas, chuva, neve, raios. Sol, lua, aurora e ar quente. Um `Look` por tempo, de fora ou trazido pelo poder |
 | `src/art/Jet.ts` | O sopro de todos os elementos, a partir da boca, no tamanho de quem sopra |
 | `src/window/pip.ts` | Janelinha e laço |
@@ -88,7 +91,7 @@ Pontos que não são óbvios:
 - **Campo novo no Pet** precisa entrar em `SIMPLE` ou `SAVED` (fim de `pet.ts`) para ser salvo.
 - **As cores do elemento são trocadas na textura** (`tex(id, "especie:variacao")`), então a arte existe só na cor normal.
 - **Não mude `ui` dentro de eventos de foco** sem `queueMicrotask`: eles disparam quando o Svelte remove um painel.
-- A cena é desenhada em cerca de 100 px de altura e ampliada por CSS em múltiplos inteiros de pixel da tela. `pet.y` é a altura acima do chão; na tela, o y do Pixi é negativo.
+- A cena é desenhada em cerca de 100 px de altura e ampliada por CSS em múltiplos inteiros de pixel da tela. `pet.y` é a altura acima do chão; na tela, o y do Pixi é negativo e inclui o `z`. Use `Scene.toWorld` e `Scene.toCss` para converter, nunca a escala direto.
 
 ## Como fazer
 
@@ -98,6 +101,7 @@ Pontos que não são óbvios:
 - **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
 - **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png` (com `capybara` como segundo argumento, a capivara; `ONLY=sit,eat BIG=1` mostra só algumas, maiores). Batida de asa, quadro a quadro: `node scripts/flight.mjs saida.png`.
 - **Capturas da interface:** `node scripts/ui.mjs pasta` junta todos os estados (largo, estreito, letra grande, alto contraste) em `tudo.png`, `tudo2.png` e `paginas.png`, e avisa se algo sai da janela.
+- **O quintal em cada zoom, hora e clima:** `node scripts/yard.mjs saida.png`.
 - **Asas:** cinco formas em `parts.ts` (`fold`, em repouso sobre as costas; `wrap`, enrolada no corpo; `half`, `up` e `down`, no voo). Parado, nunca penduradas para baixo.
 - **Nova arte:** entrada em `manifest.ts`, desenho, `npm run art:kit`. Para ver tudo: `npx tsx scripts/sheet.ts saida.png`.
 

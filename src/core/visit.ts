@@ -10,7 +10,7 @@ export interface Visitor {
   suitor?: Traits;
   /** Quem partiu volta com o que vestia. */
   worn?: Relative['worn'];
-  x: number; y: number; facing: 1 | -1; pose: Pose;
+  x: number; y: number; z: number; facing: 1 | -1; pose: Pose;
   /** Lado por onde veio, lugar em que pousa, e segundos até ir embora. */
   from: 1 | -1; at: number; left: number; t: number;
   /** Velocidade, em px/s. */
@@ -21,11 +21,11 @@ export const visitRate = (relatives: number): number => (relatives ? Math.min(BA
 
 function arrive(p: Pet, who: { name: string; element: string; size: number; sex?: Sex }, n: number): Visitor {
   // Quem anda chega pela esquerda, sem atravessar a lagoa. Para do lado em que há mais espaço.
-  const side = p.x > p.width / 2 ? -1 : 1, from = p.flies ? side : -1, gap = p.reach + 30 + n * 40;
+  const side = p.x > p.middle ? -1 : 1, from = p.flies ? side : -1, gap = p.reach + 30 + n * 40;
   let at = Math.min(p.shore - 22, Math.max(24, p.x + side * gap));
   // Nunca em cima da fogueira.
   if (p.fire > 0 && Math.abs(at - p.fireX) < 34) at = Math.min(p.shore - 22, p.fireX + 40);
-  p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.width + 30 : -30, y: p.flies ? 34 : 0, facing: -from as 1 | -1, pose: p.flies ? 'glide' : 'walk', from, at, left: BAL.visits.last, t: 0, v: p.flies ? BAL.speed.glide : BAL.speed.walk });
+  p.visitors.push({ life: { ...who, stage: 'adult' }, x: from > 0 ? p.view.x1 + 30 : p.view.x0 - 30, z: p.z > BAL.world.deep / 2 ? 6 + n * 4 : BAL.world.deep - 8 - n * 4, y: p.flies ? 34 : 0, facing: -from as 1 | -1, pose: p.flies ? 'glide' : 'walk', from, at, left: BAL.visits.last, t: 0, v: p.flies ? BAL.speed.glide : BAL.speed.walk });
   return p.visitors[p.visitors.length - 1];
 }
 /** Chega uma pretendente de fora, do sexo oposto. Fica até a pessoa apresentar os dois, ou até o fim do dia. */
@@ -69,7 +69,7 @@ export function updateVisits(p: Pet, dt: number): void {
     // A pretendente espera a pessoa decidir; vai embora só no fim do dia, no foco ou se o casal já não puder ser.
     if (v.suitor) v.left = p.courting ? Math.max(v.left, 1) : Math.min(v.left, 0);
     if (!free) v.left = Math.min(v.left, 0);
-    const goal = v.left > 0 ? v.at : v.from > 0 ? p.width + 40 : -40, d = goal - v.x;
+    const goal = v.left > 0 ? v.at : v.from > 0 ? Math.max(p.view.x1, v.at) + 40 : Math.min(p.view.x0, v.at) - 40, d = goal - v.x;
     // Quem não voa chega e parte andando, sem sair do chão.
     const move = p.flies ? 'glide' : 'walk';
     if (v.left <= 0) {
@@ -95,10 +95,10 @@ export function updateVisits(p: Pet, dt: number): void {
     }
   }
   const before = p.visitors.length;
-  p.visitors = p.visitors.filter((v) => v.left > 0 || (v.x > -38 && v.x < p.width + 38));
+  p.visitors = p.visitors.filter((v) => v.left > 0 || (v.x > Math.min(p.view.x0, v.at) - 38 && v.x < Math.max(p.view.x1, v.at) + 38));
   // Na saída, às vezes fica um presente, que ele corre para pegar. A pretendente não traz.
   if (before && !p.visitors.length && free && !p.egg?.mate && p.rnd() < BAL.visits.coinChance) {
-    p.drops.push({ x: Math.min(p.bank, Math.max(30, p.x + 20)), y: 40, vx: 0, vy: 0 });
+    p.drops.push({ x: Math.min(p.bank, Math.max(30, p.x + 20)), y: 40, z: p.z, vx: 0, vy: 0 });
     p.events.push('gift');
   }
 }

@@ -6,7 +6,7 @@ import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
 
 export interface Prefs {
-  pinned: boolean; big: boolean; calm: boolean; keys: boolean; plain: boolean; pause: number;
+  pinned: boolean; big: boolean; calm: boolean; keys: boolean; plain: boolean; /** Zoom: 0 é de perto, negativo mostra mais quintal. */ zoom: number; pause: number;
   /** Cidade do tempo real; vazio = imaginário, sem rede. */
   city: string;
   /** Dicas já vistas. */
@@ -53,6 +53,8 @@ export const ui = $state({
   /** Quem está salvo, em uma linha, abaixo de Continuar. */
   saveLine: '',
   canFloat: false,
+  /** Vendo o quintal inteiro? */
+  wide: false,
   /** Missão mostrada agora. */
   step: null as Step | null,
   screen: null as Screen | null,
@@ -65,7 +67,7 @@ export const ui = $state({
   /** Muda quando algo que as telas leem direto do pet mudou. */
   rev: 0,
 });
-export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, pause: 50, city: '', seen: [], steps: [], life: 'cycles' });
+export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, zoom: 0, pause: 50, city: '', seen: [], steps: [], life: 'cycles' });
 
 /** O que a interface pode pedir ao jogo. */
 export interface Actions {
@@ -76,6 +78,8 @@ export interface Actions {
   court(): void;
   /** Liga ou desliga o foco. */
   focus(on: boolean): void;
+  /** Aproxima (+1) ou afasta (-1); 0 alterna entre perto e o quintal inteiro. */
+  zoom(by: number): void;
   /** Manda o pet brincar com uma coisa da casa que está na cena. */
   play(id: string): void;
   treat(id: string): ReturnType<Pet['giveTreat']>;

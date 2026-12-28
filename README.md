@@ -49,7 +49,9 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Vai para o seu colo.** Arraste para pegar, ou clique no chão para chamar.
 
-**Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Ele ganha moedas quando recebe um cuidado de que precisava, quando lê com você no foco e, algumas vezes por dia, quando caem do céu. Na Lojinha, as moedas compram petiscos com reações engraçadas, enfeites, coisas para a casa, caminhas, capas para o livro e uma moradia que cresce em três níveis: do dragão, a toca, a gruta e a torre; da capivara, o abrigo, a cabana e a palafita. É lá que ele dorme e se abriga do tempo que detesta. E ele usa o que você compra: balança, sopra o catavento, bebe na fonte, espia pela porta do cogumelo. Clique em um objeto para mandá-lo até lá. Tudo, menos petisco, é para sempre e fica para o filhote. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
+**Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Ele ganha moedas quando recebe um cuidado de que precisava, quando lê com você no foco e, algumas vezes por dia, quando caem do céu. Na Lojinha, as moedas compram petiscos com reações engraçadas, enfeites, coisas para a casa, caminhas, capas para o livro e uma moradia que cresce em três níveis: do dragão, a toca, a gruta e a torre; da capivara, o abrigo, a cabana e a palafita. É lá que ele dorme e se abriga do tempo que detesta. E ele usa o que você compra: balança, sopra o catavento, bebe na fonte, espia pela porta do cogumelo. Clique em um objeto para mandá-lo até lá.
+
+**O quintal é maior que a janelinha,** e tem profundidade: ele passa na frente e atrás das coisas. A vista acompanha o seu pet. Use a roda do mouse, as teclas + e - ou a lupa para ver o quintal inteiro. Tudo, menos petisco, é para sempre e fica para o filhote. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
 
 <img src="docs/img/casa.png" width="630" alt="A casa do dragão com árvore, pedra, tapete e um monte de moedas.">
 
@@ -61,6 +63,7 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 | 6 ou F | Começar ou encerrar o foco |
 | Setas | Chamar para a esquerda ou a direita |
 | M | Menu |
+| + e - | Aproximar e afastar a vista |
 | Esc | Fechar |
 
 Tudo funciona por teclado e toque, com descrições para leitores de tela, suporte ao alto contraste do Windows, opção de texto maior e de letra comum no lugar da pixelada. Os atalhos podem ser desligados em Opções.

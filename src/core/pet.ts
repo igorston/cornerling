@@ -23,8 +23,9 @@ export type Pose =
   | 'gaze' | 'gather' | 'summon' | 'hide' | 'fan' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver';
 export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | 'flake' | 'chip';
 /** `vx`/`vy` em pixels por segundo; sem eles, cada efeito usa o próprio jeito de voar. */
-export interface Fx { kind: FxKind; x: number; y: number; vx?: number; vy?: number; }
-export interface Body { x: number; y: number; vx: number; vy: number; }
+export interface Fx { kind: FxKind; x: number; y: number; z: number; vx?: number; vy?: number; }
+/** `y` é a altura acima do chão, e `z`, a distância até o fundo do quintal. */
+export interface Body { x: number; y: number; z: number; vx: number; vy: number; }
 /** Fatos que a interface narra para leitores de tela. */
 export type Event =
   | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | Night | 'weather' | 'pause' | 'coin'
@@ -112,7 +113,7 @@ export class Pet {
   /** O que está aceso: fogueira, cristal ou cogumelos. */
   lit: Night = 'fire';
   /** Marca que o sopro deixa no chão. */
-  mark: { x: number; kind: Breath; t: number } | null = null;
+  mark: { x: number; z: number; kind: Breath; t: number } | null = null;
   /** O clima a que ele está reagindo agora. */
   feeling: Climate | null = null;
   /** Há quanto tempo aguenta um clima que detesta. */
@@ -167,6 +168,9 @@ export class Pet {
   count = 0;
   v = 0;
   moved = false;
+  /** Quão ao fundo está, e a fileira para onde vai. */
+  z = 14;
+  tz = 14;
   /** Coisa da casa com que ele brinca, e o que cada brincadeira deixa em movimento: o balanço (abertura atual e a buscada), o catavento, os olhinhos na porta e o barquinho. */
   toy = '';
   sway = 0;
@@ -208,19 +212,44 @@ export class Pet {
   get build() { return this.sp.build[this.life.stage]; }
   get variant(): Variant { return this.sp.variants[this.life.element]; }
   get temper(): Temper { return this.sp.tempers[this.life.temper]; }
+  /** O pedaço do quintal que a câmera mostra; sem câmera, ele todo. O que surge perto dele, ou entra pela borda, usa isto. */
+  seen: { x0: number; x1: number } | null = null;
+  get view(): { x0: number; x1: number } { return this.seen ?? { x0: 0, x1: this.width }; }
+  get middle(): number { const { x0, x1 } = this.view; return (x0 + x1) / 2; }
+  /** A fileira em que cada ação acontece; as outras ficam onde ele está. */
+  private laneOf(act: Act): number {
+    const { lane, deep } = BAL.world;
+    switch (act) {
+      case 'sleep': case 'tidy': case 'shelter': return lane.bed - 1;
+      case 'hoard': case 'count': return lane.hoard - 1;
+      case 'lay': case 'brood': case 'farewell': case 'unborn': case 'hatch': return lane.egg - 1;
+      case 'campfire': case 'cozy': return lane.fire;
+      case 'shade': return lane.back - 4;
+      case 'perch': return lane.side - 1;
+      case 'stargaze': return lane.side - 2;
+      case 'drink': case 'bathe': case 'mirror': return lane.drink;
+      case 'come': return this.called;
+      case 'walk': case 'glide': return 2 + this.rnd() * (deep - 4);
+      default: return this.z;
+    }
+  }
   get reach(): number { return Math.round(this.build.reach * this.life.size); }
   /** Onde ele deita: os maiores ficam mais para a direita, para caberem na tela. */
   get bedX(): number { return BED_X + Math.round((this.reach - this.sp.build.baby.reach) * 1.7); }
   get hoardX(): number { return 68; }
   get eggX(): number { return Math.round(Math.min(98, this.width * 0.45)); }
-  get readX(): number { return Math.round(this.width * 0.44); }
+  /** Onde lê: perto de onde estava quando você abriu o livro. */
+  get readX(): number { return this.readAt || Math.round(this.width * 0.44); }
+  readAt = 0;
+  /** Fileira do último chamado. */
+  private called = 14;
   /** Força do sopro, e o espaço que ele pede entre a boca e o alvo. */
   get force(): number { return this.sp.force[this.life.stage]; }
   get gap(): number { return Math.round(7 + 6 * this.force); }
   /** Tamanho da fogueira, que acompanha o dele. */
   get hearth(): number { return 1 + (this.force - 1) * 0.5; }
   /** A lagoa: começa na margem e segue para fora da tela, à direita. Não esvazia; congela na neve. */
-  get pondW(): number { return clamp(Math.round(this.width * 0.22), 34, 48); }
+  get pondW(): number { return clamp(Math.round(this.width * 0.22), 34, 72); }
   /** O meio da parte que se vê. */
   get pondX(): number { return this.width - Math.round(this.pondW / 2); }
   /** Onde a água começa, do lado de quem chega. */
@@ -337,12 +366,13 @@ export class Pet {
     return this.interrupt() && !this.queue ? 'ok' : 'queued';
   }
   /** Chama até um ponto do chão. */
-  call(x: number): boolean {
+  call(x: number, z = this.z): boolean {
     if (this.unborn || !this.casual || this.asleep || this.focus) return false;
     this.sinceCare = 0;
     this.target = clamp(x, 18, this.dry);
+    this.called = clamp(z, 0, BAL.world.deep);
     // Se já estiver vindo, só muda o destino.
-    if (this.act === 'come') { this.step = 0; return true; }
+    if (this.act === 'come') { this.step = 0; this.tz = this.called; return true; }
     this.must.unshift('come');
     this.leave();
     return true;
@@ -464,6 +494,7 @@ export class Pet {
     if (this.unborn || this.focus) return;
     this.cared();
     this.focus = { start: this.now, end: 0 };
+    this.readAt = Math.round(clamp(this.x, 60, this.dry - 70));
     this.nagWait = BAL.focusForget;
     this.visitors.forEach((v) => { v.left = 0; });
     this.events.push('focusOn');
@@ -610,7 +641,7 @@ export class Pet {
     }
     this.boltWait = Math.max(0, this.boltWait - dt);
     if (this.bolt && (this.bolt.t += dt) > BOLT) this.bolt = null;
-    if (this.stormy && this.boltWait <= 0) this.strike(20 + this.rnd() * (this.width - 40));
+    if (this.stormy && this.boltWait <= 0) this.strike(this.view.x0 + 20 + this.rnd() * (this.view.x1 - this.view.x0 - 40));
     this.pack = clamp(this.pack + (snowing ? dt / BAL.pack[0] : (-dt / BAL.pack[1]) * (hot ? 6 : 1)), 0, 1);
     this.wet = clamp(this.wet + (this.raining ? dt / BAL.wet[0] : (-dt / BAL.wet[1]) * (hot ? 6 : 1)), 0, 1);
     if (this.pack < 0.12) this.iced = this.thawed = false;
@@ -706,7 +737,7 @@ export class Pet {
     this.mouse = null;
     this.tuft = -1;
     this.bug = null;
-    if (this.ball) this.ball = { x: 20 + this.rnd() * (this.bank - 20), y: 0, vx: 0, vy: 0 };
+    if (this.ball) this.ball = { x: 20 + this.rnd() * (this.bank - 20), y: 0, z: this.z, vx: 0, vy: 0 };
     this.queue = null;
     this.must = [];
     this.y = 0;
@@ -812,8 +843,8 @@ export class Pet {
     this.byUser = true;
     this.noGain = !gain;
     if (r === 'feed') {
-      const side = this.x > this.width / 2 ? -1 : 1;
-      this.meat = { x: clamp(this.x + side * (this.reach + 20), 12, this.bank), y: 70, vx: 0, vy: 0, prep: '' };
+      const side = this.x > Math.min(this.middle, this.bank - 40) ? -1 : 1;
+      this.meat = { x: clamp(this.x + side * (this.reach + 20), 12, this.bank), y: 70, z: this.z, vx: 0, vy: 0, prep: '' };
     }
     if (r === 'play') this.throwBall();
   }
@@ -831,33 +862,37 @@ export class Pet {
     this.serving = null;
     const [a, b] = BAL.rest;
     if (act === 'rest') this.wait = a + this.rnd() * (b - a);
+    this.tz = clamp(this.laneOf(act), 0, BAL.world.deep);
     if (act === 'walk' || act === 'glide') this.target = this.out ? this.dry - 4 : this.somewhere();
     this.out = false;
     if (act === 'graze') this.tuft = this.ripeTuft;
     if (act === 'hunt') {
-      // Vem sempre pela esquerda: do outro lado, só há a lagoa.
-      this.mouse = { x: -8, y: 0, vx: BAL.speed.mouse, vy: 0, fled: false };
+      // Vem sempre pela esquerda da vista: do outro lado pode estar a lagoa.
+      this.mouse = { x: this.view.x0 - 8, y: 0, z: this.z, vx: BAL.speed.mouse, vy: 0, fled: false };
     }
     if (act === 'snack') {
       // Lanche guardado: sai de trás do livro, já pronto.
       this.act = 'meat';
-      this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.bank), y: 10, vx: 0, vy: 0, prep: this.variant.meal ? 'roast' : '' };
+      this.meat = { x: clamp(this.x + this.facing * this.reach, 10, this.bank), y: 10, z: this.z, vx: 0, vy: 0, prep: this.variant.meal ? 'roast' : '' };
     }
     if (act === 'ball' && !this.ball) this.throwBall();
     // Sem pedido, escolhe um, de preferência outro que não o da última vez.
     if (act === 'toy' && !this.chose) { const all = toysOf(this), other = all.filter((i) => i !== this.toy); this.toy = pick(other.length ? other : all, this.rnd) ?? ''; }
     if (act === 'toy') this.chose = false;
     if (act === 'feel') { this.feeling = this.climate; this.target = this.somewhere(); }
-    if (act === 'butterfly') this.bug = { x: this.x < this.width / 2 ? this.width + 6 : -6, y: 44, t: 0 };
+    if (act === 'butterfly') this.bug = { x: this.x < this.middle ? this.view.x1 + 6 : this.view.x0 - 6, y: 44, t: 0 };
     if (act === 'coins' && !this.drops.length) {
       const [a, b] = BAL.coins.drop, n = a + Math.floor(this.rnd() * (b - a + 1));
       this.coinWait = BAL.coins.every;
-      for (let i = 0; i < n; i++) this.drops.push({ x: 20 + ((i + this.rnd() * 0.8) / n) * (this.bank - 24), y: 50 + i * 16, vx: 0, vy: 0 });
+      // Caem à vista, espalhadas também para o fundo.
+      const from = Math.min(Math.max(20, this.view.x0 + 14), this.bank - 80), wide = Math.min(this.bank - 4, this.view.x1 - 14) - from;
+      for (let i = 0; i < n; i++) this.drops.push({ x: from + ((i + this.rnd() * 0.8) / n) * Math.max(60, wide), y: 50 + i * 16, z: 2 + this.rnd() * (BAL.world.deep - 4), vx: 0, vy: 0 });
     }
   }
   /** Um lugar a pelo menos 30 px, para não ficar dando passinhos. */
   somewhere(): number {
-    const to = 24 + this.rnd() * (this.dry - 24);
+    // Passeia por perto: o quintal é grande, e ele não passa o dia andando.
+    const far = BAL.world.near, to = clamp(24 + this.rnd() * (this.dry - 24), this.x - far, this.x + far);
     if (Math.abs(to - this.x) >= 30) return to;
     const dir = this.x < this.width / 2 ? 1 : -1;
     // Passeando, não entra na lagoa.
@@ -867,7 +902,9 @@ export class Pet {
   /** Vai andando até um lugar e, ao chegar, passa para a etapa 1. */
   settle(to: number, facing: 1 | -1, dt: number, speed: number = BAL.speed.walk): void {
     this.pose = 'walk';
-    if (this.go(to, speed, dt)) { this.step = 1; this.t = 0; this.facing = facing; }
+    const there = this.go(to, speed, dt);
+    if (this.v > BAL.speed.walk * 1.5 + 1) this.pose = 'run';
+    if (there) { this.step = 1; this.t = 0; this.facing = facing; }
   }
 
   // ---------- apoio ----------
@@ -948,8 +985,8 @@ export class Pet {
     this.finish(then);
   }
   throwBall(at?: number): void {
-    const b = this.ball ?? { x: this.x + this.facing * 8, y: 60, vx: 0, vy: 0 };
-    const to = clamp(at ?? (b.x > this.width / 2 ? 30 : this.bank - 20), 14, this.bank);
+    const b = this.ball ?? { x: this.x + this.facing * 8, y: 60, z: this.z, vx: 0, vy: 0 };
+    const { x0, x1 } = this.view, to = clamp(at ?? (b.x > this.middle ? x0 + 30 : x1 - 30), Math.max(14, this.x - 100), Math.min(this.bank, this.x + 100));
     this.ball = { ...b, vx: clamp((to - b.x) * 0.8, -110, 110), vy: 70 };
   }
   private moveThings(dt: number): void {
@@ -958,9 +995,9 @@ export class Pet {
       if (m.fled) {
         // Foge pela esquerda: do outro lado, só há a lagoa.
         m.vx = -run * 2;
-        if (m.x < -10 || m.x > this.width + 10) this.mouse = null;
+        if (m.x < Math.max(-10, this.view.x0 - 10) || m.x > this.width + 10) this.mouse = null;
       } else {
-        if ((m.x < 10 && m.vx < 0) || (m.x > this.bank && m.vx > 0)) m.vx *= -1;
+        if ((m.x < this.view.x0 + 10 && m.vx < 0) || (m.x > this.bank && m.vx > 0)) m.vx *= -1;
         // Depois do susto, volta à corrida normal.
         m.vx += (Math.sign(m.vx) * run - m.vx) * Math.min(1, dt * 1.5);
       }
@@ -984,15 +1021,22 @@ export class Pet {
   go(to: number, speed: number, dt: number, near = 1.5, brake = true): boolean {
     // Só o banho entra na lagoa.
     to = clamp(to, 16, this.act === 'bathe' ? this.width - 16 : this.dry);
-    const d = to - this.x, dir = d > 0 ? 1 : -1, a = BAL.speed.accel;
-    if (Math.abs(d) <= near) return true;
+    const d = to - this.x, far = Math.abs(d), a = BAL.speed.accel, dz = this.tz - this.z;
+    if (far <= near && Math.abs(dz) <= 1.5) return true;
+    const dir = far <= 1.5 ? this.facing : d > 0 ? 1 : -1;
+    // Com muito chão pela frente, vai no trote, e volta ao passo perto do fim.
+    if (speed <= BAL.speed.walk * 1.5 && this.act !== 'bathe' && (far > BAL.world.near + 10 || (this.v > speed + 2 && far > 40))) speed = BAL.speed.trot;
     this.moved = true;
     // Correndo para o outro lado, freia antes de virar.
     if (dir !== this.facing && this.v > 10) { this.skid(dt); return false; }
     if (dir !== this.facing) { this.facing = dir; this.v = 0; }
     this.v += clamp(speed - this.v, -a * dt, a * dt);
-    if (brake) this.v = Math.min(this.v, Math.sqrt(2 * a * Math.max(0, Math.abs(d) - near)) + 4);
-    this.x += dir * Math.min(Math.abs(d), this.v * dt);
+    // Para os lados e para o fundo ao mesmo tempo, chegando nos dois juntos. Cada direção freia por conta própria.
+    const left = Math.max(far - near, 0), hurry = Math.max(this.v, BAL.speed.walk);
+    if (brake) this.v = Math.min(this.v, Math.sqrt(2 * a * left) + 4);
+    if (left > 0) this.x += dir * Math.min(far, this.v * dt);
+    const deep = Math.abs(dz), pace = left > 1 ? Math.min(hurry, (hurry * deep) / left) : Math.min(hurry, Math.sqrt(2 * a * deep) + 2);
+    this.z += Math.sign(dz) * Math.min(deep, pace * dt);
     return false;
   }
   /** Freia com as patas no chão, sem parar de uma vez. */
@@ -1021,7 +1065,7 @@ export class Pet {
     if (this.fxT >= s) { this.fxT = 0; f(); }
   }
   emit(kind: FxKind, x: number, y: number, vx?: number, vy?: number): void {
-    if (this.fx.length < 60) this.fx.push({ kind, x, y: y + this.y, vx, vy });
+    if (this.fx.length < 60) this.fx.push({ kind, x, y: y + this.y, z: this.z, vx, vy });
   }
   burst(kind: FxKind, n: number): void {
     for (let i = 0; i < n; i++) this.emit(kind, this.x + this.facing * 8 + (i - (n - 1) / 2) * 9, this.top + (i % 2) * 5);
@@ -1060,7 +1104,9 @@ export class Pet {
     l.name = l.name.slice(0, 16);
     l.sex = this.sexOf(d.life?.sex);
 
-    const body = { x: 0, y: 0, vx: 0, vy: 0 };
+    const body = { x: 0, y: 0, z: 6, vx: 0, vy: 0 };
+    this.z = clamp(this.z, 0, BAL.world.deep);
+    this.tz = clamp(this.tz, 0, BAL.world.deep);
     this.ball = d.ball ? like(body, d.ball) : null;
     this.meat = d.meat ? { ...like(body, d.meat), prep: ['roast', 'freeze', 'toast', 'herbs'].includes(d.meat.prep) ? d.meat.prep : d.meat.cooked ? 'roast' : '' } : null;
     this.mouse = d.mouse ? like({ ...body, fled: false }, d.mouse) : null;
@@ -1099,7 +1145,7 @@ export class Pet {
     if (this.weather) this.weather.t = Math.min(this.weather.t, BAL.weatherFor * 2);
     this.cloud = ['snow', 'rain'].includes(d.cloud?.kind) ? { ...like({ x: this.x, size: 0, want: 0 }, d.cloud), kind: d.cloud.kind } : null;
     this.lit = ['fire', 'crystal', 'glow'].includes(d.lit) ? d.lit : this.variant.night ?? 'fire';
-    this.mark = d.mark && ['flame', 'frost', 'dust', 'zap'].includes(d.mark.kind) ? { ...like({ x: 0, t: 0 }, d.mark), kind: d.mark.kind } : null;
+    this.mark = d.mark && ['flame', 'frost', 'dust', 'zap'].includes(d.mark.kind) ? { ...like({ x: 0, z: 6, t: 0 }, d.mark), kind: d.mark.kind } : null;
     this.feeling = CLIMATES.includes(d.feeling) ? d.feeling : null;
     this.pack = clamp(this.pack, 0, 1);
     this.wet = clamp(this.wet, 0, 1);
@@ -1135,7 +1181,7 @@ export class Pet {
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
   'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
-  'wait', 'target', 'unborn', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
+  'wait', 'target', 'unborn', 'z', 'tz', 'readAt', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'house', 'purse', 'drops', 'tufts', 'tuft',
 ];
 const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
