@@ -233,7 +233,7 @@ export class Scene {
     // O vento balança a copa.
     const tree = this.sprites.get('tree');
     if (tree) tree.skew.x = this.calm ? 0 : Math.sin(this.t * 2.2) * 0.05 * this.sky.amount.wind;
-    this.show('pole', 'home/windmill', back === 'windmill' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
+    this.show('pole', 'home/windmill-pole', back === 'windmill' ? { x: at('back'), y: -1 } : null, 1, '', this.backs);
     const blades = this.show('blades', 'home/blades', back === 'windmill' ? { x: at('back'), y: 46 } : null, 1, '', this.backs);
     if (blades) { blades.anchor.set(0.5); blades.rotation += dt * (this.calm ? 0.15 : 0.5 + this.sky.amount.wind * 3 + this.sky.amount.rain); }
     this.show('rock', 'home/rock', side === 'rock' ? { x: p.sideX, y: -2 } : null, 1, '', this.backs);

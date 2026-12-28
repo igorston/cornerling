@@ -8,89 +8,147 @@
 
   let { act }: { act: Actions } = $props();
   const now = season(new Date());
-  const kinds: { name: string; note: string; of: (i: Item) => boolean }[] = [
-    { name: TXT.shop.treats, note: TXT.shop.treatsNote, of: isTreat },
-    { name: TXT.shop.wear, note: TXT.shop.wearNote, of: (i) => !!i.slot },
-    { name: TXT.shop.home, note: TXT.shop.homeNote, of: (i) => !!i.spot && !isNook(i) },
-    { name: TXT.shop.nook, note: TXT.shop.nookNote, of: isNook },
+  const kinds: { name: string; icon: string; of: (i: Item) => boolean }[] = [
+    { name: TXT.shop.treats, icon: 'treat/icecream', of: isTreat },
+    { name: TXT.shop.wear, icon: 'item/hat', of: (i) => !!i.slot },
+    { name: TXT.shop.home, icon: 'home/tree', of: (i) => !!i.spot && !isNook(i) },
+    { name: TXT.shop.nook, icon: `${act.pet.sp.id}/den-1`, of: isNook },
   ];
   let at = $state(0);
-  const kind = $derived(kinds[at]);
+  let chosen = $state('');
+  let message = $state('');
+  let shelf = $state<HTMLElement>();
   // Os de época só aparecem na época, ou se a casa já tiver.
-  const list = $derived((ui.rev, ITEMS.filter((i) => kind.of(i) && (!i.season || i.season === now || act.pet.owns(i.id))).map((i) => ({
+  const list = $derived((ui.rev, ITEMS.filter((i) => kinds[at].of(i) && (!i.season || i.season === now || act.pet.owns(i.id))).map((i) => ({
     i, owned: act.pet.owns(i.id), used: act.pet.inUse(i.id), lack: i.price - act.pet.coins, locked: act.pet.locked(i.id),
     // A moradia tem o nome e a arte de cada espécie.
-    name: i.level ? act.pet.sp.dens[i.level - 1].name : TXT.items[i.id], art: itemArt(i, act.pet.sp.id),
+    name: i.level ? act.pet.sp.dens[i.level - 1].name : TXT.items[i.id], art: artUrl(itemArt(i, act.pet.sp.id), itemTint(i)),
   }))));
-  let message = $state('');
-  function press({ i, owned, lack, locked, name }: { i: Item; owned: boolean; lack: number; locked: boolean; name: string }) {
+  /** Peças compridas mostram só um pedaço, maior, em vez de um fiapo. */
+  const crop = (i: Item) => (i.spot === 'floor' || i.spot === 'sky' ? `object-fit:cover;height:${Math.min(26, artDef(itemArt(i, '')).h * 2)}px` : '');
+  type Row = (typeof list)[number];
+  const x = $derived(list.find((r) => r.i.id === chosen) ?? list[0]);
+  const poor = (r: Row) => !r.owned && (r.locked || r.lack > 0);
+  const standing = (r: Row) => (r.used ? TXT.inUse : r.owned ? TXT.shop.yours : r.locked ? TXT.shop.locked : r.lack > 0 ? `${r.i.price} ${TXT.coins.toLowerCase()}, ${TXT.short(r.lack).toLowerCase()}` : `${r.i.price} ${TXT.coins.toLowerCase()}`);
+  /** Onde fica, ou de que época é; e o que faz, se fizer algo. */
+  const where = (i: Item) => (i.season ? TXT.season[i.season] : i.spot ? TXT.shop.spots[i.spot] + (i.level ? ` ${i.level}` : '') : i.slot ? TXT.shop.slots[i.slot] : TXT.shop.treatsNote);
+  const about = (i: Item) => fit(TXT.shop.about[i.level ? 'den' : i.id] ?? '', act.pet.life.sex);
+
+  function open(i: number) { at = i; chosen = ''; message = ''; }
+  function choose(id: string) { chosen = id; message = ''; }
+  /** As setas andam pela prateleira, para os lados e entre as fileiras. */
+  function keys(e: KeyboardEvent) {
+    const all = [...shelf!.querySelectorAll<HTMLElement>('[role=radio]')], from = list.indexOf(x), cols = all.filter((b) => b.offsetTop === all[0].offsetTop).length;
+    const to = { ArrowRight: from + 1, ArrowLeft: from - 1, ArrowDown: from + cols, ArrowUp: from - cols, Home: 0, End: all.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (!all[to]) return;
+    choose(list[to].i.id);
+    all[to].focus();
+  }
+  function press({ i, owned, lack, locked }: Row) {
     message = '';
     if (owned) act.pet.use(i.id);
     else if (locked) { message = TXT.shop.lockedNote; return; }
-    else if (lack > 0) { message = `${TXT.treated.short} ${TXT.short(lack)}.`; return; }
+    else if (lack > 0) { message = fit(TXT.shop.earn, act.pet.life.sex); return; }
     else if (isTreat(i)) {
       const r = act.treat(i.id);
-      if (r === 'ok') ui.screen = null; else message = fit(TXT.treated[r], act.pet.life.sex);
+      if (r === 'ok') ui.screen = null; else message = fit(TXT.treated[r as 'busy' | 'wait'], act.pet.life.sex);
       return;
-    } else { act.pet.buy(i.id); message = TXT.bought(name); }
+    } else { act.pet.buy(i.id); message = TXT.bought; }
+    chosen = i.id;
     act.changed();
   }
 </script>
 
-<div class="top">
-  <div class="kinds" role="group" aria-label={TXT.screens.shop}>
-    {#each kinds as k, i (k.name)}<button type="button" class="btn quiet" class:on={at === i} aria-pressed={at === i} onclick={() => { at = i; message = ''; }}>{k.name}</button>{/each}
+<div class="shop">
+  <div class="kinds" role="group" aria-label={TXT.shop.kinds}>
+    {#each kinds as k, i (k.name)}
+      <button type="button" class="btn quiet" class:on={at === i} aria-pressed={at === i} aria-label={k.name} title={k.name} onclick={() => open(i)}><img src={artUrl(k.icon)} alt="" /><span aria-hidden="true">{k.name}</span></button>
+    {/each}
   </div>
-  <span class="purse"><img src={artUrl('thing/coin')} alt={TXT.coins} /> {ui.coins}</span>
+  <div class="middle">
+    <h2 id="shelf">{kinds[at].name}</h2>
+    <!-- svelte-ignore a11y_interactive_supports_focus -->
+    <div class="shelf" role="radiogroup" aria-labelledby="shelf" bind:this={shelf} onkeydown={keys}>
+      {#each list as r (r.i.id)}
+        <button type="button" role="radio" class="tile" class:used={r.used} class:poor={poor(r)} aria-checked={r === x} aria-label={`${r.name}: ${standing(r)}`} title={r.name} tabindex={r === x ? 0 : -1} onclick={() => choose(r.i.id)}>
+          <img src={r.art} alt="" style={crop(r.i)} />
+          {#if r.owned}<i class="mark" aria-hidden="true"></i>{/if}
+          <span class="price" aria-hidden="true">{r.owned ? '' : r.i.price}</span>
+        </button>
+      {/each}
+    </div>
+  </div>
+  <section class="detail frame" aria-label={x.name}>
+    <div class="about">
+      <div class="head">
+        <img src={x.art} alt="" style={crop(x.i)} />
+        <span class="coins"><img src={artUrl('thing/coin')} alt={TXT.shop.purse} />{ui.coins}</span>
+      </div>
+      <b>{x.name}</b>
+      <p role="status">{#if message}<span class="news">{message}</span>{:else}{where(x.i)}. {about(x.i)}{/if}</p>
+    </div>
+    <button type="button" class="btn buy" class:quiet={x.owned} aria-disabled={poor(x)} onclick={() => press(x)}>
+      {#if x.owned}{x.used ? TXT.takeOff : x.i.spot ? TXT.place : TXT.wear}
+      {:else if x.locked}{TXT.shop.locked}
+      {:else if x.lack > 0}{TXT.short(x.lack)}
+      {:else}{isTreat(x.i) ? TXT.give : TXT.buy} <img src={artUrl('thing/coin')} alt="" />{x.i.price}{/if}
+      <span class="sr"> {x.owned ? '' : x.locked || x.lack <= 0 ? '' : TXT.coins} {x.name}</span>
+    </button>
+  </section>
 </div>
-<p class="note" class:news={!!message} role="status">{message || fit(kind.note, act.pet.life.sex)}</p>
-<ul class:roomy={at === 2 || at === 3}>
-  {#each list as x (x.i.id)}
-    {@const poor = !x.owned && (x.locked || x.lack > 0)}
-    <li>
-      <button type="button" class="btn quiet tile" class:used={x.used} class:poor aria-disabled={poor} onclick={() => press(x)}>
-        {#if x.used}<span class="tag">{TXT.inUse}</span>{:else if x.i.season}<span class="tag season">{TXT.season[x.i.season]}</span>{:else if x.i.spot}<span class="tag place">{TXT.shop.spots[x.i.spot]}{x.i.level ? ` ${x.i.level}` : ''}</span>{/if}
-        <span class="pic"><img src={artUrl(x.art, itemTint(x.i))} alt="" style:width={`${Math.min(52, artDef(x.art).w * 2)}px`} /></span>
-        <span class="name">{x.name}</span>
-        {#if x.owned}<span class="do">{x.used ? TXT.takeOff : x.i.spot ? TXT.place : TXT.wear}</span>
-        {:else if x.locked}<span class="do lack">{TXT.shop.locked}</span>
-        {:else if x.lack > 0}<span class="do lack">{TXT.short(x.lack)}</span><span class="sr"> {TXT.coins}</span>
-        {:else}<span class="sr">{isTreat(x.i) ? TXT.give(x.i.price) : TXT.buy(x.i.price)}</span><span class="do price" aria-hidden="true"><img src={artUrl('thing/coin')} alt="" />{x.i.price}</span>{/if}
-      </button>
-    </li>
-  {/each}
-</ul>
-<p class="note earn">{fit(TXT.shop.earn, act.pet.life.sex)}</p>
 
 <style>
-  .top { position: sticky; top: -8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin: -8px -12px 0; padding: 5px 10px 3px; background: #1a1c2c; }
-  .kinds { display: flex; flex-wrap: wrap; gap: 4px; }
-  .kinds .btn { padding-inline: 6px; }
+  /* Tudo cabe na janelinha: categorias, prateleira e o item escolhido, lado a lado. Só a prateleira rola. */
+  .shop { --tile: 36px; display: grid; grid-template-columns: auto minmax(0, 1fr) 144px; grid-template-rows: minmax(0, 1fr); gap: 8px; height: calc(100% + 12px); min-height: 0; margin: -5px -7px -7px; }
+  img { image-rendering: pixelated; object-fit: contain; }
+  .kinds { display: grid; align-content: space-between; min-height: 0; overflow: auto; scrollbar-width: none; padding: 1px; }
+  .kinds .btn { display: grid; place-items: center; width: 34px; height: 30px; min-height: 0; padding: 0; }
+  .kinds img { width: 24px; height: 24px; }
+  .kinds span { display: none; }
   .kinds .on { --face: #3b5dc9; --lit: #41a6f6; --rim: #ffcd75; }
-  .purse { display: flex; align-items: center; gap: 6px; font: var(--px)/1.25 var(--pix); color: #ffcd75; }
-  .purse img { width: var(--px); height: var(--px); }
-  .note { margin: 0 0 4px; line-height: 1.25; color: #94b0c2; }
-  .note.news { color: #ffcd75; }
-  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--fs) * 6.8), 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-  li { display: grid; }
-  .tile { display: grid; grid-template-rows: 32px 1fr auto; justify-items: center; gap: 1px; padding: 4px 3px 3px; }
-  .tile:active { padding: 6px 3px 1px; }
-  .pic { display: grid; place-items: center; height: 32px; }
-  img { image-rendering: pixelated; max-height: 32px; object-fit: contain; }
-  .name { font: 600 var(--fs)/1.2 system-ui, sans-serif; }
-  .do { display: flex; align-items: center; gap: 4px; color: #73eff7; }
-  .do img { width: calc(var(--px) * 0.875); height: calc(var(--px) * 0.875); }
-  .price { color: #ffcd75; }
-  .lack { color: #94b0c2; }
-  .poor .pic { filter: grayscale(0.8) brightness(0.75); }
-  .used { --rim: #a7f070; }
-  .tag { position: absolute; left: 0; top: 2px; padding: 0 4px; font: 600 11px/14px system-ui, sans-serif; color: #1a1c2c; background: #a7f070; z-index: 1; }
-  .season { background: #ffcd75; }
-  .place { color: #f4f4f4; background: #29366f; }
-  /* A etiqueta do lugar fica acima do desenho, sem cobri-lo. */
-  .roomy .tile { padding-top: 17px; }
-  .roomy .tag { left: 0; right: 0; top: 0; text-align: center; }
-  .earn { margin: 10px 0 0; }
-  @container (min-width: 640px) { .top { top: -14px; margin: -14px -20px 0; padding: 10px 18px 6px; } .tag { font-size: 14px; line-height: 18px; } }
-  @media (forced-colors: active) { .kinds .on, .used { outline: 3px solid Highlight; outline-offset: -3px; } }
+  .middle { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .middle h2 { margin: 0 0 2px; line-height: 18px; }
+  .shelf { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, var(--tile)); grid-auto-rows: max-content; align-content: start; gap: 4px; overflow: auto; padding: 1px; scrollbar-width: thin; scrollbar-color: #566c86 #1a1c2c; }
+  .tile { position: relative; display: grid; justify-items: center; align-content: center; width: var(--tile); min-height: var(--tile); padding: 0; color: #f4f4f4; background: #333c57; border: 2px solid #566c86; cursor: pointer; }
+  .tile img { width: calc(var(--tile) - 8px); height: calc(var(--tile) - 10px); }
+  .tile:hover { border-color: #f4f4f4; }
+  .tile[aria-checked='true'] { background: #3b5dc9; border-color: #ffcd75; box-shadow: 0 0 0 1px #ffcd75; }
+  .tile:focus-visible { outline: 2px solid #f4f4f4; outline-offset: -4px; }
+  .poor img { filter: grayscale(0.8) brightness(0.8); }
+  .price { display: none; }
+  /* Um canto dobrado marca o que já é seu; cheio, o que está em uso. */
+  .mark { position: absolute; right: 0; top: 0; width: 10px; height: 10px; background: #94b0c2; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .used .mark { width: 14px; height: 14px; background: #a7f070; }
+  .detail { display: flex; flex-direction: column; gap: 2px; min-height: 0; margin: 2px; padding: 4px 6px; }
+  .about { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #566c86 #1a1c2c; line-height: 1.25; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; }
+  .head > img { width: 44px; height: 30px; object-position: left; }
+  .coins { display: flex; align-items: center; gap: 4px; font: var(--px)/1.25 var(--pix); color: #ffcd75; }
+  .coins img, .buy img { width: calc(var(--px) * 0.875); height: calc(var(--px) * 0.875); }
+  .detail b { display: block; }
+  .detail p { margin: 0; color: #94b0c2; }
+  .news { color: #ffcd75; }
+  .buy { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 2px 2px; padding-inline: 4px; }
+  @container (max-width: 359px) { .shop { grid-template-columns: auto minmax(0, 1fr) 112px; gap: 5px; } }
+  :global(.stage.big) .shop { grid-template-columns: auto minmax(0, 1fr) 192px; }
+  /* Letra grande em janela estreita: sai o desenho da moeda, fica o que se lê. */
+  @container (max-width: 639px) { :global(.stage.big) .buy img { display: none; } }
+  @container (max-width: 359px) { :global(.stage.big) .shop { --tile: 34px; grid-template-columns: auto minmax(0, 1fr) 152px; gap: 4px; } :global(.stage.big) .kinds .btn { width: 30px; } }
+  /* Na página, com espaço: nomes nas categorias e o preço embaixo de cada item. */
+  @container (min-width: 640px) {
+    .shop, :global(.stage.big) .shop { height: 100%; margin: 0; --tile: 72px; grid-template-columns: auto minmax(0, 1fr) 250px; gap: 16px; }
+    .kinds { align-content: start; gap: 8px; }
+    .kinds .btn, :global(.stage.big) .kinds .btn { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: auto; height: 44px; padding: 0 12px; }
+    .kinds .btn span { display: inline; }
+    .shelf { gap: 8px; }
+    .tile img { width: 56px; height: 44px; }
+    .price { display: block; min-height: 20px; font: 16px/20px var(--pix); color: #ffcd75; }
+    .tile[aria-checked='true'] .price { color: #f4f4f4; }
+    .detail { padding: 14px; gap: 10px; }
+    .head > img { width: 110px; height: 90px; }
+    .detail b { margin: 6px 0 2px; font-size: 1.1em; }
+  }
+  @media (forced-colors: active) { .kinds .on, .tile[aria-checked='true'] { outline: 3px solid Highlight; outline-offset: -3px; } .mark { forced-color-adjust: none; } }
 </style>

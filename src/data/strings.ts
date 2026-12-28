@@ -5,7 +5,7 @@ import type { Sky } from '../core/sky';
 import type { Sex } from '../core/life';
 import type { Climate } from '../species/species';
 import type { Step } from '../core/steps';
-import type { Spot } from '../core/shop';
+import type { Slot, Spot } from '../core/shop';
 import type { Season } from './calendar';
 
 /** Escolhe a forma de cada marca `{ele|ela}`: a segunda para fêmea, a primeira para os outros. */
@@ -112,23 +112,26 @@ export const TXT = {
   gotIt: 'Ok',
 
   shop: {
-    treats: 'Petiscos', treatsNote: 'Um a cada meia hora. O resto da lojinha é para sempre.',
-    wear: 'Enfeites', wearNote: 'Para sempre. Quando {ele|ela} partir, ficam para o filhote.',
-    home: 'Casa', homeNote: 'Para sempre. Um item por lugar, para trocar quando quiser.',
-    nook: 'Cantinho', nookNote: 'Para sempre. Tirar volta à caminha ou à capa de sempre.',
+    kinds: 'Categorias', purse: 'Suas moedas', yours: 'já é seu',
+    treats: 'Petiscos', treatsNote: 'Um a cada 30 min', wear: 'Enfeites', home: 'Casa', nook: 'Cantinho',
     spots: { back: 'Ao fundo', side: 'Ao lado', floor: 'No chão', pond: 'Na lagoa', sky: 'No alto', den: 'Moradia', bed: 'Caminha', book: 'Livro' } as Record<Spot, string>,
-    locked: 'Depois', lockedNote: 'A moradia cresce um nível por vez. Compre antes o anterior.',
-    earn: 'As moedas vêm dos cuidados de que {ele|ela} precisa, da leitura no foco e do chão, algumas vezes por dia.',
+    slots: { hat: 'Na cabeça', neck: 'No pescoço', eyes: 'Nos olhos' } as Record<Slot, string>,
+    about: {
+      chili: 'Arde muito!', icecream: 'Gela a cabeça!', mushroom: 'Muda de tamanho.', cheesebread: 'Alegra por horas.',
+      den: 'Abriga do tempo ruim.', tree: 'Dá sombra para descansar.', rock: 'Para subir e olhar longe.', telescope: 'Para ver as estrelas.', lantern: 'Acende à noite.', lights: 'Acende à noite.', windmill: 'Gira com o vento.', swing: 'Balança com o vento.', boat: 'Flutua na água.',
+    } as Record<string, string>,
+    locked: 'Depois', lockedNote: 'Cresce um nível por vez. Compre antes o anterior.',
+    earn: 'Ganhe moedas cuidando {dele|dela} e com o foco.',
   },
-  buy: (n: number) => `Comprar por ${n}`,
-  bought: (item: string) => `${item}: na sua coleção.`,
+  buy: 'Comprar',
+  bought: 'Comprado! É para sempre.',
   inUse: 'Em uso',
-  give: (n: number) => `Dar por ${n}`,
+  give: 'Dar',
   short: (n: number) => `Faltam ${n}`,
   wear: 'Vestir',
   place: 'Colocar',
   takeOff: 'Tirar',
-  treated: { short: 'Faltam moedas.', busy: '{Ele|Ela} está ocupad{o|a} agora. Tente daqui a pouco.', wait: '{Ele|Ela} acabou de comer um petisco, e não gostou da insistência.' },
+  treated: { busy: '{Ele|Ela} está ocupad{o|a} agora. Tente daqui a pouco.', wait: '{Ele|Ela} acabou de comer um petisco, e não gostou da insistência.' },
   items: {
     hat: 'Cartola', scarf: 'Cachecol', glasses: 'Óculos', mask: 'Máscara de Carnaval', bunny: 'Orelhas de coelho', straw: 'Chapéu de palha',
     propeller: 'Boné de hélice', santa: 'Gorro de Natal', party: 'Chapéu de festa',

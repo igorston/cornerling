@@ -4,8 +4,8 @@ import type { Season } from '../data/calendar';
 export type Slot = 'hat' | 'neck' | 'eyes';
 export type Spot = 'back' | 'side' | 'floor' | 'pond' | 'sky' | 'den' | 'bed' | 'book';
 export const SLOTS: Slot[] = ['hat', 'neck', 'eyes'];
-/** A caminha e o livro ficam em uma seção própria da lojinha. */
-export const isNook = (i: Item): boolean => i.spot === 'bed' || i.spot === 'book';
+/** A moradia, a caminha e o livro ficam em uma seção própria da lojinha. */
+export const isNook = (i: Item): boolean => i.spot === 'den' || i.spot === 'bed' || i.spot === 'book';
 export interface Item {
   id: string; price: number;
   /** Veste (`slot`), enfeita a casa (`spot`) ou se come (nenhum dos dois). */

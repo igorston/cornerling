@@ -171,31 +171,50 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await audit('loja');
   const kind = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true'); };
   await kind('Enfeites');
-  await page.getByRole('button', { name: /Cartola\s+Comprar por 15/ }).click();
-  await expect(page.getByRole('button', { name: /Em uso\s+Cartola\s+Tirar/ })).toBeVisible();
+  // Primeiro se escolhe na prateleira, e só o botão do painel compra.
+  const item = async (name: RegExp) => { await page.getByRole('radio', { name }).click(); await expect(page.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true'); };
+  const deal = (name: RegExp) => page.locator('.detail').getByRole('button', { name });
+  await item(/^Cartola: 15 moedas$/);
+  expect(await pet(page, (p) => p.coins)).toBe(70);
+  await deal(/^Comprar\s+15\s+Cartola$/).click();
+  await expect(page.getByRole('radio', { name: 'Cartola: Em uso' })).toBeVisible();
+  await expect(deal(/^Tirar\s+Cartola/)).toBeVisible();
+  await expect(page.locator('.detail')).toContainText('Comprado! É para sempre.');
+  // As setas andam pela prateleira.
+  await page.getByRole('radio', { name: /^Cartola/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: /^Cachecol/ })).toBeFocused();
+  await expect(page.getByRole('radio', { name: /^Cachecol/ })).toHaveAttribute('aria-checked', 'true');
   await audit('loja, enfeites');
   await page.locator('.stage').screenshot({ path: shot('09-loja') });
   await kind('Casa');
-  // A moradia tem o nome da espécie, e cada nível espera o anterior.
-  await expect(page.getByRole('button', { name: /Moradia 1\s+Toca de pedra/ })).toBeVisible();
-  await page.getByRole('button', { name: /Moradia 2\s+Gruta de cristal\s+Depois/ }).click({ force: true });
-  await expect(page.getByText('um nível por vez')).toBeVisible();
-  await page.getByRole('button', { name: /Tapete\s+Comprar por 35/ }).click();
+  await item(/^Tapete/);
+  await deal(/^Comprar\s+35/).click();
   expect(await pet(page, (p) => [p.coins, p.decor.floor])).toEqual([20, 'rug']);
   // O que falta não se compra, e a tela diz quanto falta.
-  await page.getByRole('button', { name: /Árvore\s+Faltam 70\s+Moedas/ }).click({ force: true });
-  await expect(page.getByText('Faltam moedas. Faltam 70.')).toBeVisible();
+  await item(/^Árvore: 90 moedas, faltam 70$/);
+  await deal(/^Faltam 70\s+Moedas\s+Árvore$/).click({ force: true });
+  await expect(page.locator('.detail')).toContainText('Ganhe moedas');
   // Caminha e livro têm seção própria, e o que se compra fica em uso.
   await kind('Cantinho');
+  // A moradia tem o nome da espécie, e cada nível espera o anterior.
+  await expect(page.getByRole('radio', { name: /^Toca de pedra/ })).toBeVisible();
+  await item(/^Gruta de cristal: Depois/);
+  await deal(/^Depois/).click({ force: true });
+  await expect(page.locator('.detail')).toContainText('um nível por vez');
   await pet(page, (p) => { p.coins = 100; });
-  await page.getByRole('button', { name: /Livro\s+Capa azul\s+Comprar por 25/ }).click();
-  await page.getByRole('button', { name: /Caminha\s+Nuvem\s+Faltam 5/ }).click({ force: true });
-  await page.getByRole('button', { name: /Caminha\s+Ninho de folhas\s+Comprar por 50/ }).click();
+  await item(/^Capa azul/);
+  await deal(/^Comprar\s+25/).click();
+  await item(/^Nuvem: 80 moedas, faltam 5$/);
+  await deal(/^Faltam 5/).click({ force: true });
+  await item(/^Ninho de folhas/);
+  await deal(/^Comprar\s+50/).click();
   expect(await pet(page, (p) => [p.coins, p.decor.book, p.decor.bed])).toEqual([25, 'book-blue', 'bed-leaf']);
   await audit('loja, cantinho');
   await pet(page, (p) => { p.coins = 20; });
   await kind('Petiscos');
-  await page.getByRole('button', { name: /Pão de queijo\s+Dar por 12/ }).scrollIntoViewIfNeeded();
+  await item(/^Pão de queijo/);
+  await expect(deal(/^Dar\s+12/)).toBeVisible();
   await page.locator('.stage').screenshot({ path: shot('09-loja-petiscos') });
   expect(await pet(page, (p) => [p.coins, p.worn.hat])).toEqual([20, 'hat']);
   await go('Álbum');
@@ -331,6 +350,21 @@ test('a interface cabe em toda largura, com letra comum ou grande, e os alvos t�
   }
   await set("ui.screen = ui.title = null; prefs.plain = true");
   await expect(page.locator('body')).toHaveClass(/plain/);
+  expect(errors).toEqual([]);
+});
+
+test('na janelinha, a lojinha mostra a categoria inteira, sem rolar, e o botão de comprar', async ({ page }) => {
+  const { errors } = await boot(page);
+  const pip = await float(page);
+  await page.evaluate(() => { const w = window as any; w.__pet.life.name = 'Brasa'; w.__pet.coins = 188; w.__pet.house = ['hat', 'tree']; w.__pet.worn = { hat: 'hat' }; w.__ui.screen = 'shop'; w.__ui.rev++; });
+  for (const name of ['Petiscos', 'Enfeites', 'Casa', 'Cantinho']) {
+    await pip.getByRole('button', { name, exact: true }).click();
+    await pip.waitForTimeout(150);
+    const [shelf, detail, body] = await Promise.all(['.shelf', '.detail .about', '.sheet .body'].map((s) => pip.locator(s).evaluate((e) => e.scrollHeight - e.clientHeight)));
+    expect([name, shelf <= 1, detail <= 1, body <= 1]).toEqual([name, true, true, true]);
+    await expect(pip.locator('.detail .buy')).toBeInViewport({ ratio: 1 });
+    await pip.screenshot({ path: shot(`60-loja-${name}`) });
+  }
   expect(errors).toEqual([]);
 });
 

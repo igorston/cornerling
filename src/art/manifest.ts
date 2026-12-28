@@ -60,7 +60,8 @@ export const ART: ArtDef[] = [
   thing('candle', 10, 7, 'one small brass candle holder, no candle', 'castiçal; a vela é desenhada pelo jogo'),
 
   home('tree', 56, 64, 'one round leafy green tree with a short brown trunk', 'árvore'),
-  home('windmill', 18, 52, 'one tall wooden pole for a pinwheel, no blades', 'mastro do catavento'),
+  home('windmill', 25, 60, 'one tall garden pinwheel with four colorful blades', 'catavento, na vitrine'),
+  home('windmill-pole', 18, 52, 'one tall wooden pole for a pinwheel, no blades', 'mastro do catavento'),
   home('blades', 25, 25, 'four colorful pinwheel blades, front view', 'pás do catavento; giram'),
   home('rock', 34, 15, 'one grey boulder with green moss on top, flat top', 'pedra com musgo'),
   home('lantern', 14, 32, 'one garden lantern on a short pole, warm light', 'lanterna'),

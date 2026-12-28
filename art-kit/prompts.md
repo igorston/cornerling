@@ -123,7 +123,8 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | Arquivo | O que é | Tamanho final | Apoio | Fundo | Prompt |
 |---|---|---|---|---|---|
 | `assets/home/tree.png` | árvore | 56x64 | 0.5, 1 | transparente | one round leafy green tree with a short brown trunk |
-| `assets/home/windmill.png` | mastro do catavento | 18x52 | 0.5, 1 | transparente | one tall wooden pole for a pinwheel, no blades |
+| `assets/home/windmill.png` | catavento, na vitrine | 25x60 | 0.5, 1 | transparente | one tall garden pinwheel with four colorful blades |
+| `assets/home/windmill-pole.png` | mastro do catavento | 18x52 | 0.5, 1 | transparente | one tall wooden pole for a pinwheel, no blades |
 | `assets/home/blades.png` | pás do catavento; giram | 25x25 | 0.5, 1 | transparente | four colorful pinwheel blades, front view |
 | `assets/home/rock.png` | pedra com musgo | 34x15 | 0.5, 1 | transparente | one grey boulder with green moss on top, flat top |
 | `assets/home/lantern.png` | lanterna | 14x32 | 0.5, 1 | transparente | one garden lantern on a short pole, warm light |

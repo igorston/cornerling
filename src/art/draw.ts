@@ -155,7 +155,9 @@ function home(id: string): Px {
       for (const [x, y] of [[18, 22], [34, 14], [42, 30], [12, 32], [28, 33]]) p.rect(x, y, 2, 2, 'red').set(x + 1, y, 'orange');
       return p;
     }
-    case 'windmill': return new Px(18, 52).poly([[7, 51], [8, 3], [10, 3], [11.5, 51]], 'silver').poly([[9.5, 51], [9.5, 3], [10, 3], [11.5, 51]], 'slate').outline();
+    // Na vitrine, inteiro; na cena, o mastro e as pás, que giram.
+    case 'windmill': { const p = new Px(25, 60), put = (s: Px, x0: number, y0: number) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.get(x, y); if (c) p.set(x + x0, y + y0, c); } }; put(home('windmill-pole'), 3, 8); put(home('blades'), 0, 1); return p; }
+    case 'windmill-pole': return new Px(18, 52).poly([[7, 51], [8, 3], [10, 3], [11.5, 51]], 'silver').poly([[9.5, 51], [9.5, 3], [10, 3], [11.5, 51]], 'slate').outline();
     case 'blades': {
       const p = new Px(25, 25), c = 12;
       for (const [k, dark, lit] of [[0, 'red', 'orange'], [1, 'blue', 'sky'], [2, 'orange', 'yellow'], [3, 'green', 'lime']] as [number, Color, Color][]) {
