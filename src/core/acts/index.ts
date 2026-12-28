@@ -1,6 +1,6 @@
 import type { Pet } from '../pet';
 import { ball, coins, drink, graze, hunt, lick, meat, pet, refuse, sleep } from './care';
-import { brood, court, farewell, greet, grow, lay } from './family';
+import { brood, court, farewell, greet, grow, hatch, lay, unborn } from './family';
 import { bathe, count, dig, express, glide, hoard, land, look, mirror, perch, rest, scratch, shade, sit, smoke, sneeze, stretch, tidy, walk } from './idle';
 import { breathe, butterfly, campfire, cozy, pause, rainbow, ritual, scorch } from './scenes';
 import { feel, sigh } from './weather';
@@ -11,7 +11,7 @@ const ALL = {
   rest, walk, sit, look, glide, smoke, express, scratch, sneeze, dig, tidy, mirror, count, hoard, shade, perch, land, stretch, bathe,
   sleep, drink, hunt, graze, coins, ball, meat, pet, lick, refuse,
   scorch, breathe, ritual, campfire, cozy, butterfly, rainbow, pause,
-  greet, grow, lay, brood, court, farewell,
+  greet, grow, lay, brood, court, farewell, unborn, hatch,
   feel, sigh,
   held, come, read, cheer, treat, host,
   /** Só a entrada: `begin` transforma em `meat`. */

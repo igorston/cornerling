@@ -80,6 +80,7 @@ export const TXT = {
   loadNo: 'Cancelar',
   loadBad: 'Este arquivo não é uma cópia válida.',
   loadDone: 'Cópia restaurada.',
+  unborn: 'Um ovo, pronto para abrir. Use o botão Abrir o ovo.',
   start: { label: 'Primeiro pet', ask: 'Com quem você quer começar? O jeito e as cores ele já traz de nascença.' },
   reset: { button: 'Recomeçar do zero', ask: 'Apagar todos os pets, moedas, enfeites, álbum e ajustes, e recomeçar? Não dá para desfazer. Se quiser guardar, baixe uma cópia antes.', yes: 'Apagar e recomeçar', no: 'Cancelar' },
 

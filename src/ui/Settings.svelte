@@ -25,12 +25,12 @@
   function replace() { pending?.apply(); pending = null; message = TXT.loadDone; }
 </script>
 
-<p class="who">{fit([
+{#if act.pet.unborn}<p class="who">{TXT.unborn}</p>{:else}<p class="who">{fit([
   // Quem só tem uma variação não precisa dizer qual.
   ...(Object.keys(act.pet.sp.variants).length > 1 ? [act.pet.variant.name] : []),
   ...(life.sex ? [TXT.sexes[life.sex]] : []),
   act.pet.temper.name, act.pet.sp.stages[life.stage], TXT.gen(life.gen), TXT.age(ageDays(life, act.pet.now)),
-].join(', '), life.sex)}.</p>
+].join(', '), life.sex)}.</p>{/if}
 <label class="row">{TXT.name} <input type="text" maxlength="16" value={life.name} placeholder={TXT.noName} oninput={rename} autocomplete="off" spellcheck="false" /></label>
 {#if SPECIES.length > 1}
   <label class="row">{TXT.swap}

@@ -368,6 +368,36 @@ describe('sopro e clima', () => {
   });
 });
 
+describe('o primeiro de cada espécie', () => {
+  it('começa no ovo, com o jeito sorteado, e só nasce com o clique', () => {
+    for (const sp of SPECIES) {
+      const seen = new Set<string>();
+      for (let seed = 1; seed < 40; seed++) {
+        const p = new Pet(210, rng(seed * 52_000_003), T0, sp);
+        p.startAsEgg();
+        const egg = { ...p.egg! }, needs = { ...p.needs };
+        seen.add(egg.element);
+        expect([p.ask('feed'), p.grab(p.x, 10), p.call(60)]).toEqual(['ignored', false, false]);
+        run(p, 60);
+        p.away(30 * 3600);
+        p.startFocus(15);
+        expect([p.act, p.unborn, p.needs, p.focus, p.egg?.element]).toEqual(['unborn', true, needs, null, egg.element]);
+        // Recarregar no ovo continua no ovo.
+        const q = new Pet(210, rng(9), T0, sp);
+        q.load(JSON.parse(JSON.stringify(p.save())));
+        expect([q.act, q.unborn, q.egg?.element]).toEqual(['unborn', true, egg.element]);
+        expect(q.touchEgg()).toBe('hatching');
+        until(q, () => !q.unborn, 10);
+        expect([q.life.element, q.life.temper, q.life.size, q.life.sex, q.life.stage, q.life.gen, q.egg]).toEqual([egg.element, egg.temper, egg.size, egg.sex, 'baby', 1, null]);
+        expect(q.life.bornAt).toBeGreaterThan(T0);
+        run(q, 10);
+        expect(q.ask('feed')).not.toBe('ignored');
+      }
+      expect(seen.size).toBe(Object.keys(sp.variants).length);
+    }
+  });
+});
+
 describe('colo e chamado', () => {
   it('solta em qualquer altura e lugar, e ele pousa sem saltar', () => {
     for (let i = 0; i < 40; i++) {

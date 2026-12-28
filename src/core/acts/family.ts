@@ -49,6 +49,31 @@ export function court(p: Pet, dt: number): void {
   p.every(0.6, dt, () => p.emit('heart', (p.x + v.x) / 2 + (p.rnd() - 0.5) * 10, p.top));
   if (p.t > 4.5) { p.pair(v); p.finish('brood'); }
 }
+/** O primeiro pet ainda no ovo: nada acontece até o clique. */
+export function unborn(p: Pet): void { p.pose = 'sleep'; }
+/** O primeiro pet nasce, com o jeito sorteado no ovo. */
+export function hatch(p: Pet, dt: number): void {
+  const e = p.egg;
+  if (p.step === 0) {
+    if (e) p.every(0.12, dt, () => p.emit('spark', e.x + (p.rnd() - 0.5) * 18, 6 + p.rnd() * 12));
+    if (p.t < 1.4) return;
+    p.step = 1;
+    p.t = 0;
+    if (e) {
+      p.life = { name: '', element: e.element, temper: e.temper, size: e.size, sex: e.sex, gen: 1, bornAt: p.now, stage: 'baby' };
+      p.x = e.x;
+    }
+    p.y = 0;
+    p.egg = null;
+    p.unborn = false;
+    p.needs = { ...BAL.start };
+    p.events.push('hatched');
+    for (let i = 0; i < 8; i++) p.emit('spark', p.x + (i - 4) * 3, 10 + (i % 3) * 5);
+  }
+  p.pose = p.t < 2.2 ? 'hop' : 'look';
+  p.every(0.5, dt, () => p.emit('heart', p.x + (p.rnd() - 0.5) * 20, p.top));
+  if (p.t > 3.6) p.finish('greet');
+}
 /** Etapas: 0 abre o ovo, 1 se despede, 2 voa para o horizonte. */
 export function farewell(p: Pet, dt: number): void {
   const e = p.egg;

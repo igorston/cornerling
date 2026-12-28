@@ -58,6 +58,8 @@ async function start(): Promise<void> {
   // A largura vem antes do estado salvo: é ela que diz onde as coisas cabem.
   scene.fit(stage.clientWidth, stage.clientHeight, devicePixelRatio || 1);
   pet.load(pets[pet.sp.id]);
+  // O primeiro de cada espécie nasce de um ovo, com o jeito sorteado. Na depuração, só com `&egg`.
+  if (!pets[pet.sp.id] && !trial && (!debug || q.has('egg'))) pet.startAsEgg();
 
   let speed = debug ? Number(q.get('speed') ?? 1) : 1, running = true, warned = false;
   const city = new CityWeather();
@@ -98,7 +100,7 @@ async function start(): Promise<void> {
     scene.barHeight = ui.open ? (stage.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0) : 0;
     pet.pauseEvery = prefs.pause;
     pet.forever = prefs.life === 'forever';
-    app.canvas.setAttribute('aria-label', fit(`${pet.life.name || pet.sp.name}, ${pet.sp.stages[pet.life.stage]}, ${TXT.mood[pet.mood]}${pet.act === 'read' ? ', lendo' : ''}`, pet.life.sex));
+    app.canvas.setAttribute('aria-label', pet.unborn ? TXT.unborn : fit(`${pet.life.name || pet.sp.name}, ${pet.sp.stages[pet.life.stage]}, ${TXT.mood[pet.mood]}${pet.act === 'read' ? ', lendo' : ''}`, pet.life.sex));
   };
   const act: Actions = {
     pet,
@@ -165,7 +167,7 @@ async function start(): Promise<void> {
     for (let left = dt * speed; left > 0; left -= 0.1) pet.update(Math.min(left, 0.1));
     scene.update(dt);
     app.render();
-    for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['left', 'grew', 'egg', 'paired', 'focusDone'].includes(e)) ui.rev++; persist(); }
+    for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['left', 'grew', 'egg', 'paired', 'focusDone', 'hatched'].includes(e)) ui.rev++; if (e === 'hatched') document.querySelector('.start')?.remove(); persist(); }
     touch = Math.max(0, touch - dt);
     if (floating.win) played += dt;
     if (sayT > 0 && (sayT -= dt) <= 0) ui.say = '';

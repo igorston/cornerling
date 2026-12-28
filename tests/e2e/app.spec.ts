@@ -625,3 +625,19 @@ test('primeira vez: escolhe o animal; em Ajustes, recomeça do zero', async ({ p
   await expect(start).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('o primeiro pet nasce de um ovo, com um clique', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${FILE}?debug=1&egg`);
+  await ready(page);
+  expect(await pet(page, (p) => [p.unborn, p.act, !!p.egg])).toEqual([true, 'unborn', true]);
+  expect(await page.locator('canvas').getAttribute('aria-label')).toMatch(/ovo/);
+  await page.getByRole('button', { name: 'Abrir o ovo' }).click();
+  await page.waitForFunction(() => !(window as any).__pet.unborn);
+  const [element, egg] = await pet(page, (p) => [p.life.element, p.egg]);
+  expect(egg).toBeNull();
+  expect(Object.keys(await pet(page, (p) => p.sp.variants))).toContain(element);
+  await page.locator('.stage').screenshot({ path: shot('42-nasce') });
+  expect(errors).toEqual([]);
+});

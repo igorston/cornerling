@@ -336,9 +336,11 @@ export class Scene {
       this.chick.update({ pose: p.step === 1 ? 'hop' : 'look', facing: 1, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'baby', element: born.element, size: born.size } }, dt);
       this.chick.root.position.set(born.x, 0);
     }
+    // Ainda no ovo: só o ovo aparece.
+    root.visible = !(p.unborn && (p.act === 'unborn' || p.step === 0));
     this.shade.clear();
     const wide = (p.build.tall / 48) * 13 * this.puff;
-    if (f < 0.3) this.shade.ellipse(Math.round(p.x), 0, Math.max(4, wide - p.y * 0.2), 2).fill({ color: 0x1a1c2c, alpha: 0.3 * (1 - f * 3) });
+    if (f < 0.3 && root.visible) this.shade.ellipse(Math.round(p.x), 0, Math.max(4, wide - p.y * 0.2), 2).fill({ color: 0x1a1c2c, alpha: 0.3 * (1 - f * 3) });
     if (m?.here && f < 0.3) this.shade.ellipse(Math.round(m.x), 0, Math.max(4, wide), 2).fill({ color: 0x1a1c2c, alpha: 0.3 * (1 - f * 3) });
     this.guests.forEach((g, i) => {
       const v = p.visitors[i];

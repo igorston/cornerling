@@ -3,7 +3,7 @@ import { SPECIES } from '../species';
 import { CLIMATES } from '../species/species';
 import type { Breath, Climate, Meal, Night, Species, Temper, Variant, Weather } from '../species/species';
 import { RUN, type Act } from './acts';
-import { ageDays, anySex, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
+import { ageDays, anySex, anyTraits, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
 import { hoardSize, isTreat, itemById, SPOT_AT, type Decor, type Worn } from './shop';
@@ -153,6 +153,8 @@ export class Pet {
   wait = 4;
   target = 0;
   byUser = false;
+  /** O primeiro pet, ainda no ovo. */
+  unborn = false;
   /** O próximo passeio é só para sair da água. */
   private out = false;
   noGain = false;
@@ -205,6 +207,16 @@ export class Pet {
   get shore(): number { return this.width - this.pondW; }
   /** Onde a boca encosta para beber: logo depois da margem. */
   get sip(): number { return this.shore + 4; }
+  /** O primeiro da família começa como ovo: o jeito dele é sorteado agora e só aparece quando nasce. */
+  startAsEgg(): void {
+    const t = anyTraits(this.sp, this.rnd);
+    this.unborn = true;
+    this.x = this.eggX + this.reach + 14;
+    this.y = 0;
+    this.egg = { ...t, x: this.eggX, laidAt: this.now - BAL.eggHours * 3_600_000, bonusMin: 0, warmedAt: this.now, mate: null };
+    this.wasReady = true;
+    this.begin('unborn');
+  }
   /** Até onde as coisas rolam e caem: um pouco antes da água. */
   get bank(): number { return this.shore - 6; }
   /** Até onde ele anda fora do banho: as patas da frente param na margem. */
@@ -276,6 +288,7 @@ export class Pet {
 
   ask(req: Req, at?: number): Verdict {
     const p = this.patience;
+    if (this.unborn) return 'ignored';
     if (p.broken[req] > 0) return 'broken';
     if (this.act === 'farewell' || this.act === 'held' || p.bounced(req)) return 'ignored';
     this.cared();
@@ -298,7 +311,7 @@ export class Pet {
   }
   /** Chama até um ponto do chão. */
   call(x: number): boolean {
-    if (!this.casual || this.asleep || this.focus) return false;
+    if (this.unborn || !this.casual || this.asleep || this.focus) return false;
     this.sinceCare = 0;
     this.target = clamp(x, 18, this.dry);
     // Se já estiver vindo, só muda o destino.
@@ -316,7 +329,7 @@ export class Pet {
 
   /** Pega no colo. Não dá no meio de uma refeição, de um sopro ou de uma despedida. */
   grab(x: number, y: number): boolean {
-    if (!this.casual && this.act !== 'land' && this.act !== 'stretch' && this.act !== 'ball') return false;
+    if (this.unborn || !this.casual && this.act !== 'land' && this.act !== 'stretch' && this.act !== 'ball') return false;
     if (this.mouse) this.mouse.fled = true;
     this.cared();
     this.begin('held');
@@ -344,6 +357,7 @@ export class Pet {
   /** Clique no ovo: aquece ou, se estiver na hora, abre. */
   touchEgg(): 'warmed' | 'hatching' | 'waiting' | null {
     const e = this.egg;
+    if (this.unborn) { if (this.act === 'unborn') this.begin('hatch'); return this.act === 'hatch' ? 'hatching' : null; }
     if (!e || this.act === 'farewell' || this.must.includes('farewell')) return null;
     this.cared();
     if (this.eggReady) {
@@ -403,6 +417,7 @@ export class Pet {
   giveTreat(id: string): 'ok' | 'short' | 'busy' | 'wait' {
     const it = itemById(id);
     if (!it || !isTreat(it) || this.coins < it.price) return 'short';
+    if (this.unborn) return 'busy';
     if (!this.casual || this.asleep) return 'busy';
     if (this.treatWait > 0) { this.cared(); this.bother(BAL.stress.refuse); if (this.casual && this.y === 0 && !this.focus) this.begin('refuse'); return 'wait'; }
     this.cared();
@@ -416,6 +431,7 @@ export class Pet {
 
   /** Começa a ler ao seu lado. Conta pelo relógio; 0 minutos é sem hora para acabar. */
   startFocus(min: number): void {
+    if (this.unborn) return;
     this.cared();
     this.focus = { start: this.now, end: min ? this.now + min * 60_000 : 0, book: Math.floor(this.rnd() * 5) };
     this.visitors.forEach((v) => { v.left = 0; });
@@ -439,6 +455,8 @@ export class Pet {
   update(dt: number): void {
     this.now += dt * 1000;
     this.t += dt;
+    // No ovo, só o tempo e o céu passam.
+    if (this.unborn && this.act === 'unborn') { this.fx.length = 0; this.airs(dt); return; }
     this.sinceCare += dt;
     this.neglect += dt;
     this.wokeAgo += dt;
@@ -553,6 +571,7 @@ export class Pet {
   /** O que mudou enquanto a janela estava fechada ou o computador, suspenso. */
   away(s: number): void {
     this.now += s * 1000;
+    if (this.unborn) { if (this.egg) this.egg.laidAt = this.now - BAL.eggHours * 3_600_000; return; }
     const h = s / 3600, floor = BAL.awayFloor;
     for (const k of KEYS) {
       const n = this.needs[k], d = BAL.decay[k] * h;
@@ -943,6 +962,9 @@ export class Pet {
     else if (d.act in RUN) { this.act = d.act; if (typeof d.pose === 'string') this.pose = d.pose as Pose; }
     else this.begin('rest');
     this.wasReady = this.eggReady;
+    // No ovo só fica quem tem ovo.
+    if (this.unborn && !this.egg) this.unborn = false;
+    if (this.unborn && this.act !== 'hatch') this.begin('unborn');
   }
   /** O sexo salvo, se fizer sentido para a espécie; quem precisa de par e não tinha, ganha um sorteio. */
   private sexOf(v: unknown): Life['sex'] {
@@ -954,7 +976,7 @@ export class Pet {
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
   'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
-  'wait', 'target', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
+  'wait', 'target', 'unborn', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'items', 'house', 'drops', 'tufts', 'tuft',
 ];
 const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
