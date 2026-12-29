@@ -1,3 +1,4 @@
+import type { Part } from '../core/acts/touch';
 import type { Mood } from '../core/mood';
 import type { Needs, Pet } from '../core/pet';
 import type { Req } from '../core/requests';
@@ -110,7 +111,8 @@ export function copiedLine(): string {
 /** O que a interface pode pedir ao jogo. */
 export interface Actions {
   pet: Pet;
-  ask(req: Req): void;
+  /** `part`: onde a mão tocou, no carinho. */
+  ask(req: Req, part?: Part): void;
   egg(): void;
   /** Apresenta o pet à pretendente. */
   court(): void;

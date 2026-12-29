@@ -1,9 +1,11 @@
 import { Container, Sprite } from 'pixi.js';
 import { artDef } from '../../art/manifest';
 import { drape } from '../drape';
+import { pieceAt } from '../hit';
 import { Gait } from '../gait';
 import { tex } from '../../art/textures';
 import type { Mood } from '../../core/mood';
+import type { Part as Touched } from '../../core/acts/touch';
 import type { Pose } from '../../core/pet';
 import type { Slot } from '../../core/shop';
 import type { View } from '../rigs';
@@ -135,9 +137,10 @@ export class Rig {
     // Rolando na lama, tomba de lado em torno do meio do corpo.
     this.tilt += (tilt - this.tilt) * Math.min(1, dt * 9);
     if (abs(this.tilt) < 0.01) { this.root.rotation = 0; this.root.pivot.set(0, 0); return this.reachDown(); }
-    const sgn = Math.sign(this.root.scale.x) || 1, a = this.tilt * sgn, high = 10 * k;
+    const sgn = Math.sign(this.root.scale.x) || 1, a = this.tilt * sgn, high = 10 * k, sunk = Math.min(1, abs(this.tilt) / 2.8) * 3.5 * k * size;
     this.root.rotation = a;
-    this.root.pivot.set(Math.sin(a) * high * sgn, -high + Math.cos(a) * high);
+    // De costas, o corpo desce até encostar no chão.
+    this.root.pivot.set((Math.sin(a) * high - sunk * Math.sin(a)) * sgn, -high + Math.cos(a) * high - sunk * Math.cos(a));
   }
   /** Troca de vista com um giro rápido: as peças já entram no lugar, sem atravessar o corpo. */
   private face(seen: Seen, dt: number): void {
@@ -163,6 +166,14 @@ export class Rig {
     const m = this.mouth(), s = this.root.scale, cap = (v: number) => Math.max(-9, Math.min(9, v)) * this.dip;
     this.spots.head.x += Math.round(cap((this.bite.x - m.x) / s.x));
     this.spots.head.y += Math.round(cap((this.bite.y - m.y) / s.y));
+  }
+  /** Que parte está neste ponto da tela. De quatro, a barriga é embaixo e as costas, em cima; o traseiro faz as vezes do rabo que ela não tem. */
+  part(x: number, y: number): Touched {
+    const p = pieceAt(['head', 'legF', 'legB', 'body', 'legFB', 'legBB'] as const, this.spots, this.art, x, y);
+    if (p.name === 'head') return 'head';
+    if (this.seen === 'back') return y > p.y ? 'tail' : 'back';
+    if (p.name !== 'body' || this.seen === 'front') return 'belly';
+    return (x - p.x) * (Math.sign(this.root.scale.x) || 1) < -p.w * 0.3 ? 'tail' : y > p.y + p.h * 0.1 ? 'belly' : 'back';
   }
   mouth(): { x: number; y: number } {
     const [x, y] = mouthOf(this.stage), a = artDef(`capybara/${this.stage}/head`);
@@ -243,6 +254,13 @@ export class Rig {
       }
       case 'gulp': { const q = abs(sin(pt * 5)) * k; face = pt < 0.9 ? 'closed' : 'happy'; w = { body: [0, 0.5, 0.05], head: [1.5, -q * 0.7, -0.16 - q * 0.04] }; break; }
       case 'front': case 'back': seen = v.pose; w = { head: [0, breath], body: [0, breath * 0.3] }; break;
+      // No carinho: a cabeça se esfrega na mão, de olhos fechados.
+      case 'nuzzle': { const s = sin(t * 4) * k; face = 'closed'; w = { body: [0.6, 0, 0.02], head: [1.5 + s * 0.7, s * 0.6, -0.1 + s * 0.06] }; break; }
+      // Rola de costas e mostra a barriga, com as patas moles no ar.
+      case 'roll': { const s = sin(t * 2.6) * k; face = t % 3 < 2.2 ? 'happy' : 'closed'; tilt = 2.85 + s * 0.06; w = { body: [0, 0, 0], head: [0.5, 5, -0.35 + s * 0.05], legF: [0, -1, 0.35 + s * 0.16], legFB: [0, -1, 0.1 - s * 0.16], legB: [0, -1, -0.35 - s * 0.14], legBB: [0, -1, -0.1 + s * 0.14] }; break; }
+      case 'arch': { const s = Math.min(1, pt / 0.4); face = 'closed'; w = { body: [0, -1.5 * s, 0.04 * s], head: [1.5 * s, 2 * s + breath, 0.18 * s], legF: [-1 * s, 0, 0.08 * s], legB: [1 * s, 0, -0.08 * s] }; break; }
+      case 'startle': { const s = Math.max(0, 1 - pt / 0.5); drop = -3 * s * (pt < 0.12 ? pt / 0.12 : 1); face = ''; w = { body: [-1 * s, 0, -0.05 * s], head: [-1.5 * s, -2 * s, -0.16 * s] }; break; }
+      case 'chase': { const s = sin(t * 5) * k; this.behind = true; face = 'happy'; w = { body: [s * 0.5, 0, 0], head: [1, 1.5 + s * 0.4, -0.2 + s * 0.05], legF: [0, Math.min(0, s * -2)], legB: [0, Math.min(0, s * 2)] }; break; }
       // De quatro patas, o aceno é com a cabeça e uma pata da frente.
       case 'wave': { const s = sin(t * 5) * k; face = 'happy'; w = { body: [-0.5, 0, -0.05], head: [0, -1 + s * 1.2, -0.12 + s * 0.06], legF: [2, -3, -0.9 + s * 0.2] }; break; }
       // Parada: movimentos lentos e pequenos, que mal se notam.

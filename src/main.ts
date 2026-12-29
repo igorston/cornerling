@@ -161,8 +161,8 @@ async function start(): Promise<void> {
   };
   const act: Actions = {
     pet,
-    ask(req: Req) {
-      const r = pet.ask(req);
+    ask(req: Req, part) {
+      const r = pet.ask(req, undefined, part);
       say(TXT.did[r]);
       if ((r === 'ok' || r === 'queued') && req !== 'sleep') mission(req);
       sync(); persist();
@@ -302,6 +302,10 @@ async function start(): Promise<void> {
   // ---------- mouse e toque ----------
   /** Onde o botão desceu em cima do pet; vira colo se a mão andar, e carinho se não. */
   let press: { x: number; y: number } | null = null;
+  /** Os últimos pontos do gesto com a bolinha na mão, para a força do arremesso. */
+  let toss: { x: number; y: number; at: number }[] | null = null;
+  /** Afago sem apertar: a mão que vai e volta sobre ele. Conta as viradas, e depois de um carinho descansa. */
+  const rub = { x: 0, dir: 0, turns: 0, from: 0, rest: 0 };
   // Durante o arraste o ponteiro passa por cima de outras coisas, e offsetX mudaria de referência.
   const local = (e: PointerEvent) => { const r = app.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   // Qualquer gesto pede um quadro já, mesmo com a cena em ritmo baixo.
@@ -313,6 +317,7 @@ async function start(): Promise<void> {
     const at = local(e), what = scene.at(at.x, at.y), { x, y } = scene.toWorld(at.x, at.y);
     if (what === 'egg') act.egg();
     else if (what === 'suitor') act.court();
+    else if (pet.holdBall(x, y, true)) { toss = [{ x, y, at: e.timeStamp }]; app.canvas.setPointerCapture(e.pointerId); }
     else if (what === 'pet') { press = at; app.canvas.setPointerCapture(e.pointerId); }
     else if (pet.act !== 'ball' && scene.thing(at.x, at.y)) { const o = scene.thing(at.x, at.y)!; if (pet.playWith(o.id, o.n)) say(TXT.called); }
     else if (pet.act === 'ball') { pet.ask('play', x); persist(); }
@@ -325,12 +330,27 @@ async function start(): Promise<void> {
     const hand = { x: p.x, y: Math.max(0, p.y - pet.z - pet.build.tall * 0.45) };
     if (press && !carrying && Math.hypot(at.x - press.x, at.y - press.y) > 6 && pet.grab(hand.x, hand.y)) { carrying = true; say(TXT.held); queueMicrotask(sync); }
     if (carrying) pet.drag(hand.x, hand.y);
+    if (toss) { if (pet.holdBall(p.x, p.y)) { toss.push({ x: p.x, y: p.y, at: e.timeStamp }); if (toss.length > 6) toss.shift(); } else toss = null; app.canvas.style.cursor = 'grabbing'; return; }
     const over = e.target === app.canvas ? scene.at(at.x, at.y) : null;
     app.canvas.style.cursor = carrying ? 'grabbing' : over === 'pet' ? 'grab' : over || (e.target === app.canvas && scene.thing(at.x, at.y)) ? 'pointer' : '';
     if (Math.abs(p.x - pet.x) < 46) pet.notice();
+    // Três viradas de uns 8 pixels, em pouco tempo, são um afago. Um só: a mão que continua ali não insiste.
+    if (over === 'pet' && !press && !carrying && e.pointerType === 'mouse' && e.timeStamp > rub.rest) {
+      const d = at.x - rub.x;
+      if (e.timeStamp - rub.from > 1600) { rub.turns = 0; rub.from = e.timeStamp; }
+      if (Math.abs(d) > 8) { if (rub.dir && Math.sign(d) !== rub.dir) rub.turns++; rub.dir = Math.sign(d); rub.x = at.x; }
+      if (rub.turns >= 3) { rub.turns = 0; rub.rest = e.timeStamp + 20_000; act.ask('pet', scene.touch(at.x, at.y)); }
+    } else { rub.x = at.x; rub.dir = 0; rub.turns = 0; }
   });
   const letGo = (e: PointerEvent) => {
-    if (carrying) { pet.drop(); say(TXT.dropped); persist(); } else if (press && e.type === 'pointerup') act.ask('pet');
+    if (toss) {
+      // A velocidade vem dos últimos instantes. Um clique parado joga como antes.
+      const a = toss[0], b = toss[toss.length - 1], s = Math.max(0.016, (e.timeStamp - a.at) / 1000), still = toss.length < 3 || Math.hypot(b.x - a.x, b.y - a.y) < 3;
+      if (still || e.type !== 'pointerup') { pet.flingBall(0, 0); if (e.type === 'pointerup') pet.ask('play', b.x > pet.x ? b.x + 60 : b.x - 60); } else pet.flingBall((b.x - a.x) / s, (b.y - a.y) / s);
+      toss = null;
+      return persist();
+    }
+    if (carrying) { pet.drop(); say(TXT.dropped); persist(); } else if (press && e.type === 'pointerup') act.ask('pet', scene.touch(press.x, press.y));
     press = null;
     carrying = false;
     queueMicrotask(sync);

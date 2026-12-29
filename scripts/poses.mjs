@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
-const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver', 'shift', 'around', 'doze', 'preen', 'wiggle', 'tap', 'wave', 'gulp', 'front', 'back', 'wipe', 'walk:front', 'walk:back'];
+const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver', 'shift', 'around', 'doze', 'preen', 'wiggle', 'tap', 'wave', 'nuzzle', 'roll', 'arch', 'startle', 'chase', 'gulp', 'front', 'back', 'wipe', 'walk:front', 'walk:back'];
 // ONLY=sit,eat restringe as poses; BIG=1 mostra cada quadro maior.
 // Em `drink` (e em `eat`, para quem come do chão), um risco vermelho marca onde a boca precisa chegar,
 // no mesmo lugar em que a cena o põe: na água logo à frente, a `stretch` dele.

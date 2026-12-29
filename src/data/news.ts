@@ -5,6 +5,8 @@
 export const NEWS: { n: number; list: [what: string, how: string][] }[] = [
   {
     n: 1, list: [
+      ['Carinho com resposta', 'ele reage à cabeça, à barriga, às costas e ao rabo, e cada um do seu jeito. Passar o mouse de um lado para o outro também vale.'],
+      ['Arremesso', 'na brincadeira, segure a bolinha, puxe e solte.'],
       ['Estações do ano', 'o quintal muda no outono, no inverno, na primavera e no verão, e ele nota.'],
       ['Visitas que brincam', 'os dois passeiam, jogam a bolinha, bebem e cochilam juntos.'],
       ['Cópia automática', 'em Opções, o jogo pode guardar tudo em um arquivo do seu computador.'],

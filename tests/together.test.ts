@@ -8,6 +8,8 @@ import { imagined, isWet, seasonAt, SEEN, seenOf, SKIES, turned, type Sky } from
 import { startVisit, visitRate } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
 import { STILLS } from '../src/core/acts/still';
+import { answer, PARTS } from '../src/core/acts/touch';
+import { capybara } from '../src/species/capybara';
 import { fits } from '../src/core/yard';
 import { isNook, ITEMS } from '../src/core/shop';
 import { BAL, DAY } from '../src/data/balance';
@@ -758,7 +760,7 @@ describe('outras espécies', () => {
   const blob: Species = {
     id: 'blob', name: 'Bolota', about: 'Rola.', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
     build: { baby: { reach: 8, mouth: 8, tall: 16, stretch: 9 }, teen: { reach: 10, mouth: 10, tall: 20, stretch: 11 }, adult: { reach: 12, mouth: 12, tall: 24, stretch: 13 } }, nap: 0,
-    variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', face: 'head', idles: ['still'], food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
+    variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', face: 'head', touch: { best: 'head', worst: null, after: 'sit' }, idles: ['still'], food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
     moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', dens: [{ name: 'Gota', light: null }, { name: 'Poça', light: null }, { name: 'Lago', light: null }], say: {}, places: ['no lago'],
   };
@@ -862,6 +864,72 @@ describe('outras espécies', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
     const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/(dragon|capybara)|from '[^']*(dragon|capybara)/.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
+  });
+});
+
+describe('resposta ao toque', () => {
+  const near = (sp: Species, temper: string, love: number, seed = 1) => { const p = make(80, seed, sp); p.life.temper = temper; p.love = love; p.begin('rest'); return p; };
+  it('cada parte tem a sua resposta, e cada temperamento, a dele', () => {
+    for (const sp of SPECIES) {
+      const all = Object.keys(sp.tempers).map((t) => { const p = near(sp, t, 80), list = PARTS.map((part) => answer(p, part).map(([pose]) => pose).join()); expect(new Set(list).size, `${sp.id} ${t}`).toBe(4); return list.join('|'); });
+      expect(new Set(all).size, sp.id).toBe(all.length);
+    }
+  });
+  it('com pouco afeto ele estranha, menos onde mais gosta; com confiança, vira a barriga', () => {
+    const p = near(dragon, 'calm', 10);
+    expect(answer(p, 'belly')[0][0]).toBe('startle');
+    expect(answer(p, 'head')[0][0]).toBe('nuzzle');
+    p.love = 80;
+    expect(answer(p, 'belly')[0][0]).toBe('roll');
+    // O esquentado não quer a mão na barriga: avisa, sem brigar, e continua sendo carinho.
+    const q = near(dragon, 'hot', 60), before = q.love;
+    q.ask('pet', undefined, 'belly');
+    expect(q.reply.map(([pose]) => pose)).toEqual(['startle', 'angry']);
+    expect([q.love > before, q.patience.stress]).toEqual([true, 0]);
+  });
+  it('a resposta acontece inteira, no lugar, e o ganho é o mesmo em toda parte', () => {
+    for (const sp of SPECIES) for (const stage of ['baby', 'adult'] as const) {
+      const got = PARTS.map((part) => {
+        const p = near(sp, 'calm', 60), x = p.x, coins = p.coins, seen: string[] = [];
+        p.life.stage = stage;
+        p.ask('pet', undefined, part);
+        const want = p.reply.map(([pose]) => pose), love = p.love;
+        until(p, () => { if (p.act === 'pet' && seen.at(-1) !== p.pose) seen.push(p.pose); return p.act !== 'pet'; }, 12);
+        expect(seen, `${sp.id} ${stage} ${part}`).toEqual(want);
+        expect([p.x, p.y]).toEqual([x, 0]);
+        return [love.toFixed(2), p.coins - coins].join();
+      });
+      expect(new Set(got).size).toBe(1);
+    }
+  });
+  it('insistir continua irritando, e dormindo ele só se ajeita', () => {
+    const p = near(dragon, 'calm', 80), got = [];
+    for (let i = 0; i < 6; i++) { got.push(p.ask('pet', undefined, 'back')); run(p, 0.6); }
+    expect(got.slice(0, 3)).toEqual(['ok', 'ok', 'ok']);
+    expect(got).toContain('tooMuch');
+    const s = near(capybara, 'calm', 80);
+    s.begin('sleep'); until(s, () => s.asleep, 60);
+    s.ask('pet', undefined, 'head');
+    run(s, 1);
+    expect([s.asleep, s.react?.kind]).toEqual([true, 'wag']);
+  });
+  it('a bolinha vai com a força do gesto, também para o fundo, e nunca sai do quintal', () => {
+    for (const [vx, vy] of [[90, 60], [-90, 60], [500, 900], [-500, -900], [0, 0]]) {
+      const p = make(60, 3); p.x = 100; p.ask('play'); until(p, () => p.act === 'ball' && p.t > 0.2, 5);
+      const b = p.ball!;
+      expect(p.holdBall(b.x + 80, b.y + b.z, true)).toBe(false);
+      expect(p.holdBall(b.x, b.y + b.z + 5, true)).toBe(true);
+      p.holdBall(120, 30);
+      const x = b.x, z = b.z;
+      run(p, 1.5);
+      expect([b.x, p.pose, p.act]).toEqual([x, 'bow', 'ball']);
+      p.flingBall(vx, vy);
+      run(p, 0.3);
+      if (vx) expect(Math.sign(b.x - x)).toBe(Math.sign(vx));
+      if (vy > 0) expect(b.z).toBeGreaterThan(z);
+      for (let i = 0; i < 400; i++) { run(p, 0.05); expect(b.z).toBeGreaterThanOrEqual(0); expect(b.z).toBeLessThanOrEqual(40); expect(b.x).toBeLessThanOrEqual(p.bank); }
+      expect(p.act).not.toBe('ball');
+    }
   });
 });
 

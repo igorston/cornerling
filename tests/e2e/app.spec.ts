@@ -1183,3 +1183,55 @@ test('novidades: aparecem uma vez para quem já joga, no menu, e nunca para quem
   await expect(page.getByRole('link', { name: 'Conte o que achou, no GitHub' })).toHaveAttribute('rel', 'noreferrer');
   expect([errors, requests]).toEqual([[], []]);
 });
+
+test('toque: cada parte do corpo desenhado é a que a mão alcança, em toda idade e lado', async ({ page }) => {
+  for (const kind of ['dragon', 'capybara']) {
+    await page.goto(`${FILE}?debug=1&pet=${kind}`); await ready(page);
+    const bad = await pet(page, (p, s) => {
+      (window as any).__speed(0); p.update = () => {};
+      const out: string[] = [];
+      for (const stage of ['baby', 'teen', 'adult']) for (const facing of [1, -1]) {
+        p.life = { ...p.life, stage, size: 1 };
+        Object.assign(p, { act: 'rest', pose: 'idle', facing, x: 150, y: 0, z: 9, tz: 9, way: 0 });
+        for (let i = 0; i < 40; i++) s.update(0.05);
+        const k = s.scale, at = (n: string, fx: number, fy: number) => { const b = s.rig.spots[n].getBounds(); return s.touch((b.x + b.width * (facing > 0 ? fx : 1 - fx)) * k, (b.y + b.height * fy) * k); };
+        const got = p.sp.id === 'dragon' ? { head: at('head', 0.55, 0.6), belly: at('body', 0.72, 0.55), back: at('wing', 0.55, 0.4), tail: at('tail', 0.12, 0.35) } : { head: at('head', 0.6, 0.5), belly: at('body', 0.5, 0.85), back: at('body', 0.45, 0.2), tail: at('body', 0.06, 0.5) };
+        for (const [want, is] of Object.entries(got)) if (want !== is) out.push(`${stage} ${facing} ${want}: ${is}`);
+      }
+      return out;
+    });
+    expect(bad, kind).toEqual([]);
+  }
+});
+
+test('toque: clicar, afagar sem apertar e arremessar a bolinha com o mouse', async ({ page }) => {
+  const { errors } = await boot(page);
+  await page.evaluate(() => { const w = window as any; w.__sky('clear'); w.__prefs.seen = ['drag', 'focus']; });
+  const box = (await page.locator('canvas').boundingBox())!;
+  const place = () => pet(page, (p, s) => { p.traveler = true; p.coinWait = p.sceneWait = 9e9; p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.love = 80; p.patience.pets = 0; p.patience.stress = 0; p.begin('rest'); p.wait = 999; p.still = 'stand'; const c = s.toCss(p.x, p.z + p.build.tall * 0.5); return [c.x, c.y]; });
+  let [x, y] = await place();
+  await page.mouse.click(box.x + x, box.y + y);
+  await expect.poll(() => pet(page, (p) => p.act)).toBe('pet');
+  await page.waitForFunction(() => (window as any).__pet.act !== 'pet');
+  // Só passar por cima não é carinho; ir e voltar, sim, e uma vez só.
+  [x, y] = await place();
+  await page.mouse.move(box.x + x - 60, box.y + y); await page.mouse.move(box.x + x + 60, box.y + y, { steps: 8 });
+  expect(await pet(page, (p) => p.act)).toBe('rest');
+  await place();
+  for (let i = 0; i < 12; i++) { await page.mouse.move(box.x + x + (i % 2 ? 14 : -14), box.y + y, { steps: 3 }); }
+  await expect.poll(() => pet(page, (p) => p.act)).toBe('pet');
+  expect(await pet(page, (p) => Math.round(p.patience.pets))).toBe(1);
+  await page.waitForFunction(() => (window as any).__pet.act !== 'pet');
+  // Segura a bolinha, puxa e solta.
+  await pet(page, (p) => { p.x = 130; p.needs.fun = 40; p.begin('rest'); p.ask('play'); });
+  await page.waitForFunction(() => { const p = (window as any).__pet; return p.act === 'ball' && p.ball && p.ball.y < 30; });
+  const grab = await pet(page, (p, s) => { (window as any).__speed(0); const c = s.toCss(p.ball.x, p.ball.y + p.ball.z + 5); return [c.x, c.y]; });
+  await page.mouse.move(box.x + grab[0], box.y + grab[1]);
+  await page.mouse.down();
+  expect(await pet(page, (p) => p.ballHeld)).toBe(true);
+  await page.mouse.move(box.x + grab[0] + 50, box.y + grab[1] - 40, { steps: 6 });
+  await page.mouse.up();
+  const v = await pet(page, (p) => [p.ballHeld, p.ball.vx > 20, p.ball.vy > 10, p.ball.vz > 0]);
+  expect(v).toEqual([false, true, true, true]);
+  expect(errors).toEqual([]);
+});

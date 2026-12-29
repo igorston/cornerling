@@ -1,9 +1,11 @@
 import { Container, Sprite } from 'pixi.js';
 import { artDef } from '../../art/manifest';
 import { drape } from '../drape';
+import { pieceAt } from '../hit';
 import { Gait } from '../gait';
 import { tex } from '../../art/textures';
 import type { Mood } from '../../core/mood';
+import type { Part as Touched } from '../../core/acts/touch';
 import type { Pose } from '../../core/pet';
 import type { Slot } from '../../core/shop';
 import type { View } from '../rigs';
@@ -182,7 +184,7 @@ export class Rig {
     this.headTurn += ((this.behind && seen === 'side' ? -1 : 1) - this.headTurn) * Math.min(1, dt * 7);
     this.spots.head.scale.x = turnIn(this.headSpin) * (abs(this.headTurn) < 0.35 ? 0.35 * Math.sign(this.headTurn || 1) : this.headTurn);
     // De costas para o chão, a asa fica escondida embaixo dele.
-    this.spots.wing.visible = this.spots.wingR.visible = v.pose !== 'wallow';
+    this.spots.wing.visible = this.spots.wingR.visible = v.pose !== 'wallow' && v.pose !== 'roll';
     // Vistas de trás ou de frente, as asas recolhidas ficam estreitas; só o emburrado as deixa caídas e largas.
     if (back) { const slim = v.pose === 'sulk' ? 1 : 0.58; this.spots.wing.scale.x = slim; this.spots.wingR.scale.x = -slim; }
     // Tomba o corpo inteiro em torno do meio, e o apoia no chão pelas costas.
@@ -223,6 +225,13 @@ export class Rig {
     this.spots.head.y += Math.round(cap(dy));
     this.spots.neck.x += Math.round(cap(dx) * 0.5);
     this.spots.neck.y += Math.round(cap(dy) * 0.5);
+  }
+  /** Que parte está neste ponto da tela. Em pé, a barriga é o lado da frente do tronco, e as costas, o de trás. */
+  part(x: number, y: number): Touched {
+    const p = pieceAt(['armF', 'wing', 'head', 'legF', 'body', 'legB', 'armB', 'tail', 'wingR'] as const, this.spots, this.art, x, y);
+    if (p.name === 'head' || p.name === 'tail') return p.name;
+    if (p.name.startsWith('wing') || this.seen === 'back') return 'back';
+    return p.name !== 'body' || this.seen === 'front' || (x - p.x) * (Math.sign(this.root.scale.x) || 1) > -p.w * 0.1 ? 'belly' : 'back';
   }
   mouth(): { x: number; y: number } {
     const [x, y] = mouthOf(this.stage), a = artDef(`dragon/${this.stage}/head`);
@@ -289,6 +298,13 @@ export class Rig {
         w = { body: [-1, 0, 0.42], neck: [4, 5 - q, 0.3], head: [4, 6 - q * 1.2, -0.12 - q * 0.05], armF: [5, 5, 0.1], armB: [5, 5, 0.1], legF: [-3, 0], legB: [-3, 0], tail: [-3, -2, 0.3 + sin(t * 3) * 0.08 * k], wing: [3, 1, 0] };
         break;
       }
+      // No carinho: a cabeça se esfrega na mão, de olhos fechados, e o rabo acompanha.
+      case 'nuzzle': { const s = sin(t * 5) * k; face = 'closed'; w = { ...w, body: [1, 0, 0.05], head: [2 + s * 0.8, s * 0.7, -0.08 + s * 0.07], armF: [1, 0, 0.1], tail: wag(4, 0.18) }; break; }
+      case 'roll': { const s = sin(t * 3) * k; face = t % 3 < 2.2 ? 'happy' : 'closed'; tilt = -1.5 + s * 0.07; w = { body: [0, 0], head: [-1, 2, 0.12 + s * 0.05], legF: [2, 1, -0.5 + s * 0.2], legB: [2, 1, -0.5 - s * 0.2], armF: [2, 0, -0.5 - s * 0.15], armB: [2, 0, -0.5 + s * 0.15], tail: [7, 4, -1.75 + s * 0.1], wing: [3, 5, -0.35] }; break; }
+      case 'arch': { const s = Math.min(1, pt / 0.4); face = 'closed'; w = { ...w, body: [0, -1.5 * s, 0.16 * s], head: [3 * s, 3 * s + breath, 0.16 * s], wing: [0, -1 * s, 0.35 * s], tail: [0, -2 * s, 0.5 * s + sin(t * 3) * 0.06 * k], armF: [2 * s, 2 * s, 0], armB: [2 * s, 2 * s, 0] }; break; }
+      case 'startle': { const s = Math.max(0, 1 - pt / 0.5); drop = -4 * s * (pt < 0.12 ? pt / 0.12 : 1); face = 'side'; w = { ...w, body: [-1.5 * s, 0, -0.12 * s], head: [-3 * s, -2 * s, -0.16 * s], armF: [1, -2 * s, -0.7 * s], armB: [1, -2 * s, -0.7 * s], tail: [0, -1, 0.4 * s], wing: [0, -1, 0.5 * s] }; break; }
+      // Procura o rabo, que foge da vista dele.
+      case 'chase': { const s = sin(t * 6) * k; this.behind = true; face = 'happy'; w = { ...w, body: [s * 0.6, 0, -0.05], head: [1, 3 + s * 0.4, -0.3 + s * 0.05], tail: [0, -1, 0.2 + s * 0.34] }; break; }
       // O aceno de quem se despede: a pata no alto, de um lado para o outro.
       case 'wave': { const s = sin(t * 6) * k; face = 'happy'; w = { ...w, body: [-0.5, 0, -0.06], head: [0, -1 + breath, -0.05], armF: [3, -5, -1.7 + s * 0.35], tail: wag(4, 0.2) }; break; }
       // Parado: movimentos lentos e pequenos, que mal se notam.

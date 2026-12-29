@@ -118,6 +118,8 @@ export function coins(p: Pet, dt: number): void {
 export function ball(p: Pet, dt: number): void {
   const b = p.ball;
   if (!b || p.step === 1) return p.hold('hop', 1.4, 'sit');
+  // Com a bolinha na sua mão, ele espera o arremesso, pronto para correr.
+  if (p.ballHeld) { p.pose = 'bow'; p.t = 0; if (Math.abs(b.x - p.x) > 6) p.facing = b.x > p.x ? 1 : -1; return; }
   p.pose = 'run';
   p.tz = b.z;
   const near = p.go(b.x, p.byUser ? BAL.speed.run : BAL.speed.run * 0.75, dt, 12);
@@ -137,6 +139,5 @@ export function ball(p: Pet, dt: number): void {
   b.vx = dir * (34 + p.rnd() * 36);
   b.vy = 60 + p.rnd() * 45;
 }
-export const pet = (p: Pet): void => p.hold('hop', 1.6);
 export const lick = (p: Pet): void => p.hold('lick', 1.8, 'sit');
 export const refuse = (p: Pet): void => p.hold('refuse', 1.9);

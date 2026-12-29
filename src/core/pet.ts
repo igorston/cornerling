@@ -6,6 +6,7 @@ import { RUN, type Act } from './acts';
 import { ageDays, anySex, anyTraits, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
+import { answer, type Part } from './acts/touch';
 import { playOf, toysOf } from './acts/toys';
 import { hoardSize, isTreat, isYard, itemById, type Decor, type Worn } from './shop';
 import { isStamp, stampsOf, type Page } from './stamps';
@@ -28,13 +29,15 @@ export type Pose =
   | 'gaze' | 'gather' | 'summon' | 'hide' | 'fan' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver'
   // Engolindo, de frente ou de costas para nós, e amassando ou limpando com as patas.
   | 'gulp' | 'front' | 'back' | 'wipe' | 'wave'
+  // No carinho: encosta a cabeça na mão, vira a barriga, arqueia as costas, se assusta e procura o próprio rabo.
+  | 'nuzzle' | 'roll' | 'arch' | 'startle' | 'chase'
   // Parado: o peso de uma pata para a outra, olhar em volta, cochilar em pé, ajeitar asa ou pelo, rebolar e bater a pata.
   | 'shift' | 'around' | 'doze' | 'preen' | 'wiggle' | 'tap';
 export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | 'flake' | 'chip' | 'leaf';
 /** `vx`/`vy` em pixels por segundo; sem eles, cada efeito usa o próprio jeito de voar. */
 export interface Fx { kind: FxKind; x: number; y: number; z: number; vx?: number; vy?: number; }
 /** `y` é a altura acima do chão, e `z`, a distância até o fundo do quintal. */
-export interface Body { x: number; y: number; z: number; vx: number; vy: number; }
+export interface Body { x: number; y: number; z: number; vx: number; vy: number; /** Para o fundo, só na bolinha arremessada. */ vz?: number; }
 /** Fatos que a interface narra para leitores de tela. */
 export type Event =
   | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | Night | 'weather' | 'pause' | 'coin'
@@ -200,6 +203,11 @@ export class Pet {
   /** O montinho de folhas em que ele está (-1: nenhum), e de 0 a 1, o quanto o espalhou. */
   pile = -1;
   kicked = 0;
+  /** A resposta ao carinho de agora, em gestos, e se ele veio da mão (e não de um botão). */
+  reply: [Pose, number][] = [];
+  private byHand = false;
+  /** A bolinha está na mão da pessoa. */
+  ballHeld = false;
   /** O jeito de ficar parado agora, e o que ele observa nesse descanso. */
   still = 'stand';
   sight: { x: number; y: number; z: number } | null = null;
@@ -283,6 +291,8 @@ export class Pet {
   get gaze(): { ahead: number; up: number } | null {
     const from = (x: number, y: number) => ({ ahead: (x - this.x) * this.facing, up: y - this.y - this.z });
     if (this.pointer.t > 0 && (this.act === 'rest' || this.act === 'sit')) return from(this.pointer.x, this.pointer.y);
+    // No carinho, a cabeça procura a mão.
+    if (this.act === 'pet' && this.byHand && this.pose === 'nuzzle') return from(this.pointer.x, this.pointer.y);
     // O vaga-lume do verão voa como o bichinho do dia.
     if (this.firefly) return from(this.firefly.x, this.firefly.y + this.firefly.z);
     if (this.bird) return from(this.bird.x, this.bird.y + this.bird.z);
@@ -410,14 +420,16 @@ export class Pet {
 
   // ---------- o que você faz ----------
 
-  ask(req: Req, at?: number): Verdict {
+  /** `at`: para onde jogar a bolinha. `part`: onde a mão tocou; sem ela, vale a cabeça. */
+  ask(req: Req, at?: number, part?: Part): Verdict {
     const p = this.patience;
     if (this.unborn) return 'ignored';
     if (p.broken[req] > 0) return 'broken';
     if (this.act === 'farewell' || this.act === 'held' || p.bounced(req)) return 'ignored';
     this.cared();
     if (req === 'pet') {
-      const was = this.love, v = this.stroke();
+      this.byHand = part !== undefined;
+      const was = this.love, v = this.stroke(part ?? 'head');
       if (v === 'ok' && p.pets <= 1.2) this.thank(was);
       return v;
     }
@@ -1134,20 +1146,23 @@ export class Pet {
     for (const k of KEYS) if (!(this.asleep && k === 'energy')) this.add(k, -rate[k] * h * (this.asleep ? 0.4 : 1));
     this.addLove(-BAL.loveDecay * h);
   }
-  private stroke(): Verdict {
+  private stroke(part: Part): Verdict {
     const p = this.patience;
     p.pets++;
     if (p.pets > BAL.pets + 0.5) { this.bother(BAL.stress.overPet); return 'tooMuch'; }
     const top = this.asleep ? 20 : this.top;
-    for (let i = 0; i < 3; i++) this.emit('heart', this.x + this.facing * 8 + (i - 1) * 9, top + (i % 2) * 5);
+    // Os corações saem de onde a mão está; onde ele não gosta, não saem.
+    const at = { head: 0.8, belly: 0.1, back: -0.3, tail: -1.1 }[part] * this.reach * this.facing, reply = answer(this, part);
+    if (this.asleep || part !== this.temper.touch.worst) for (let i = 0; i < 3; i++) this.emit('heart', this.x + at + (i - 1) * 9, top * (part === 'head' ? 1 : 0.7) + (i % 2) * 5);
     this.sulkT = Math.max(0, this.sulkT - 15);
     if (p.pets <= 1.2) this.please();
-    if (this.asleep) { this.addLove(BAL.careLove.petAsleep); return 'ok'; }
+    // Dormindo, só se ajeita, sem acordar.
+    if (this.asleep) { this.addLove(BAL.careLove.petAsleep); this.react = { kind: 'wag', t: 1.4 }; return 'ok'; }
     this.addLove(BAL.careLove.pet / p.pets);
     this.add('fun', 6 / p.pets);
     p.stress = Math.max(0, p.stress - 6);
     // Um carinho não interrompe uma refeição, uma leitura nem um voo.
-    if (['rest', 'walk', 'sit', 'look', 'express', 'lick', 'come', 'scratch', 'mirror', 'count', 'host'].includes(this.act)) this.begin('pet');
+    if (['rest', 'walk', 'sit', 'look', 'express', 'lick', 'come', 'scratch', 'mirror', 'count', 'host', 'pet'].includes(this.act)) { this.begin('pet'); this.reply = reply; this.pose = reply[0][0]; }
     return 'ok';
   }
   /** Ele se irrita um pouco e mostra, sem largar o que está fazendo. */
@@ -1162,6 +1177,24 @@ export class Pet {
     if (!this.noGain) this.add(k, this.byUser ? BAL.care[k] : BAL.alone[k]);
     if (this.byUser && !this.noGain) { this.addLove(love); this.please(); this.burst('heart', 2); }
     this.finish(then);
+  }
+  /** Segura a bolinha durante a brincadeira, se a mão estiver sobre ela. `y` é a altura na tela, com a fileira. */
+  holdBall(x: number, y: number, first = false): boolean {
+    const b = this.ball;
+    if (!b || this.act !== 'ball' || this.step !== 0 || (first ? Math.hypot(x - b.x, y - b.y - b.z - 5) > 12 : !this.ballHeld)) return false;
+    this.ballHeld = true;
+    b.x = clamp(x, 8, this.bank);
+    b.y = clamp(y - b.z, 0, 80);
+    b.vx = b.vy = b.vz = 0;
+    return true;
+  }
+  /** Solta com a velocidade do gesto: para os lados, para cima, e um pouco para o fundo ou para a frente. */
+  flingBall(vx: number, vy: number): void {
+    if (!this.ballHeld) return;
+    this.ballHeld = false;
+    if (!this.ball) return;
+    Object.assign(this.ball, { vx: clamp(vx, -140, 140), vy: clamp(vy * 0.7, -30, 95), vz: clamp(vy * 0.18, -22, 22) });
+    this.t = 0;
   }
   throwBall(at?: number): void {
     const b = this.ball ?? { x: this.x + this.facing * 8, y: 60, z: this.z, vx: 0, vy: 0 };
@@ -1182,12 +1215,14 @@ export class Pet {
       }
       m.x += m.vx * dt;
     }
-    for (const b of [this.ball, this.meat, ...this.drops]) if (b) this.fall(b, dt);
+    if (this.act !== 'ball') this.ballHeld = false;
+    for (const b of [this.ball, this.meat, ...this.drops]) if (b && !(b === this.ball && this.ballHeld)) this.fall(b, dt);
   }
   private fall(b: Body, dt: number): void {
     if (b.y > 0 || b.vy !== 0) b.vy -= BAL.gravity * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
+    if (b.vz) { b.z = clamp(b.z + b.vz * dt, 0, BAL.world.deep); b.vz *= Math.exp(-(b.y > 0 ? 0.6 : 3) * dt); }
     if (b.y <= 0) {
       b.y = 0;
       b.vy = b.vy < -22 ? -b.vy * 0.55 : 0;

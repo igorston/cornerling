@@ -6,6 +6,7 @@ import { keyOf, type Placed } from '../core/yard';
 import { Camera } from './Camera';
 import { DEN } from '../species/den';
 import { BAL } from '../data/balance';
+import type { Part } from '../core/acts/touch';
 import { PILES, pileX } from '../core/acts/season';
 import { turned, type seasonAt } from '../core/sky';
 import { RIGS, type Rig, type View } from '../species/rigs';
@@ -202,6 +203,8 @@ export class Scene {
     return Math.abs(x - p.x) < p.build.reach * 1.3 && y > p.y + p.z - 4 && y < p.y + p.z + tall ? 'pet' : null;
   }
 
+  /** Onde a mão toca nele. */
+  touch(cssX: number, cssY: number): Part { return this.rig.part(cssX / this.scale, cssY / this.scale); }
   /** O objeto que está neste ponto, se ele puder brincar com ele. O da frente ganha. */
   thing(cssX: number, cssY: number): Placed | null {
     const { x, y } = this.toWorld(cssX, cssY), p = this.pet;

@@ -31,6 +31,8 @@ export const BAL = {
   stress: { repeat: 14, refuse: 18, overPet: 11, flipSleep: 14, shake: 16, calmPerSec: 0.42, huff: 25, angry: 50, after: 30 },
   /** Cliques iguais mais próximos que isto contam como um só. */
   doubleClick: 0.35,
+  /** Afeto a partir do qual ele já conhece a sua mão, e a partir do qual confia nela. */
+  bond: [35, 70],
   /** Carinhos seguidos que fazem bem, e em quanto tempo cada um "passa". */
   pets: 3,
   petForget: 20,

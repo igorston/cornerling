@@ -53,6 +53,8 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Vai para o seu colo.** Arraste para pegar, ou clique no chão para chamar.
 
+**Responde ao seu carinho.** Na cabeça, na barriga, nas costas ou no rabo, cada um reage do seu jeito, conforme o temperamento e a confiança que já tem em você. Clique, ou passe o mouse de um lado para o outro. E, na brincadeira, dá para segurar a bolinha e arremessar.
+
 **Tem um álbum de figurinhas,** que se enche com o que vocês vivem: os elementos e temperamentos que você conheceu, cada tipo de tempo, os momentos especiais, os cartões-postais e as brincadeiras. Sem prazo e sem cobrança: ele se completa aos poucos, ao longo de meses.
 
 **Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Ele ganha moedas quando recebe um cuidado de que precisava (a Ficha conta quantos já renderam no dia), quando lê com você no foco e, algumas vezes por dia, quando caem do céu. Na Lojinha, as moedas compram petiscos com reações engraçadas, enfeites, coisas para a casa, caminhas, capas para o livro e uma moradia que cresce em três níveis: do dragão, a toca, a gruta e a torre; da capivara, o abrigo, a cabana e a palafita. É lá que ele dorme e se abriga do tempo que detesta: entra de costas pela porta, se vira e se ajeita, de um jeito em cada moradia e em cada caminha. A caminha cresce junto com ele. E ele usa o que você compra: balança, sopra o catavento, bebe na fonte, espia pela porta do cogumelo. Clique em um objeto para mandá-lo até lá.

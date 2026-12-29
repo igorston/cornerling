@@ -1,4 +1,5 @@
 import type { Color } from '../art/px';
+import type { Taste } from '../core/acts/touch';
 import type { Event, Pose } from '../core/pet';
 
 /**
@@ -57,6 +58,8 @@ export interface Temper {
   food: number; energy: number; fun: number; patience: number; likes: Record<string, number>;
   /** Rapidez com que o humor sobe e desce (1 = normal). */
   swing: number;
+  /** Onde gosta de carinho, onde não gosta, e como agradece (`core/acts/touch.ts`). */
+  touch: Taste;
   /** Os jeitos de ficar parado que são dele (`STILLS`, em `core/acts/still.ts`): pelo menos um. */
   idles: readonly string[];
   /** Peso de cada necessidade no humor, e o quanto petiscos e moedas alegram (1 = normal). */
