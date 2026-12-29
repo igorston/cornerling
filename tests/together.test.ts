@@ -140,7 +140,7 @@ describe('humor', () => {
   it('a moradia abriga do clima que ele detesta: incomoda menos, e mais ainda a cada nível', () => {
     for (const sp of SPECIES) {
       const week = (den: number) => {
-        const p = make(80, 3, sp); p.sky = sp.id === 'dragon' ? 'rain' : 'snow';
+        const p = make(80, 3, sp); p.sky = ({ dragon: 'rain', capybara: 'snow', dog: 'hot' } as const)[sp.id as 'dog'];
         if (sp.id === 'dragon') p.life.element = 'fire';
         expect(p.variant.feels[p.climate!].like).toBe(-1);
         // Sem o poder, que aliviaria de outro jeito.
@@ -762,7 +762,7 @@ describe('outras espécies', () => {
     build: { baby: { reach: 8, mouth: 8, tall: 16, stretch: 9 }, teen: { reach: 10, mouth: 10, tall: 20, stretch: 11 }, adult: { reach: 12, mouth: 12, tall: 24, stretch: 13 } }, nap: 0,
     variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {}, marks: [], rares: { albino: {}, shiny: {} } } }, tempers: { zen: { name: 'zen', face: 'head', touch: { best: 'head', worst: null, after: 'sit' }, idles: ['still'], food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
-    moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', dens: [{ name: 'Gota', light: null }, { name: 'Poça', light: null }, { name: 'Lago', light: null }], say: {}, places: ['no lago'],
+    moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', habits: [], food: 'thing/meat-raw', dens: [{ name: 'Gota', light: null }, { name: 'Poça', light: null }, { name: 'Lago', light: null }], say: {}, places: ['no lago'],
   };
   it('vive um dia, cresce e deixa filhote sem nada de dragão', () => {
     const p = make(60, 4, blob), seen = new Set<string>();
@@ -862,7 +862,7 @@ describe('outras espécies', () => {
   });
   it('nada fora de src/species depende do dragão nem da capivara', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
-    const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/(dragon|capybara)|from '[^']*(dragon|capybara)/.test(readFileSync(f, 'utf8')));
+    const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/(dragon|capybara|dog)|from '[^']*(dragon|capybara|dog)/.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
   });
 });

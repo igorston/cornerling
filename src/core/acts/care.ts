@@ -1,5 +1,6 @@
 import { BAL } from '../../data/balance';
 import { clamp, type Pet } from '../pet';
+import { fetch } from './habits';
 import { settleIn } from './nest';
 
 /** Comer, beber, dormir, brincar: sozinho ou porque você pediu (`p.byUser`). */
@@ -90,7 +91,7 @@ export function meat(p: Pet, dt: number): void {
   }
 }
 /** Mastiga por uns segundos e recebe o ganho. */
-function chew(p: Pet, love: number, dt: number): void {
+export function chew(p: Pet, love: number, dt: number): void {
   p.pose = 'eat';
   // Sem fogo na chuva, come sem assar, e de cara feia.
   if (p.doused && !p.meat?.prep && p.t < 0.1) p.react = { kind: 'angry', t: 1.5 };
@@ -118,6 +119,7 @@ export function coins(p: Pet, dt: number): void {
 export function ball(p: Pet, dt: number): void {
   const b = p.ball;
   if (!b || p.step === 1) return p.hold('hop', 1.4, 'sit');
+  if (p.sp.habits.includes('fetch') && !(p.ballHeld && p.step === 0)) return fetch(p, dt);
   // Com a bolinha na sua mão, ele espera o arremesso, pronto para correr.
   if (p.ballHeld) { p.pose = 'bow'; p.t = 0; if (Math.abs(b.x - p.x) > 6) p.facing = b.x > p.x ? 1 : -1; return; }
   p.pose = 'run';
@@ -131,10 +133,7 @@ export function ball(p: Pet, dt: number): void {
     // Último toque: a bolinha rola e fica por ali.
     p.step = 1;
     b.vx = dir * 30;
-    p.add('energy', -2);
-    if (!p.noGain) p.add('fun', p.byUser ? BAL.care.fun : BAL.alone.fun);
-    if (p.byUser) { if (!p.noGain) { p.addLove(BAL.careLove.play); p.please(); } p.burst('heart', 3); }
-    return;
+    return p.played();
   }
   b.vx = dir * (34 + p.rnd() * 36);
   b.vy = 60 + p.rnd() * 45;

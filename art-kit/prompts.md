@@ -187,6 +187,8 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/mouse-2.png` | ratinho, quadro 2 | 20x12 | 0.5, 1 | transparente | (a partir de `thing/mouse-1`) cute small grey mouse running to the right, side view, legs apart, long pink tail |
 | `assets/thing/coin.png` | moeda | 10x10 | 0.5, 1 | transparente | one shiny gold coin, front view, no text, no symbol |
 | `assets/thing/ball.png` | bolinha | 12x12 | 0.5, 0.5 | transparente | one red rubber ball with a yellow stripe |
+| `assets/thing/bone.png` | osso | 16x8 | 0.5, 1 | transparente | one white cartoon bone, side view |
+| `assets/thing/kibble.png` | tigela de ração | 18x9 | 0.5, 1 | transparente | small blue pet bowl full of brown kibble, side view |
 | `assets/thing/meat.png` | carne assada | 18x14 | 0.5, 1 | transparente | cartoon roasted meat on a bone, bone at the right |
 | `assets/thing/meat-raw.png` | carne crua | 18x14 | 0.5, 1 | transparente | cartoon raw pink meat on a bone, bone at the right |
 | `assets/thing/meat-ice.png` | carne congelada | 18x14 | 0.5, 1 | transparente | cartoon raw meat frozen inside a light blue ice block |

@@ -12,7 +12,7 @@ async function audit(sp) {
   const out = await page.evaluate(() => {
     const p = window.__pet, s = window.__scene, dt = 1 / 20, r = s.rig, DAY = 864e5, res = [];
     s.app.render = () => {}; p.traveler = true; s.hour = p.hour = 12; window.__sky('clear');
-    const legs = Object.keys(r.spots).filter((k) => k.startsWith('leg')), dragon = p.sp.id === 'dragon', k = dragon ? { baby: 1, teen: 1.18, adult: 1.42 } : { baby: 1, teen: 1.22, adult: 1.5 };
+    const legs = Object.keys(r.spots).filter((k) => k.startsWith('leg')), k = { baby: 1, teen: 1.18, adult: 1.42 };
     // O ritmo de quadros que o jogo usa em cada caso.
     const sp = window.__bal?.speed ?? { walk: 14, run: 42 }, at = (pose) => { p.pose = pose; return window.__fps ? 1 / window.__fps() : dt; };
     const calm = () => { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.coinWait = 9e9; p.sinceCare = 0; p.fx.length = p.events.length = 0; p.must = []; p.queue = null; };
@@ -24,7 +24,7 @@ async function audit(sp) {
       const row = { stage };
       for (const [pose, speed] of [['walk', sp.walk], ['run', sp.run]]) {
         clean(); p.x = 30; p.facing = 1; p.begin('rest'); p.wait = 999;
-        const L = (dragon ? 8 : 7) * k[stage]; for (let i = 0; i < 90; i++) s.update(dt);
+        const L = r.kit ? r.kit.leg(stage) * r.kit.grow[stage] : 8 * k[stage]; for (let i = 0; i < 90; i++) s.update(dt);
         // Espera o que sobrou do dia anterior, como o barquinho voltando: com ele, o ritmo dobra e cada passo vira meio pixel.
         for (let i = 0; i < 400 && s.lively; i++) s.update(dt);
         const dt2 = at(pose); let across = 0, slip = 0, road = 0, last = null, steps = [], lx = null;
@@ -114,5 +114,5 @@ async function audit(sp) {
   console.log(`\n${sp}`); for (const r of out) for (const [n, v] of Object.entries(r)) if (n !== 'stage') console.log(`  ${(r.stage ?? '').padEnd(6)} ${n.padEnd(9)} ${v}`);
   await page.close();
 }
-await Promise.all(['dragon', 'capybara'].map(audit)); await b.close();
+await Promise.all((process.env.KIND?.split(',') ?? ['dragon', 'capybara', 'dog']).map(audit)); await b.close();
 if (process.argv.includes('--check')) { console.log(bad.length ? `\nFora da meta:\n  ${bad.join('\n  ')}` : '\nTudo dentro da meta.'); process.exit(bad.length ? 1 : 0); }

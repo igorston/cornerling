@@ -1,4 +1,4 @@
-// Uma ação quadro a quadro, de perto, nas três idades: npm run build && node scripts/strip.mjs saida.png [drink|depth|nest|beds] [dragon|capybara]
+// Uma ação quadro a quadro, de perto, nas três idades: npm run build && node scripts/strip.mjs saida.png [drink|depth|nest|beds] [dragon|capybara|dog]
 import { chromium } from '@playwright/test'; import { pathToFileURL } from 'node:url'; import path from 'node:path';
 const [out, what = 'drink', only] = process.argv.slice(2), url = pathToFileURL(path.resolve('Cornerling.html')).href;
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' }), N = Number(process.env.N ?? 8), errs = [];
@@ -22,8 +22,8 @@ const HOMES = [['', ''], ['', 'bed-leaf'], ['den-1', ''], ['den-2', 'bed-cushion
 // Todas as caminhas, em cada idade, com e sem moradia, já dormindo.
 if (what === 'beds') {
   const shots = [];
-  const all = ['dragon', 'capybara'].flatMap((k) => ['baby', 'teen', 'adult'].flatMap((stage) => [['', ''], ['', 'bed-leaf'], ['', 'bed-cushion'], ['', 'bed-cloud'], ['den-1', ''], ['den-2', 'bed-cushion'], ['den-3', 'bed-cloud']].map(([den, bed]) => ({ k, stage, den, bed }))));
-  for (const k of ['dragon', 'capybara']) {
+  const all = ['dragon', 'capybara', 'dog'].flatMap((k) => ['baby', 'teen', 'adult'].flatMap((stage) => [['', ''], ['', 'bed-leaf'], ['', 'bed-cushion'], ['', 'bed-cloud'], ['den-1', ''], ['den-2', 'bed-cushion'], ['den-3', 'bed-cloud']].map(([den, bed]) => ({ k, stage, den, bed }))));
+  for (const k of ['dragon', 'capybara', 'dog']) {
     const p = await b.newPage({ viewport: { width: 457, height: 700 } }); p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(`${url}?debug=1&pet=${k}`); await p.waitForFunction(() => window.__pet);
     for (const o of all.filter((i) => i.k === k)) {
@@ -36,7 +36,7 @@ if (what === 'beds') {
   await s.setContent(`<body style="margin:0;background:#777;font:12px sans-serif;display:grid;grid-template-columns:repeat(7,230px);gap:4px">${shots.map(([n, d]) => `<div>${n}<br><img src="data:image/png;base64,${d}"></div>`).join('')}`);
   await s.screenshot({ path: out, fullPage: true }); await b.close(); console.log(errs.length ? errs : 'sem erros'); process.exit();
 }
-const rows = await Promise.all(what === 'nest' ? HOMES.map(([d, c], i) => row(only ?? 'dragon', ['baby', 'teen', 'baby', 'teen', 'adult'][i], d, c)) : (only ? [only] : ['dragon', 'capybara']).flatMap((k) => ['baby', 'teen', 'adult'].map((s) => row(k, s))));
+const rows = await Promise.all(what === 'nest' ? HOMES.map(([d, c], i) => row(only ?? 'dragon', ['baby', 'teen', 'baby', 'teen', 'adult'][i], d, c)) : (only ? [only] : ['dragon', 'capybara', 'dog']).flatMap((k) => ['baby', 'teen', 'adult'].map((s) => row(k, s))));
 const s = await b.newPage({ viewport: { width: N * 172, height: 300 } });
 await s.setContent(`<body style="margin:0;background:#777;font:12px sans-serif">${rows.map(([n, f]) => `<div>${n}</div><div style="display:flex;gap:2px">${f.map((d) => `<img style="width:170px" src="data:image/png;base64,${d}">`).join('')}</div>`).join('')}`);
 await s.screenshot({ path: out, fullPage: true }); await b.close(); console.log(errs.length ? errs : 'sem erros');

@@ -55,6 +55,7 @@ export const dragon: Species = {
   swims: false,
   family: 'egg',
   diet: 'hunt',
+  habits: [],
   food: 'thing/meat-raw',
   dens: [
     { name: 'Toca de pedra', light: null },

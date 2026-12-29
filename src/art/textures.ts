@@ -1,14 +1,22 @@
 import { Texture } from 'pixi.js';
-import { changes, repaint } from './coat';
+import { changes, pieceFor, repaint } from './coat';
 import { draw } from './draw';
-import { ART, type ArtDef } from './manifest';
+import { ART, artDef, type ArtDef } from './manifest';
 
 /** PNGs que existirem em assets/ substituem o desenho por código. Vão embutidos no HTML final. */
 const files = import.meta.glob('/assets/**/*.png', { eager: true, query: '?inline', import: 'default' }) as Record<string, string>;
 const canvases = new Map<string, HTMLCanvasElement>();
 const textures = new Map<string, Texture>();
 
-async function paint(a: ArtDef): Promise<HTMLCanvasElement> {
+/** Desenha uma peça por código. Só na primeira vez que alguém a usa: com muitas espécies, desenhar todas na abertura faria esperar. */
+function sketch(a: ArtDef): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = a.w;
+  c.height = a.h;
+  c.getContext('2d', { willReadFrequently: true })!.putImageData(new ImageData(draw(a.id).rgba(), a.w, a.h), 0, 0);
+  return c;
+}
+async function paint(a: ArtDef): Promise<HTMLCanvasElement | null> {
   const c = document.createElement('canvas');
   c.width = a.w;
   c.height = a.h;
@@ -24,11 +32,11 @@ async function paint(a: ArtDef): Promise<HTMLCanvasElement> {
       return c;
     } catch { console.warn(`assets/${a.id}.png não abriu; usando o desenho do jogo`); }
   }
-  g.putImageData(new ImageData(draw(a.id).rgba(), a.w, a.h), 0, 0);
-  return c;
+  return null;
 }
+/** Abre as imagens de `assets/`, se houver; o resto é desenhado quando for usado. */
 export async function loadArt(): Promise<void> {
-  await Promise.all(ART.map(async (a) => { canvases.set(a.id, await paint(a)); }));
+  await Promise.all(ART.filter((a) => files[`/assets/${a.id}.png`]).map(async (a) => { const c = await paint(a); if (c) canvases.set(a.id, c); }));
 }
 
 /** O mesmo desenho, com as cores e as marcas de outra variação. */
@@ -42,8 +50,9 @@ function recolor(from: HTMLCanvasElement, id: string, el: string): HTMLCanvasEle
   return c;
 }
 function canvas(id: string, el: string): HTMLCanvasElement {
-  const base = canvases.get(id);
-  if (!base) throw new Error(`Arte não carregada: ${id}`);
+  id = pieceFor(id, el);
+  let base = canvases.get(id);
+  if (!base) canvases.set(id, (base = sketch(artDef(id))));
   if (!el || !changes(el)) return base;
   const key = `${id}@${el}`;
   if (!canvases.has(key)) canvases.set(key, recolor(base, id, el));
@@ -85,4 +94,15 @@ export function snowTex(id: string, extra = 0): Texture {
   }
   return t;
 }
-export const artUrl = (id: string, el = ''): string => canvas(id, el).toDataURL();
+/** O retrato sem as margens vazias: algumas cabeças têm folga para a orelha em pé, e no quadrinho pareceriam menores. */
+function trimmed(c: HTMLCanvasElement): HTMLCanvasElement {
+  const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+  let [x0, y0, x1, y1] = [c.width, c.height, 0, 0];
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+  const o = document.createElement('canvas');
+  o.width = x1 - x0;
+  o.height = y1 - y0;
+  o.getContext('2d')!.drawImage(c, -x0, -y0);
+  return o;
+}
+export const artUrl = (id: string, el = ''): string => { const c = canvas(id, el); return (/\/head/.test(id) ? trimmed(c) : c).toDataURL(); };

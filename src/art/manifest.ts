@@ -35,6 +35,8 @@ export const ART: ArtDef[] = [
   { ...thing('mouse-2', 20, 12, 'cute small grey mouse running to the right, side view, legs apart, long pink tail', 'ratinho, quadro 2'), from: { id: 'thing/mouse-1', area: [0, 3, 20, 9] } },
   thing('coin', 10, 10, 'one shiny gold coin, front view, no text, no symbol', 'moeda'),
   thing('ball', 12, 12, 'one red rubber ball with a yellow stripe', 'bolinha', 0.5),
+  thing('bone', 16, 8, 'one white cartoon bone, side view', 'osso'),
+  thing('kibble', 18, 9, 'small blue pet bowl full of brown kibble, side view', 'tigela de ração'),
   thing('meat', 18, 14, 'cartoon roasted meat on a bone, bone at the right', 'carne assada'),
   thing('meat-raw', 18, 14, 'cartoon raw pink meat on a bone, bone at the right', 'carne crua'),
   thing('meat-ice', 18, 14, 'cartoon raw meat frozen inside a light blue ice block', 'carne congelada'),

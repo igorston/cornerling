@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test'; import { pathToFileURL } from 'node
 const [out, kind = 'capybara', stage = 'adult'] = process.argv.slice(2), b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' }), errs = [], rows = [];
 const POSES = [['sit', 0], ['walk', 0], ['walk', -1], ['walk', 1], ['sleep', 0]], RARES = [null, 'albino', 'shiny'];
 const p = await b.newPage({ viewport: { width: 457, height: 700 }, deviceScaleFactor: 1 }); p.on('pageerror', (e) => errs.push(e.message));
-await p.goto(`${pathToFileURL(path.resolve('Cornerling.html')).href}?debug=1&pet=${kind}`); await p.waitForFunction(() => window.__pet);
+await p.goto(`${pathToFileURL(path.resolve(process.env.HTML ?? 'Cornerling.html')).href}?debug=1&pet=${kind}`); await p.waitForFunction(() => window.__pet);
 const box = await p.locator('.stage').boundingBox(), els = await p.evaluate(() => Object.entries(window.__pet.sp.variants).map(([id, v]) => [id, v.name]));
 for (const [el, name] of els) { const shots = []; for (const rare of RARES) for (const [pose, way] of POSES) {
   const at = await p.evaluate(([el, pose, way, stage, rare]) => { const q = window.__pet, s = window.__scene; window.__speed(0); q.update = () => {}; window.__sky('clear'); q.sky = 'clear'; s.hour = q.hour = 12; q.traveler = true; q.life = { ...q.life, element: el, rare, stage, size: 1, name: 'P' }; Object.assign(q, { act: 'rest', pose, way, facing: 1, x: 200, y: 0, z: 9, tz: 9 }); s.sky.first = true; s.camera.reset(); for (let i = 0; i < 8; i++) s.update(0.15); s.t = 1; s.update(0.001); s.app.render(); return s.toCss(200, 9); }, [el, pose, way, stage, rare]);

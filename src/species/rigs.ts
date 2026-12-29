@@ -5,6 +5,7 @@ import type { Mood } from '../core/mood';
 import type { Worn } from '../core/shop';
 import type { Part } from '../core/acts/touch';
 import { Rig as Capybara } from './capybara/Rig';
+import { Rig as Dog } from './dog/Rig';
 import { Rig as Dragon } from './dragon/Rig';
 import type { Stage } from './species';
 
@@ -30,4 +31,4 @@ export interface View {
 }
 export interface Rig { readonly root: Container; /** Está trocando de postura? */ readonly changing: boolean; calm: boolean; update(v: View, dt: number): void; /** Onde está a boca agora, nas coordenadas de quem contém a montagem. */ mouth(): { x: number; y: number }; /** Que parte do corpo está neste ponto da tela da cena. */ part(x: number, y: number): Part; }
 /** A montagem animada de cada espécie. */
-export const RIGS: Record<string, new (calm: boolean) => Rig> = { dragon: Dragon, capybara: Capybara };
+export const RIGS: Record<string, new (calm: boolean) => Rig> = { dragon: Dragon, capybara: Capybara, dog: Dog };

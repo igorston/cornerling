@@ -5,6 +5,7 @@
 export const NEWS: { n: number; list: [what: string, how: string][] }[] = [
   {
     n: 1, list: [
+      ['Cachorro', 'um terceiro animal: busca a bolinha, desenterra ossos e abana o rabo. Dá para trocar em Opções, sem perder o seu pet.'],
       ['Capivaras de cinco pelagens', 'castanha, dourada, escura, acinzentada ou malhada, que passam de pai para filho.'],
       ['Raros', 'de vez em quando nasce um albino ou um brilhante, e a chance é maior em família.'],
       ['Carinho com resposta', 'ele reage à cabeça, à barriga, às costas e ao rabo, e cada um do seu jeito. Passar o mouse de um lado para o outro também vale.'],

@@ -10,6 +10,8 @@
   const T = TXT.title;
   let box = $state<HTMLElement>();
   let name = $state('');
+  /** O cartão sob o foco ou o mouse, na escolha do animal. */
+  let near = $state(0);
   const life = $derived((ui.rev, act.pet.life));
   const born = $derived((ui.rev, ui.title, [
     ...(Object.keys(act.pet.sp.variants).length > 1 ? [act.pet.variant.name] : []), ...(life.rare ? [TXT.rares[life.rare]] : []), ...(life.sex ? [TXT.sexes[life.sex]] : []), act.pet.temper.name,
@@ -88,9 +90,10 @@
     <h2>{T.pick}</h2>
     <div class="cards">
       {#each SPECIES as s, i (s.id)}
-        <button type="button" class="btn card" data-first={i === 0 ? '' : undefined} onclick={() => act.choose(s.id)}><img src={face(s)} alt="" /><b>{s.name}</b><span>{s.about}</span></button>
+        <button type="button" class="btn card" data-first={i === 0 ? '' : undefined} onclick={() => act.choose(s.id)} onfocus={() => queueMicrotask(() => (near = i))} onmouseenter={() => (near = i)}><img src={face(s)} alt="" /><b>{s.name}</b><span>{s.about}</span></button>
       {/each}
     </div>
+    <p class="about" aria-hidden="true">{SPECIES[near].about}</p>
     <button type="button" class="here" onclick={() => (ui.title = 'menu')}>{T.back}</button>
   {:else if ui.title === 'egg' && ui.egg === 'ready'}
     <div class="panel frame egg"><p>{act.pet.sp.family === 'pair' ? T.nest : T.egg}</p><button type="button" class="btn" data-first onclick={() => act.egg()}>{act.pet.sp.say.openEgg ?? TXT.openEgg}</button></div>
@@ -127,6 +130,16 @@
   .card { display: grid; justify-items: center; align-content: start; gap: 4px; width: calc(var(--fs) * 14); max-width: calc(100% - 4px); padding: 8px 10px; }
   .card img { height: 52px; image-rendering: pixelated; }
   .card b { font-weight: 400; }
+  .about { display: none; }
+  /* Na janelinha, os cartões ficam lado a lado, só com o rosto e o nome; a frase do escolhido vem embaixo. */
+  @container (max-width: 639px) {
+    .title:has(.cards) { gap: 5px; padding: 4px; }
+    .cards { gap: 4px; }
+    .card { width: auto; flex: 0 1 auto; min-width: 76px; padding: 5px 2px; }
+    .card img { height: 36px; }
+    .card span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .about { display: block; margin: 0; padding: 0 8px; min-height: 1.3em; text-align: center; line-height: 1.3; color: #f4f4f4; background: #1a1c2ccc; }
+  }
   .card span { font: var(--fs)/1.3 system-ui, sans-serif; }
   .panel { display: grid; justify-items: center; gap: 8px; max-width: 34em; margin: 2px; padding: 10px 16px; line-height: 1.4; }
   .panel p { margin: 0; text-align: center; }

@@ -8,7 +8,7 @@ import { climateOf, SKIES } from './sky';
  */
 export const PAGES = ['ways', 'sky', 'moments', 'places', 'toys'] as const;
 export type Page = (typeof PAGES)[number];
-export const MOMENTS = ['born', 'teen', 'adult', 'held', 'fly', 'bath', 'hunt', 'graze', 'visit', 'play', 'nap', 'focus', 'light', 'ritual', 'treasure', 'den', 'egg', 'nest', 'goodbye'] as const;
+export const MOMENTS = ['born', 'teen', 'adult', 'held', 'fly', 'bath', 'hunt', 'graze', 'bone', 'visit', 'play', 'nap', 'focus', 'light', 'ritual', 'treasure', 'den', 'egg', 'nest', 'goodbye'] as const;
 export type Moment = (typeof MOMENTS)[number];
 
 /** Dependem de outras gerações, ou de um elemento que talvez não seja o dele: quem escolheu "para sempre" não precisa delas para completar a página. */
@@ -21,7 +21,7 @@ function all(sp: Species): Record<Page, string[]> {
   const kinds = Object.values(sp.variants), elements = Object.keys(sp.variants);
   const skies = [...SKIES.map((s) => climateOf(s, undefined, false)), ...kinds.map((v) => (v.power ? climateOf('clear', v.power, false) : null))];
   const skip: Partial<Record<Moment, boolean>> = {
-    fly: sp.moves !== 'fly', bath: !sp.swims, hunt: sp.diet !== 'hunt', graze: sp.diet !== 'graze',
+    fly: sp.moves !== 'fly', bath: !sp.swims, hunt: sp.diet !== 'hunt', graze: sp.diet !== 'graze', bone: sp.diet !== 'dig',
     light: !kinds.some((v) => v.night), ritual: !kinds.some((v) => v.power), egg: sp.family !== 'egg', nest: sp.family !== 'pair',
   };
   const pages: Record<Page, string[]> = {

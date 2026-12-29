@@ -440,9 +440,11 @@ export class Scene {
     const m = p.mouse;
     this.show('mouse', Math.floor(this.t * 9) % 2 ? 'thing/mouse-1' : 'thing/mouse-2', m, m && m.vx < 0 ? -1 : 1);
     const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6, z: p.ball.z });
+    // Na boca, quem diz onde ela está é a montagem.
+    if (ball && p.carrying) { const m = this.rig.mouth(); const q = Math.min(1, p.t / 0.3); ball.position.set(Math.round(ball.x + (m.x + p.facing * 2 - ball.x) * q), Math.round(ball.y + (m.y + 1 - ball.y) * q)); ball.zIndex = this.order(p.z, 3); }
     if (ball && p.ball) ball.rotation += (p.ball.vx * dt) / 6;
     const treat = p.act === 'treat' && p.step === 0;
-    this.food(treat ? `treat/${p.treat || 'chili'}` : { '': p.sp.food, roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0, z: p.z } : p.meat, treat ? 1.8 : 2.8);
+    this.food(treat ? `treat/${p.treat || 'chili'}` : { '': p.sp.food, roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs', bone: 'thing/bone' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0, z: p.z } : p.meat, treat ? 1.8 : 2.8);
     for (let i = 0; i < 8; i++) this.show(`coin${i}`, 'thing/coin', p.drops[i] ?? null);
     for (let i = 0; i < 2; i++) {
       // Na primavera, uma borboleta passa de vez em quando, mesmo sem o poder.

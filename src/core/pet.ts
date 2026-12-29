@@ -51,7 +51,8 @@ export interface Cloud { x: number; size: number; want: number; kind: 'snow' | '
 /** Um raio ao longe, que dura `BOLT` segundos. */
 export interface Bolt { x: number; t: number; }
 export const BOLT = 1.1;
-export type Prep = '' | Meal;
+/** Como a comida está: crua, preparada pelo sopro, ou um osso desenterrado. */
+export type Prep = '' | Meal | 'bone';
 export interface Bug { x: number; y: number; t: number; }
 
 export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
@@ -233,6 +234,8 @@ export class Pet {
   sceneWait: number = BAL.firstScene;
   fireWait = 0;
   afterRain = 0;
+  /** Quanto tempo ficou na chuva, em segundos: quem se sacode, se sacode quando ela passa. */
+  soaked = 0;
   treatWait = 0;
   treat = '';
   /** Sopro caprichado, depois da pimenta. */
@@ -713,6 +716,7 @@ export class Pet {
     for (const k of ['coinWait', 'fireWait', 'sulkT', 'prideT', 'joyT', 'treatWait', 'flushT', 'rainbowT', 'noticed', 'powerWait'] as const) this[k] = Math.max(0, this[k] - dt);
     if (!this.focus) this.sceneWait = Math.max(0, this.sceneWait - dt);
     // Só a chuva de fora conta: a que ele mesmo traz não puxa fogueira nem arco-íris.
+    if (this.raining && !this.indoors) this.soaked = Math.min(60, this.soaked + dt);
     this.afterRain = isWet(this.sky) ? BAL.afterRain : Math.max(0, this.afterRain - dt);
     if (this.fire > 0 && (this.fire = Math.max(0, this.fire - dt)) === 0) this.ashes = true;
     if (this.ashes && this.hour >= 11 && this.hour < BAL.campfireFrom) this.ashes = false;
@@ -942,7 +946,8 @@ export class Pet {
     if (n.energy < low.energy) return 'sleep';
     if (n.water < low.water) return 'drink';
     // Quem pasta só come o capim que já cresceu; sem capim, a fome espera você.
-    if (n.food < low.food && (this.sp.diet === 'hunt' || this.ripeTuft >= 0)) return this.sp.diet === 'graze' ? 'graze' : 'hunt';
+    if (n.food < low.food && (this.sp.diet !== 'graze' || this.ripeTuft >= 0)) return ({ graze: 'graze', hunt: 'hunt', dig: 'unearth' } as const)[this.sp.diet];
+    if (this.soaked > 15 && !this.raining && this.sp.habits.includes('shake')) return 'dry';
     if (this.coinWait <= 0) return 'coins';
     if (n.fun < low.fun) return 'ball';
     if (this.sulkT > 0) return 'express';
@@ -1058,6 +1063,7 @@ export class Pet {
     }
     this.out = false;
     if (act === 'graze') this.tuft = this.ripeTuft;
+    if (act === 'unearth') { this.target = this.somewhere(); this.tz = openLane(this, this.target, 3 + this.rnd() * (BAL.world.deep - 8)); }
     if (act === 'hunt') {
       // Vem sempre pela esquerda da vista: do outro lado pode estar a lagoa.
       this.mouse = { x: this.view.x0 - 8, y: 0, z: this.z, vx: BAL.speed.mouse, vy: 0, fled: false };
@@ -1182,7 +1188,7 @@ export class Pet {
   /** Segura a bolinha durante a brincadeira, se a mão estiver sobre ela. `y` é a altura na tela, com a fileira. */
   holdBall(x: number, y: number, first = false): boolean {
     const b = this.ball;
-    if (!b || this.act !== 'ball' || this.step !== 0 || (first ? Math.hypot(x - b.x, y - b.y - b.z - 5) > 12 : !this.ballHeld)) return false;
+    if (!b || this.act !== 'ball' || (this.step !== 0 && this.step !== 3) || (first ? Math.hypot(x - b.x, y - b.y - b.z - 5) > 12 : !this.ballHeld)) return false;
     this.ballHeld = true;
     b.x = clamp(x, 8, this.bank);
     b.y = clamp(y - b.z, 0, 80);
@@ -1195,9 +1201,18 @@ export class Pet {
     this.ballHeld = false;
     if (!this.ball) return;
     Object.assign(this.ball, { vx: clamp(vx, -140, 140), vy: clamp(vy * 0.7, -30, 95), vz: clamp(vy * 0.18, -22, 22) });
-    this.t = 0;
+    this.step = this.t = 0;
+  }
+  /** Está trazendo a bolinha na boca? */
+  get carrying(): boolean { return this.act === 'ball' && this.step === 2 && !!this.ball; }
+  /** Fim da brincadeira: o que ela rende é igual para todos, tragam a bolinha ou não. */
+  played(): void {
+    this.add('energy', -2);
+    if (!this.noGain) this.add('fun', this.byUser ? BAL.care.fun : BAL.alone.fun);
+    if (this.byUser) { if (!this.noGain) { this.addLove(BAL.careLove.play); this.please(); } this.burst('heart', 3); }
   }
   throwBall(at?: number): void {
+    if (this.act === 'ball' && this.step !== 1) this.step = 0;
     const b = this.ball ?? { x: this.x + this.facing * 8, y: 60, z: this.z, vx: 0, vy: 0 };
     const { x0, x1 } = this.view, to = clamp(at ?? (b.x > this.middle ? x0 + 30 : x1 - 30), Math.max(14, this.x - 100), Math.min(this.bank, this.x + 100));
     this.ball = { ...b, vx: clamp((to - b.x) * 0.8, -110, 110), vy: 70 };
@@ -1217,7 +1232,7 @@ export class Pet {
       m.x += m.vx * dt;
     }
     if (this.act !== 'ball') this.ballHeld = false;
-    for (const b of [this.ball, this.meat, ...this.drops]) if (b && !(b === this.ball && this.ballHeld)) this.fall(b, dt);
+    for (const b of [this.ball, this.meat, ...this.drops]) if (b && !(b === this.ball && (this.ballHeld || this.carrying))) this.fall(b, dt);
   }
   private fall(b: Body, dt: number): void {
     if (b.y > 0 || b.vy !== 0) b.vy -= BAL.gravity * dt;
@@ -1279,7 +1294,7 @@ export class Pet {
   }
   private planned = false;
   /** Freia com as patas no chão, sem parar de uma vez. */
-  private skid(dt: number): void {
+  skid(dt: number): void {
     this.v = Math.max(0, this.v - BAL.speed.brake * dt);
     this.x = clamp(this.x + this.facing * this.v * dt, 16, Math.max(this.x, this.dry));
   }
@@ -1350,7 +1365,7 @@ export class Pet {
     this.z = clamp(this.z, 0, BAL.world.deep);
     this.tz = clamp(this.tz, 0, BAL.world.deep);
     this.ball = d.ball ? like(body, d.ball) : null;
-    this.meat = d.meat ? { ...like(body, d.meat), prep: ['roast', 'freeze', 'toast', 'herbs'].includes(d.meat.prep) ? d.meat.prep : d.meat.cooked ? 'roast' : '' } : null;
+    this.meat = d.meat ? { ...like(body, d.meat), prep: ['roast', 'freeze', 'toast', 'herbs', 'bone'].includes(d.meat.prep) ? d.meat.prep : d.meat.cooked ? 'roast' : '' } : null;
     this.mouse = d.mouse ? like({ ...body, fled: false }, d.mouse) : null;
     this.tufts = this.tufts.length === 3 ? this.tufts.map((h) => clamp(Number(h) || 0, 0, 1)) : [1, 1, 1];
     if (!(this.tuft >= -1 && this.tuft < 3)) this.tuft = -1;
@@ -1439,7 +1454,7 @@ export class Pet {
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
   'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
-  'wait', 'target', 'unborn', 'z', 'tz', 'readAt', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
+  'wait', 'target', 'unborn', 'z', 'tz', 'readAt', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'soaked', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'stampsSeen', 'house', 'purse', 'drops', 'tufts', 'tuft',
 ];
 const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'yard', 'stamps', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];

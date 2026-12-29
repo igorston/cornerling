@@ -51,7 +51,7 @@
     if (kind === 'toys') return { name: TXT.items[rest], hint: T.hints.toys, art: artUrl(itemArt(itemById(rest)!, sp.id)) };
     const m = rest as Moment, night = { fire: 'thing/fire-1', crystal: 'thing/crystal-3', glow: 'thing/shroom' }[act.pet.variant.night ?? 'fire'];
     const art: Record<Moment, string> = {
-      born: `${sp.id}/egg-cracked`, teen: `${sp.id}/teen/head-happy`, adult: `${sp.id}/adult/head-happy`, held: 'icon/pet', fly: 'thing/cloud-light', bath: 'icon/water', hunt: 'thing/mouse-1', graze: 'thing/grass', visit: `${sp.id}/adult/head`, play: 'thing/ball', nap: `${sp.id}/adult/head-closed`,
+      born: `${sp.id}/egg-cracked`, teen: `${sp.id}/teen/head-happy`, adult: `${sp.id}/adult/head-happy`, held: 'icon/pet', fly: 'thing/cloud-light', bath: 'icon/water', hunt: 'thing/mouse-1', graze: 'thing/grass', bone: 'thing/bone', visit: `${sp.id}/adult/head`, play: 'thing/ball', nap: `${sp.id}/adult/head-closed`,
       focus: 'thing/book', light: night, ritual: 'stamp/ritual', treasure: 'thing/hoard-5', den: `${sp.id}/den-3`, egg: `${sp.id}/egg`, nest: `${sp.id}/egg`, goodbye: 'stamp/goodbye',
     };
     return { name: fit(T.moments[m][0], act.pet.life.sex), hint: T.moments[m][1], art: artUrl(art[m], art[m].startsWith(`${sp.id}/`) && !art[m].includes('/den') ? (art[m].includes('/egg') ? `${sp.id}:${act.pet.life.element}` : mine) : '') };

@@ -48,7 +48,7 @@ export function repaint(d: Uint8ClampedArray, w: number, h: number, id: string, 
   const { swap, marks } = lookOf(key), p = new Px(w, h), kind = id.slice(0, id.indexOf('/')), path = id.slice(kind.length + 1);
   for (let i = 0; i < w * h; i++) if (d[i * 4 + 3]) p.d[i] = TONES.get((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]) ?? null;
   // Fora da paleta conta como cheio, para não virar borda.
-  const pink = marks.includes('pink') && /\/head/.test(id) ? p.d.map((c) => c) : null;
+  const pink = marks.includes('pink') && /\/(head|bare|perk)/.test(id) ? p.d.map((c) => c) : null;
   if (pink) pinkEyes(p);
   const eyes = pink ? p.d.map((c, i) => c !== pink[i]) : null;
   const own = marks.filter((m) => m !== 'pink');
@@ -59,6 +59,11 @@ export function repaint(d: Uint8ClampedArray, w: number, h: number, id: string, 
     const v = eyes?.[i] ? PAL.red : rgbOf(c, swap);
     d[i * 4] = v >> 16; d[i * 4 + 1] = (v >> 8) & 255; d[i * 4 + 2] = v & 255;
   }
+}
+/** A peça que esta variação usa no lugar de `id`: em quase todas, a mesma. */
+export function pieceFor(id: string, key: string): string {
+  const at = id.indexOf('/'), swap = key ? ARTS[id.slice(0, at)]?.swap : undefined;
+  return swap ? `${id.slice(0, at)}/${swap(id.slice(at + 1), lookOf(key).marks)}` : id;
 }
 /** Este nome de cores muda alguma coisa? */
 export const changes = (key: string): boolean => { const { swap, marks } = lookOf(key); return marks.length > 0 || Object.keys(swap).length > 0; };

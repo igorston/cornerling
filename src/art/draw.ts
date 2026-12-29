@@ -109,6 +109,20 @@ function meat(raw: boolean): Px {
   p.outline();
   return raw ? p.line(4, 5, 7, 4, 'white').line(5, 8, 9, 7, 'white') : p.line(8, 3, 10, 5, 'yellow').line(4, 8, 7, 9, 'ink');
 }
+function bone(): Px {
+  const p = new Px(16, 8).rect(3, 3, 10, 2, 'white');
+  for (const [x, y] of [[2, 1], [2, 4], [11, 1], [11, 4]]) p.rect(x, y, 3, 2, 'white');
+  p.rect(3, 4, 10, 1, 'silver+white');
+  return p.outline();
+}
+/** Tigela cheia de ração. */
+function kibble(): Px {
+  const p = new Px(18, 9).blob(8.5, 3.6, 6.4, 2.6, ['plum', 'red', 'orange']);
+  p.poly([[1, 4], [16, 4], [14, 8], [3, 8]], 'blue').rect(1, 4, 16, 1, 'sky');
+  p.outline();
+  for (const [x, y] of [[5, 2], [9, 1], [12, 3], [7, 3]]) p.set(x, y, 'yellow');
+  return p;
+}
 /** Fatia de melancia. */
 function melon(): Px {
   // Meia-lua deitada: a casca verde embaixo, a polpa vermelha em cima, com caroços.
@@ -549,6 +563,8 @@ export function draw(id: string): Px {
     case 'thing/mouse-2': return mouse(1);
     case 'thing/coin': return coin();
     case 'thing/ball': return ball();
+    case 'thing/bone': return bone();
+    case 'thing/kibble': return kibble();
     case 'thing/meat': return meat(false);
     case 'thing/meat-raw': return meat(true);
     case 'thing/meat-ice': return iceMeat();

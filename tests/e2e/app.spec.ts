@@ -35,6 +35,8 @@ async function float(page: Page): Promise<Page> {
   return pip;
 }
 /** Roda no navegador com o dragão (`p`) e a cena (`s`). */
+/** As espécies: os testes que valem para todas rodam uma vez para cada. */
+const KINDS = ['dragon', 'capybara', 'dog'];
 const pet = <T, A>(page: Page, f: (p: any, s: any, a: A) => T, a?: A): Promise<T> =>
   page.evaluate(([code, arg]) => new Function('p', 's', 'a', `return (${code})(p, s, a)`)((window as any).__pet, (window as any).__scene, arg), [f.toString(), a] as const) as Promise<T>;
 
@@ -275,23 +277,21 @@ test('continua de onde parou, cresce com a janela fechada e só uma aba comanda'
   expect(errors).toEqual([]);
 });
 
-test('bebendo na lagoa, a boca chega à água em toda idade, nas duas espécies', async ({ page }) => {
+for (const sp of KINDS) test(`bebendo na lagoa, a boca chega à água em toda idade: ${sp}`, async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  for (const sp of ['dragon', 'capybara']) {
-    await page.goto(`${FILE}?debug=1&pet=${sp}`);
-    await ready(page);
-    for (const stage of ['baby', 'teen', 'adult']) {
-      await pet(page, (p, _s, stage: string) => {
-        Object.assign(p, { forever: true, visitors: [], egg: null, must: [], queue: null, focus: null, iced: false, meat: null, drops: [], needs: { food: 80, water: 20, energy: 80, fun: 80 } });
-        p.life = { ...p.life, stage, bornAt: p.now - ({ baby: 0.1, teen: 3, adult: 9 } as any)[stage] * 864e5 };
-        p.x = p.sip - p.reach - 15;
-        p.begin('drink');
-      }, stage);
-      await page.waitForFunction(() => (window as any).__pet.pose === 'drink' && (window as any).__pet.t > 1.2);
-      const gap = await pet(page, (p, s) => { const m = s.rig.mouth(); return Math.hypot(m.x - p.sip, m.y - 1 + p.z); });
-      expect(gap, `${sp} ${stage}`).toBeLessThan(2.5);
-    }
+  await page.goto(`${FILE}?debug=1&pet=${sp}`);
+  await ready(page);
+  for (const stage of ['baby', 'teen', 'adult']) {
+    await pet(page, (p, _s, stage: string) => {
+      Object.assign(p, { forever: true, visitors: [], egg: null, must: [], queue: null, focus: null, iced: false, meat: null, drops: [], needs: { food: 80, water: 20, energy: 80, fun: 80 } });
+      p.life = { ...p.life, stage, bornAt: p.now - ({ baby: 0.1, teen: 3, adult: 9 } as any)[stage] * 864e5 };
+      p.x = p.sip - p.reach - 15;
+      p.begin('drink');
+    }, stage);
+    await page.waitForFunction(() => (window as any).__pet.pose === 'drink' && (window as any).__pet.t > 1.2);
+    const gap = await pet(page, (p, s) => { const m = s.rig.mouth(); return Math.hypot(m.x - p.sip, m.y - 1 + p.z); });
+    expect(gap, `${sp} ${stage}`).toBeLessThan(2.5);
   }
   expect(errors).toEqual([]);
 });
@@ -1052,21 +1052,19 @@ test('clima e cuidados: o ícone do tempo está sempre à vista, e a Ficha diz d
   expect([errors, requests]).toEqual([[], []]);
 });
 
-test('a caminha cresce com ele: em toda idade, o corpo deitado cabe nela', async ({ page }) => {
-  for (const kind of ['dragon', 'capybara']) {
-    await page.goto(`${FILE}?debug=1&pet=${kind}`);
-    await ready(page);
-    for (const stage of ['baby', 'teen', 'adult']) for (const bed of ['', 'bed-leaf', 'bed-cushion', 'bed-cloud']) {
-      const out = await pet(page, (p, s, o) => {
-        (window as any).__speed(0); p.update = () => {}; p.decor = o.bed ? { bed: o.bed } : {}; p.life = { ...p.life, stage: o.stage, size: 1 };
-        Object.assign(p, { act: 'sleep', step: 1, pose: 'sleep', facing: 1, x: p.bedX, y: 0, z: 20, tz: 20 });
-        for (let i = 0; i < 90; i++) s.update(0.05);
-        // O corpo inteiro; do dragão, o rabo e o focinho podem passar da beirada.
-        const nest = s.sprites.get('bed').getBounds(), parts = p.sp.id === 'dragon' ? ['body', 'legF', 'legB'] : ['body', 'legF', 'legB', 'head'];
-        return Math.max(...parts.map((n) => { const q = s.rig.spots[n].getBounds(); return Math.max(nest.x - q.x, q.x + q.width - nest.x - nest.width); }));
-      }, { stage, bed });
-      expect(out, `${kind} ${stage} ${bed}: sobra para fora`).toBeLessThanOrEqual(0);
-    }
+for (const kind of KINDS) test(`a caminha cresce com ele: em toda idade, o corpo deitado cabe nela: ${kind}`, async ({ page }) => {
+  await page.goto(`${FILE}?debug=1&pet=${kind}`);
+  await ready(page);
+  for (const stage of ['baby', 'teen', 'adult']) for (const bed of ['', 'bed-leaf', 'bed-cushion', 'bed-cloud']) {
+    const out = await pet(page, (p, s, o) => {
+      (window as any).__speed(0); p.update = () => {}; p.decor = o.bed ? { bed: o.bed } : {}; p.life = { ...p.life, stage: o.stage, size: 1 };
+      Object.assign(p, { act: 'sleep', step: 1, pose: 'sleep', facing: 1, x: p.bedX, y: 0, z: 20, tz: 20 });
+      for (let i = 0; i < 90; i++) s.update(0.05);
+      // O corpo inteiro; do dragão, o rabo e o focinho podem passar da beirada.
+      const nest = s.sprites.get('bed').getBounds(), parts = p.sp.id === 'dragon' ? ['body', 'legF', 'legB'] : ['body', 'legF', 'legB', 'head'];
+      return Math.max(...parts.map((n) => { const q = s.rig.spots[n].getBounds(); return Math.max(nest.x - q.x, q.x + q.width - nest.x - nest.width); }));
+    }, { stage, bed });
+    expect(out, `${kind} ${stage} ${bed}: sobra para fora`).toBeLessThanOrEqual(0);
   }
 });
 
@@ -1184,24 +1182,22 @@ test('novidades: aparecem uma vez para quem já joga, no menu, e nunca para quem
   expect([errors, requests]).toEqual([[], []]);
 });
 
-test('toque: cada parte do corpo desenhado é a que a mão alcança, em toda idade e lado', async ({ page }) => {
-  for (const kind of ['dragon', 'capybara']) {
-    await page.goto(`${FILE}?debug=1&pet=${kind}`); await ready(page);
-    const bad = await pet(page, (p, s) => {
-      (window as any).__speed(0); p.update = () => {};
-      const out: string[] = [];
-      for (const stage of ['baby', 'teen', 'adult']) for (const facing of [1, -1]) {
-        p.life = { ...p.life, stage, size: 1 };
-        Object.assign(p, { act: 'rest', pose: 'idle', facing, x: 150, y: 0, z: 9, tz: 9, way: 0 });
-        for (let i = 0; i < 40; i++) s.update(0.05);
-        const k = s.scale, at = (n: string, fx: number, fy: number) => { const b = s.rig.spots[n].getBounds(); return s.touch((b.x + b.width * (facing > 0 ? fx : 1 - fx)) * k, (b.y + b.height * fy) * k); };
-        const got = p.sp.id === 'dragon' ? { head: at('head', 0.55, 0.6), belly: at('body', 0.72, 0.55), back: at('wing', 0.55, 0.4), tail: at('tail', 0.12, 0.35) } : { head: at('head', 0.6, 0.5), belly: at('body', 0.5, 0.85), back: at('body', 0.45, 0.2), tail: at('body', 0.06, 0.5) };
-        for (const [want, is] of Object.entries(got)) if (want !== is) out.push(`${stage} ${facing} ${want}: ${is}`);
-      }
-      return out;
-    });
-    expect(bad, kind).toEqual([]);
-  }
+for (const kind of KINDS) test(`toque: cada parte do corpo desenhado é a que a mão alcança, em toda idade e lado: ${kind}`, async ({ page }) => {
+  await page.goto(`${FILE}?debug=1&pet=${kind}`); await ready(page);
+  const bad = await pet(page, (p, s) => {
+    (window as any).__speed(0); p.update = () => {};
+    const out: string[] = [];
+    for (const stage of ['baby', 'teen', 'adult']) for (const facing of [1, -1]) {
+      p.life = { ...p.life, stage, size: 1 };
+      Object.assign(p, { act: 'rest', pose: 'idle', facing, x: 150, y: 0, z: 9, tz: 9, way: 0 });
+      for (let i = 0; i < 40; i++) s.update(0.05);
+      const k = s.scale, at = (n: string, fx: number, fy: number) => { const b = s.rig.spots[n].getBounds(); return s.touch((b.x + b.width * (facing > 0 ? fx : 1 - fx)) * k, (b.y + b.height * fy) * k); };
+      const got = p.sp.id === 'dragon' ? { head: at('head', 0.55, 0.6), belly: at('body', 0.72, 0.55), back: at('wing', 0.55, 0.4), tail: at('tail', 0.12, 0.35) } : { head: at('head', 0.6, 0.5), belly: at('body', 0.5, 0.85), back: at('body', 0.45, 0.2), tail: at('body', 0.06, 0.5) };
+      for (const [want, is] of Object.entries(got)) if (want !== is) out.push(`${stage} ${facing} ${want}: ${is}`);
+    }
+    return out;
+  });
+  expect(bad, kind).toEqual([]);
 });
 
 test('toque: clicar, afagar sem apertar e arremessar a bolinha com o mouse', async ({ page }) => {
@@ -1261,4 +1257,34 @@ test('raros: a Ficha conta, e a centelha do brilhante surge e some devagar', asy
   await expect(page.getByRole('dialog', { name: 'Ficha' })).toContainText('Malhada');
   await expect(page.getByRole('dialog', { name: 'Ficha' })).toContainText('albina');
   await page.screenshot({ path: shot('44-albina') });
+});
+
+test('cachorro: traz a bolinha na boca, desenterra o osso, e a arte de cada um só é desenhada quando aparece', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${FILE}?debug=1&pet=dog`);
+  await ready(page);
+  const out = await pet(page, (p, s) => {
+    const w = window as any; w.__speed(0); w.__sky('clear');
+    Object.assign(p, { traveler: true, pauseEvery: 0, visitors: [], egg: null, must: [], queue: null, needs: { food: 80, water: 80, energy: 80, fun: 40 }, x: 150, y: 0 });
+    p.life = { ...p.life, name: 'Pipo', stage: 'teen', bornAt: p.now - 3 * 864e5 };
+    p.begin('rest'); p.ask('play');
+    let far = 0, carried = 0, jump = 0, last: number[] | null = null, dropped = 0, held = false;
+    for (let i = 0; i < 1800 && p.act === 'ball' || i < 40; i++) {
+      p.update(1 / 30); s.update(1 / 30); p.fx.length = 0;
+      const b = s.sprites.get('ball') ?? null, m = s.rig.mouth();
+      if (p.carrying && p.t > 0.3) { carried++; if (b) far = Math.max(far, Math.hypot(b.x - m.x, b.y - m.y)); }
+      if (p.act === 'ball' && p.step === 3) dropped++;
+      // Virando de lado com a bolinha na boca, ela acompanha a cabeça; o que não pode saltar é a hora de pegar e de soltar.
+      if (b && last && !(p.carrying && held)) jump = Math.max(jump, Math.hypot(b.x - last[0], b.y - last[1]));
+      last = b && p.ball ? [b.x, b.y] : null; held = p.carrying;
+    }
+    return { far, carried, jump, dropped, fun: p.needs.fun, act: p.act };
+  });
+  expect(out.carried).toBeGreaterThan(20);
+  expect(out.dropped).toBeGreaterThan(30);
+  expect(out.far).toBeLessThan(6);
+  expect(out.jump).toBeLessThan(16);
+  expect(out.fun).toBeGreaterThan(60);
+  expect(errors).toEqual([]);
 });

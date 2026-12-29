@@ -92,8 +92,10 @@ export interface Species {
   moves: 'fly' | 'walk';
   /** Bota o ovo sozinho, ou precisa de um par para ter filhote. */
   family: 'egg' | 'pair';
-  /** Com fome, caça o ratinho ou pasta o capim. */
-  diet: 'hunt' | 'graze';
+  /** Com fome, caça o ratinho, pasta o capim ou desenterra um osso. */
+  diet: 'hunt' | 'graze' | 'dig';
+  /** Costumes próprios, que o núcleo sabe fazer; lista vazia para nenhum. `fetch`: traz a bolinha de volta. `shake`: se sacode depois da chuva. `circle`: dá voltas antes de deitar. */
+  habits: readonly ('fetch' | 'shake' | 'circle')[];
   /** Leva a comida à boca com as patas (em pé), ou come do chão, baixando a cabeça. */
   holds: boolean;
   /** Toma banho na lagoa, ou só bebe e se refresca na beira. */

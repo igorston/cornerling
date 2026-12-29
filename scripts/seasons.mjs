@@ -2,7 +2,7 @@
 import { chromium } from '@playwright/test'; import { pathToFileURL } from 'node:url'; import path from 'node:path';
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' }), errs = [], url = pathToFileURL(path.resolve('Cornerling.html')).href;
 const J = [['verão', 0, 12], ['outono', 3, 12], ['inverno', 6, 12], ['primavera', 9, 12]];
-const rows = await Promise.all(['dragon', 'capybara'].map(async (kind) => {
+const rows = await Promise.all(['dragon', 'capybara', 'dog'].map(async (kind) => {
   const p = await b.newPage({ viewport: { width: 457, height: 700 } }), out = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(`${url}?debug=1&pet=${kind}`); await p.waitForFunction(() => window.__pet);
   const box = await p.locator('.stage').boundingBox();

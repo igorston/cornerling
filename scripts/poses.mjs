@@ -1,11 +1,11 @@
 // Todas as poses, em todas as idades, lado a lado, para achar peças desalinhadas:
 // npm run build && node scripts/poses.mjs saida.png [normal|fire|ice|earth|thunder|capybara] [chapéu] [-1 para virado à esquerda]
-// A variação diz a espécie: `capybara` mostra a capivara.
+// A variação diz a espécie: `capybara` mostra a capivara, e `dog:caramel`, um cachorro. AGE=baby mostra só uma idade.
 import { chromium } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
+const [out, who = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
 const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver', 'shift', 'around', 'doze', 'preen', 'wiggle', 'tap', 'wave', 'nuzzle', 'roll', 'arch', 'startle', 'chase', 'gulp', 'front', 'back', 'wipe', 'walk:front', 'walk:back'];
 // ONLY=sit,eat restringe as poses; BIG=1 mostra cada quadro maior.
 // Em `drink` (e em `eat`, para quem come do chão), um risco vermelho marca onde a boca precisa chegar,
@@ -13,11 +13,11 @@ const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink
 const POSES = process.env.ONLY ? ALL.filter((x) => process.env.ONLY.split(',').includes(x)) : ALL, big = !!process.env.BIG;
 const b = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge' });
 const p = await b.newPage({ viewport: { width: 900, height: 620 } });
-const pet = element === 'capybara' ? 'capybara' : 'dragon';
+const [pet, element] = who.includes(':') ? who.split(':') : [who === 'capybara' ? 'capybara' : 'dragon', who];
 await p.goto(`${pathToFileURL(resolve('Cornerling.html')).href}?debug=1&pet=${pet}`);
 await p.waitForFunction(() => window.__pet);
 const shots = [];
-for (const stage of ['baby', 'teen', 'adult']) for (const pose of POSES) {
+for (const stage of (process.env.AGE ?? 'baby,teen,adult').split(',')) for (const pose of POSES) {
   await p.evaluate(([stage, pose, element, hat, facing]) => {
     const q = window.__pet, s = window.__scene, [name, peek] = pose.split(':');
     q.update = () => {};

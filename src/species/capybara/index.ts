@@ -43,6 +43,7 @@ export const capybara: Species = {
   swims: true,
   family: 'pair',
   diet: 'graze',
+  habits: [],
   food: 'thing/melon',
   dens: [
     { name: 'Abrigo de junco', light: null },

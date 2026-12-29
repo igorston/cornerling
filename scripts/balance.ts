@@ -25,6 +25,10 @@ if (id) run(id, group);
 else {
   console.log('Por dia de 9 h, média de 4 semanas');
   const child = (args: string[]) => new Promise<string>((done, fail) => { const c = spawn(process.execPath, [...process.execArgv, process.argv[1], ...args]); let out = ''; c.stdout.on('data', (x) => (out += x)); c.stderr.pipe(process.stderr); c.on('close', (code) => (code ? fail(new Error(args.join(' '))) : done(out))); });
-  const all = await Promise.all(SPECIES.map(async (s) => [s.name, await Promise.all(GROUPS.map((g) => child([s.id, g])))] as const));
+  // Quatro de cada vez, para não ocupar o computador inteiro.
+  const jobs = SPECIES.flatMap((s) => GROUPS.map((g) => [s.id, g])), out: string[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => { while (next < jobs.length) { const i = next++; out[i] = await child(jobs[i]); } }));
+  const all = SPECIES.map((s, i) => [s.name, out.slice(i * GROUPS.length, (i + 1) * GROUPS.length)] as const);
   for (const [name, parts] of all) console.log(`\n${name}\n\n${parts.join('\n')}`);
 }
