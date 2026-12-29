@@ -143,9 +143,7 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
 
 test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) => {
   const { errors } = await boot(page);
-  // Tempo parado em céu limpo: o imaginário muda com a data, e a chuva daria outra figurinha.
-  await page.evaluate(() => (window as any).__sky('clear'));
-  await pet(page, (p) => { delete p.stamps['sky:rain']; p.life.name = 'Brasa'; p.coins = 70; p.album = [{ name: 'Faísca', element: 'thunder', temper: 'hot', gen: 1, bornAt: p.now - 2e9, leftAt: p.now - 5e8 }]; p.life.gen = 2; p.cards = [{ gen: 1, place: 3, at: p.now }]; });
+  await pet(page, (p) => { p.life.name = 'Brasa'; p.coins = 70; p.album = [{ name: 'Faísca', element: 'thunder', temper: 'hot', gen: 1, bornAt: p.now - 2e9, leftAt: p.now - 5e8 }]; p.life.gen = 2; p.cards = [{ gen: 1, place: 3, at: p.now }]; });
   const audit = async (where: string) => {
     const { violations } = await new AxeBuilder({ page }).include('body').analyze();
     expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
@@ -704,7 +702,9 @@ test('arrumar a casa: com o mouse e só com o teclado, e continua igual ao reabr
 test('álbum: na janelinha, cada página cabe sem rolar, e as novas ficam marcadas até você ver', async ({ page }) => {
   const { errors } = await boot(page);
   const pip = await float(page);
-  await pet(page, (p) => { p.life.name = 'Brasa'; for (const s of ['sky:sun', 'sky:rainbow', 'moments:held', 'toys:swing', 'places:2']) p.stamp(s); });
+  // Tempo parado em céu limpo: o imaginário muda com a data, e a chuva daria outra figurinha.
+  await page.evaluate(() => (window as any).__sky('clear'));
+  await pet(page, (p) => { for (const s of Object.keys(p.stamps)) if (s.startsWith('sky:')) delete p.stamps[s]; p.life.name = 'Brasa'; for (const s of ['sky:sun', 'sky:rainbow', 'moments:held', 'toys:swing', 'places:2']) p.stamp(s); });
   await page.evaluate(() => { (window as any).__prefs.seen = ['drag', 'focus']; });
   await pip.mouse.move(200, 60);
   await pip.waitForTimeout(400);
@@ -1011,7 +1011,7 @@ test('em Opções, recomeçar do zero apaga tudo', async ({ page }) => {
   await page.getByRole('button', { name: 'Cancelar' }).last().click();
   expect(await pet(page, (p) => p.coins)).toBe(30);
   await page.getByRole('button', { name: 'Recomeçar do zero' }).click();
-  await page.getByRole('button', { name: 'Apagar e recomeçar' }).click();
+  await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Apagar e recomeçar' }).click()]);
   await ready(page);
   expect(await pet(page, (p) => [p.sp.id, p.coins, p.life.gen])).toEqual(['dragon', 0, 1]);
   expect(errors).toEqual([]);

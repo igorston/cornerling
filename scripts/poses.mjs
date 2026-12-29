@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [out, element = 'normal', hat = '', facing = '1'] = process.argv.slice(2);
-const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver', 'gulp', 'front', 'back', 'wipe', 'walk:front', 'walk:back'];
+const ALL = ['idle', 'walk', 'run', 'sit', 'look', 'lie', 'sleep', 'eat', 'drink', 'glide', 'smoke', 'hop', 'breathe', 'inhale', 'spit', 'stretch', 'lick', 'refuse', 'angry', 'sulk', 'sulk:espia', 'belly', 'pant', 'yawn', 'beg', 'bored', 'bow', 'proud', 'gaze', 'gather', 'summon', 'hide', 'fan', 'taste', 'wallow', 'shake', 'scratch', 'sneeze', 'dig', 'tidy', 'held', 'read', 'shiver', 'shift', 'around', 'doze', 'preen', 'wiggle', 'tap', 'gulp', 'front', 'back', 'wipe', 'walk:front', 'walk:back'];
 // ONLY=sit,eat restringe as poses; BIG=1 mostra cada quadro maior.
 // Em `drink` (e em `eat`, para quem come do chão), um risco vermelho marca onde a boca precisa chegar,
 // no mesmo lugar em que a cena o põe: na água logo à frente, a `stretch` dele.
@@ -21,7 +21,7 @@ for (const stage of ['baby', 'teen', 'adult']) for (const pose of POSES) {
   await p.evaluate(([stage, pose, element, hat, facing]) => {
     const q = window.__pet, s = window.__scene, [name, peek] = pose.split(':');
     q.update = () => {};
-    Object.assign(q, { x: 105, y: 0, pose: name, way: peek === 'back' ? 1 : peek === 'front' ? -1 : 0, facing: Number(facing), act: 'rest', worn: hat ? { hat, neck: 'scarf', eyes: 'glasses' } : {} });
+    Object.assign(q, { x: 105, y: 0, pose: name, wait: 0, way: peek === 'back' ? 1 : peek === 'front' ? -1 : 0, facing: Number(facing), act: 'rest', worn: hat ? { hat, neck: 'scarf', eyes: 'glasses' } : {} });
     q.life = { ...q.life, stage, element, size: 1 };
     const aim = name === 'drink' ? { x: q.x + q.facing * q.stretch, y: 1 - q.z } : name === 'eat' && !q.sp.holds ? { x: q.x + q.facing * (q.reach - 5), y: -6 - q.z } : null;
     s.bite = () => aim;

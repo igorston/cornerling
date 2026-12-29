@@ -7,7 +7,10 @@ import type { Species } from '../src/species/species';
 
 export const rng = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 export interface Week {
-  mood: Partial<Record<Mood, number>>; act: Record<string, number>; starts: Record<string, number>;
+  mood: Partial<Record<Mood, number>>; act: Record<string, number>;
+  /** Quanto do dia em cada jeito de ficar parado. */
+  idle: Record<string, number>;
+  starts: Record<string, number>;
   /** Cenas especiais e moedas ganhas, por dia. */
   scenes: number; coins: number; events: Record<string, number>;
 }
@@ -22,7 +25,7 @@ export function week(o: { seed?: number; care?: number; element?: string; temper
   if (o.element) p.life.element = o.element;
   if (o.temper) p.life.temper = o.temper;
   o.setup?.(p);
-  const w: Week = { mood: {}, act: {}, starts: {}, scenes: 0, coins: 0, events: {} };
+  const w: Week = { mood: {}, act: {}, idle: {}, starts: {}, scenes: 0, coins: 0, events: {} };
   const plus = (m: Record<string, number>, k: string, v: number) => { m[k] = (m[k] ?? 0) + v; };
   const asks: Req[] = ['feed', 'play', 'water', 'pet'], total = days * H * 3600;
   let last = '', asked = 0, coins = p.coins;
@@ -37,6 +40,7 @@ export function week(o: { seed?: number; care?: number; element?: string; temper
       p.fx.length = 0;
       for (const e of p.events.splice(0)) plus(w.events, e, 1 / days);
       plus(w.act, p.act, step / total);
+      if (p.act === 'rest') plus(w.idle, p.still, step / total);
       plus(w.mood as Record<string, number>, p.mood, step / total);
       if (p.act !== last) { plus(w.starts, p.act, 1 / days); last = p.act; }
       if (p.coins > coins) w.coins += (p.coins - coins) / days;

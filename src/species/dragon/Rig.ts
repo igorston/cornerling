@@ -89,6 +89,9 @@ export class Rig {
   private peek = false;
   private headSpin = 1;
   private tilt = 0;
+  private nod = 0;
+  private behind = false;
+  private headTurn = 1;
   private stage: Stage = 'baby';
   private dip = 0;
   private caped = false;
@@ -123,6 +126,11 @@ export class Rig {
       for (const p of PARTS) this.from[p] = [...this.now[p]];
     }
     const { w, face, drop: low, seen, tilt } = this.shape(v), back = seen !== 'side', { stage, element, size } = v.life, k = GROW[stage];
+    // A cabeça se volta aos poucos para o que ele observa, sem sair do lugar. O que está atrás, ele não vê.
+    const g = seen === 'side' && v.gaze && v.gaze.ahead > 2 ? v.gaze : null, brow = -(BASE.head[1]) * k * size;
+    const want = g ? Math.max(-0.5, Math.min(0.34, -Math.atan2(g.up - brow, Math.max(12, g.ahead)) * 0.62)) : 0;
+    this.nod += (want - this.nod) * Math.min(1, dt * 4);
+    if (Math.abs(this.nod) > 0.01) { const [hx, hy, hr = 0] = w.head ?? [0, 0]; w.head = [hx, hy, hr + this.nod]; }
     // Asas: a forma de agora, e o corpo que sobe quando elas descem.
     const fly = v.pose === 'glide' || v.pose === 'held' ? soar(this.t, stage, this.calm) : v.pose === 'hop' || v.pose === 'fan' ? beat(this.t, BEAT[stage] * (this.calm ? 2 : 1)) : null;
     const [still, turn] = WING_POSE[v.pose] ?? (v.react?.kind === 'angry' ? ['up', 0] as const : ['fold', 0] as const);
@@ -170,7 +178,9 @@ export class Rig {
     this.root.scale.set((abs(side) > 0.95 ? Math.sign(side) : side) * size, size);
     const turnIn = (v: number) => 0.3 + 0.7 * Math.sin((Math.min(1, v) * Math.PI) / 2);
     this.root.scale.x *= turnIn(this.spin);
-    this.spots.head.scale.x = turnIn(this.headSpin);
+    // Olhar para trás: a cabeça gira sobre o pescoço, passando de frente, sem o corpo se mexer.
+    this.headTurn += ((this.behind && seen === 'side' ? -1 : 1) - this.headTurn) * Math.min(1, dt * 7);
+    this.spots.head.scale.x = turnIn(this.headSpin) * (abs(this.headTurn) < 0.35 ? 0.35 * Math.sign(this.headTurn || 1) : this.headTurn);
     // De costas para o chão, a asa fica escondida embaixo dele.
     this.spots.wing.visible = this.spots.wingR.visible = v.pose !== 'wallow';
     // Vistas de trás ou de frente, as asas recolhidas ficam estreitas; só o emburrado as deixa caídas e largas.
@@ -232,6 +242,7 @@ export class Rig {
   private shape(v: View): { w: Tweak; face: Face; drop: number; seen: Seen; tilt: number } {
     const t = this.t, k = this.calm ? 0.35 : 1, mood = v.mood, pt = this.poseT;
     let face: Face = MOOD_FACE[mood] ?? '', drop = 0, seen: Seen = 'side', tilt = 0;
+    this.behind = false;
     // Sorrir o tempo todo cansa: o sorriso aparece de vez em quando.
     if ((mood === 'happy' || mood === 'playful') && t % 9 < 2.5) face = 'happy';
     const blink = !face && t % 4.3 < 0.14;
@@ -278,6 +289,13 @@ export class Rig {
         w = { body: [-1, 0, 0.42], neck: [4, 5 - q, 0.3], head: [4, 6 - q * 1.2, -0.12 - q * 0.05], armF: [5, 5, 0.1], armB: [5, 5, 0.1], legF: [-3, 0], legB: [-3, 0], tail: [-3, -2, 0.3 + sin(t * 3) * 0.08 * k], wing: [3, 1, 0] };
         break;
       }
+      // Parado: movimentos lentos e pequenos, que mal se notam.
+      case 'shift': { const s = sin(t * 0.9) * k; w = { ...w, body: [s * 0.9, abs(s) * 0.4, s * 0.03], head: [s * 0.6, breath, -s * 0.03], legF: [0, s < -0.55 ? -1 : 0], legB: [0, s > 0.55 ? -1 : 0], tail: [0, 0, s * 0.12] }; break; }
+      case 'around': { const q = (t % 7) / 7, s = q < 0.12 ? 0 : q < 0.45 ? 1 : q < 0.58 ? 0 : q < 0.9 ? -1 : 0; this.behind = s < 0; w = { ...w, head: [s < 0 ? 1 : s, breath - abs(s), 0.05 * s] }; break; }
+      case 'doze': { const q = (t % 5) / 5, dip = q < 0.8 ? q / 0.8 : (1 - q) / 0.2; face = 'closed'; w = { ...w, body: [0, 0.4, 0.05], head: [1 + dip, 1 + dip * 3.5, 0.06 + dip * 0.2], armF: [0, 1, 0.3], armB: [0, 1, 0.3], tail: [0, 1, -0.06] }; break; }
+      case 'preen': { this.behind = true; const s = sin(t * 5) * k * (t % 3 < 1.8 ? 1 : 0.1); face = 'closed'; w = { ...w, body: [-0.5, 0, -0.06], head: [1, 3 + s * 0.8, -0.42 + s * 0.04], wing: [1, -2, 0.9 + s * 0.12], tail: wag(1.6, 0.14) }; break; }
+      case 'wiggle': { const s = sin(t * 7) * k; face = blink ? 'closed' : 'happy'; w = { ...w, body: [s * 0.8, 0.5, 0.1], head: [2, 2 + breath, 0.08], tail: [0, -1, 0.15 + s * 0.24], armF: [2, 2, 0], armB: [2, 2, 0] }; break; }
+      case 'tap': { const s = Math.max(0, sin(t * 8)) * k; w = { ...w, body: [0, 0, -0.04], legF: [1, -s * 1.8, -s * 0.12], armF: [2, 1, -0.3], armB: [2, 1, -0.3], tail: [0, 0, sin(t * 4) * 0.14 * k] }; break; }
       case 'wipe': { const s = sin(t * 8) * k; face = 'closed'; w = { ...w, legF: [0, Math.min(0, -s * 3)], legB: [0, Math.min(0, s * 3)], body: [s * 0.5, 0, 0.1], head: [2 + s * 0.5, 3 + breath, 0.14], armF: [2, 2, 0.2], armB: [2, 2, 0.2], tail: wag(4, 0.14) }; break; }
       case 'sit': drop = 3; w = sitting(); break;
       case 'look': w.head = [1, -1 + breath, -0.1]; break;

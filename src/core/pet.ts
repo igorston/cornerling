@@ -10,6 +10,7 @@ import { playOf, toysOf } from './acts/toys';
 import { hoardSize, isTreat, isYard, itemById, type Decor, type Worn } from './shop';
 import { isStamp, stampsOf, type Page } from './stamps';
 import { fits, freeSpot, usual, type Placed } from './yard';
+import { gnatAt, nextStill, STILLS } from './acts/still';
 import { route, type Spot2 } from './path';
 import { climateOf, isWet, seenOf, type Seen, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
@@ -25,7 +26,9 @@ export type Pose =
   | 'breathe' | 'inhale' | 'spit' | 'stretch' | 'lick' | 'refuse' | 'angry' | 'sulk' | 'belly' | 'pant' | 'yawn' | 'beg' | 'bored' | 'bow' | 'proud'
   | 'gaze' | 'gather' | 'summon' | 'hide' | 'fan' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver'
   // Engolindo, de frente ou de costas para nós, e amassando ou limpando com as patas.
-  | 'gulp' | 'front' | 'back' | 'wipe';
+  | 'gulp' | 'front' | 'back' | 'wipe'
+  // Parado: o peso de uma pata para a outra, olhar em volta, cochilar em pé, ajeitar asa ou pelo, rebolar e bater a pata.
+  | 'shift' | 'around' | 'doze' | 'preen' | 'wiggle' | 'tap';
 export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | 'flake' | 'chip' | 'leaf';
 /** `vx`/`vy` em pixels por segundo; sem eles, cada efeito usa o próprio jeito de voar. */
 export interface Fx { kind: FxKind; x: number; y: number; z: number; vx?: number; vy?: number; }
@@ -191,6 +194,11 @@ export class Pet {
   /** Os pontos por onde passar para contornar o que está no caminho, e o destino a que eles levam. */
   private path: Spot2[] = [];
   private pathTo = '';
+  /** O jeito de ficar parado agora, e o que ele observa nesse descanso. */
+  still = 'stand';
+  sight: { x: number; y: number; z: number } | null = null;
+  /** O cursor sobre a janelinha: onde está, por quanto tempo ainda interessa, e até quando ele não liga mais. */
+  private pointer = { x: 0, y: 0, t: 0, bored: 0 };
   /** De 0 a 1: quanto a caminha está afundada sob ele. */
   squash = 0;
   /** Coisa da casa com que ele brinca, e o que cada brincadeira deixa em movimento: o balanço (abertura atual e a buscada), o catavento, os olhinhos na porta e o barquinho. */
@@ -255,6 +263,23 @@ export class Pet {
       default: return this.z;
     }
   }
+  /** O cursor passou por aqui. Às vezes ele se interessa por uns segundos, e depois não liga por um bom tempo. */
+  glimpse(x: number, y: number): void {
+    const h = this.pointer;
+    h.x = x; h.y = y;
+    if (h.t > 0 || h.bored > 0) return;
+    if (this.rnd() < 0.5) h.t = 4 + this.rnd() * 4;
+    h.bored = h.t + 20 + this.rnd() * 25;
+  }
+  /** Para onde a cabeça se volta, a partir das patas: `ahead` à frente, `up` para cima. Nulo é olhar reto. */
+  get gaze(): { ahead: number; up: number } | null {
+    const from = (x: number, y: number) => ({ ahead: (x - this.x) * this.facing, up: y - this.y - this.z });
+    if (this.pointer.t > 0 && (this.act === 'rest' || this.act === 'sit')) return from(this.pointer.x, this.pointer.y);
+    const at = this.act === 'rest' ? STILLS[this.still]?.see?.(this, this.t) : null;
+    return at ? from(at.x, at.y + at.z) : null;
+  }
+  /** O bichinho que ele acompanha com os olhos, se houver um. */
+  get gnat(): { x: number; y: number; z: number } | null { return this.act === 'rest' && this.still === 'gnat' ? gnatAt(this, this.t) : null; }
   get reach(): number { return Math.round(this.build.reach * this.life.size); }
   /** Até onde a boca vai com o pescoço esticado. */
   get stretch(): number { return Math.round(this.build.stretch * this.life.size); }
@@ -685,6 +710,8 @@ export class Pet {
     // Largou a corrida no meio: escorrega um pouco até parar.
     if (!this.moved) this.way = 0;
     this.squash = Math.max(0, this.squash - dt * 3);
+    this.pointer.t = Math.max(0, this.pointer.t - dt);
+    this.pointer.bored = Math.max(0, this.pointer.bored - dt);
     if (!this.moved) { if (this.v > 8 && this.y === 0 && this.act !== 'held') this.skid(dt); else this.v = 0; }
     if (!this.rose) this.vy = 0;
     this.toys(dt);
@@ -967,7 +994,7 @@ export class Pet {
     this.noGain = false;
     this.serving = null;
     const [a, b] = BAL.rest;
-    if (act === 'rest') this.wait = a + this.rnd() * (b - a);
+    if (act === 'rest') { this.wait = a + this.rnd() * (b - a); this.still = nextStill(this); }
     // O que se faz com um objeto precisa de um: o que você pediu, ou um sorteado.
     const kind = ({ shade: 'tree', perch: 'rock', stargaze: 'telescope' } as Partial<Record<Act, string>>)[act];
     if (kind && !(this.chose && this.aim?.id === kind)) this.aim = pick(this.yard.filter((o) => o.id === kind), this.rnd) ?? null;

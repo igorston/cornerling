@@ -31,6 +31,8 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 <img src="docs/img/humores.png" alt="Seis humores do dragão: feliz, com sede, com sono, nervoso, emburrado de costas e orgulhoso.">
 
+**Nem parado ele é igual.** Troca o peso de uma pata para a outra, acompanha um bichinho com os olhos, observa a lagoa ou a chuva, cochila em pé, ajeita a asa ou o pelo, e às vezes repara no seu mouse. Cada temperamento tem o seu jeito.
+
 **Tem paciência, mas não muita.** Insista demais no mesmo botão, e ele sopra na barra. Os botões se recuperam aos poucos.
 
 **O dragão nasce com um elemento e um temperamento.** Cada elemento tem o próprio sopro, a própria comida e um poder sobre o clima, que começa com um ritual das asas: o normal abre o sol, o de fogo traz calor, o de gelo, neve, o de terra, primavera, e o elétrico, tempestade. Ao anoitecer, uns acendem a fogueira, e outros fazem crescer um cristal de gelo ou cogumelos de luz.

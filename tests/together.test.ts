@@ -6,6 +6,7 @@ import { pack, Save, unpack, type Store } from '../src/core/save';
 import { imagined, isWet, SEEN, seenOf, SKIES, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
+import { STILLS } from '../src/core/acts/still';
 import { fits } from '../src/core/yard';
 import { isNook, ITEMS } from '../src/core/shop';
 import { BAL, DAY } from '../src/data/balance';
@@ -341,8 +342,8 @@ describe('sopro e clima', () => {
       expect(acts).toContain('sigh');
     }
   });
-  it('uma semana de qualquer clima: o ruim abate, mas não leva à carência', () => {
-    for (const element of ELEMENTS) for (const sky of SKIES) {
+  it.each(ELEMENTS)('uma semana de qualquer clima, %s: o ruim abate, mas não leva à carência', (element) => {
+    for (const sky of SKIES) {
       const w = week({ element, sky, days: 2 });
       expect(share(w, GOOD), `${element} em ${sky}`).toBeGreaterThan(0.45);
       expect(w.mood.needy ?? 0).toBeLessThan(0.1);
@@ -688,7 +689,7 @@ describe('outras espécies', () => {
   const blob: Species = {
     id: 'blob', name: 'Bolota', about: 'Rola.', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
     build: { baby: { reach: 8, mouth: 8, tall: 16, stretch: 9 }, teen: { reach: 10, mouth: 10, tall: 20, stretch: 11 }, adult: { reach: 12, mouth: 12, tall: 24, stretch: 13 } }, nap: 0,
-    variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', face: 'head', food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
+    variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', face: 'head', idles: ['still'], food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
     moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', dens: [{ name: 'Gota', light: null }, { name: 'Poça', light: null }, { name: 'Lago', light: null }], say: {}, places: ['no lago'],
   };
@@ -792,6 +793,47 @@ describe('outras espécies', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
     const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/(dragon|capybara)|from '[^']*(dragon|capybara)/.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
+  });
+});
+
+describe('parado', () => {
+  it('há muitos jeitos de ficar parado: nenhum toma o dia, nenhum se repete em seguida, e todos aparecem', () => {
+    const seen = new Set<string>();
+    for (const sp of SPECIES) for (const temper of Object.keys(sp.tempers)) {
+      const w = week({ sp, temper, days: 2, month: temper === 'calm' ? 0 : 5, setup: (p) => { p.furnish(['tree', 'fountain']); } });
+      const [top, most] = Object.entries(w.idle).sort((a, b) => b[1] - a[1])[0];
+      expect(most, `${sp.id} ${temper}: ${top}`).toBeLessThan(0.15);
+      expect(Object.keys(w.idle).length, `${sp.id} ${temper}`).toBeGreaterThan(7);
+      // O jeito do temperamento aparece mais nele do que em qualquer outro.
+      expect(sp.tempers[temper].idles.some((k) => (w.idle[k] ?? 0) > 0.02), `${sp.id} ${temper}`).toBe(true);
+      for (const k of Object.keys(w.idle)) seen.add(k);
+    }
+    expect(Object.keys(STILLS).filter((k) => !seen.has(k))).toEqual([]);
+    const p = make(80);
+    let last = '';
+    for (let i = 0; i < 60; i++) { p.begin('rest'); expect(p.still).not.toBe(last); last = p.still; }
+  });
+  it('triste ou com fome, só fica nos jeitos quietos', () => {
+    const p = make(80);
+    p.needs.food = 5;
+    for (let i = 0; i < 60; i++) { p.begin('rest'); expect(STILLS[p.still].low, p.still).toBe(true); }
+  });
+  it('o cursor desperta a curiosidade às vezes, por pouco tempo, sem tirá-lo do lugar', () => {
+    let looked = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const p = make(85, seed);
+      p.x = 100; p.begin('rest'); p.wait = 999; p.still = 'stand';
+      p.glimpse(140, 30);
+      if (p.gaze) { looked++; expect(p.gaze.ahead).toBe(40 * p.facing); }
+      const x = p.x;
+      run(p, 9, 0.1);
+      expect(p.gaze).toBeNull();
+      // Logo depois, ele não liga mais.
+      p.glimpse(60, 30);
+      expect([p.gaze, p.x]).toEqual([null, x]);
+    }
+    expect(looked).toBeGreaterThan(10);
+    expect(looked).toBeLessThan(30);
   });
 });
 

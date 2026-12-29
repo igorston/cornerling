@@ -15,6 +15,8 @@ export interface View {
   gone?: number;
   /** Andando: 1 vai para o fundo, de costas para nós; -1 vem para a frente; 0 vai de lado. */
   way?: -1 | 0 | 1;
+  /** Para onde a cabeça se volta, a partir das patas: à frente e para cima, em pixels. */
+  gaze?: { ahead: number; up: number } | null;
   /** Distância da presa, se houver. */
   prey?: number;
   /** A água que ele bebe: a boca vai até lá. */

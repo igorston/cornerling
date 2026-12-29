@@ -34,6 +34,7 @@
 - **Nada de chão acontece no ar:** `begin()` pousa antes, venha o pedido de onde vier.
 - **Anda nas três dimensões:** quem vai mais para o fundo do que para o lado fica de costas; quem volta, de frente (`Pet.way`, decidido em `go()`). Toda espécie tem as três vistas (`-back` e `-front` na arte; `BEHIND` e `AHEAD` na montagem). Andando para um lugar fixo, contorna a base dos objetos (`core/path.ts`); atrás de algo que se move, vai direto.
 - **Deitar e entrar em casa** (`acts/nest.ts`, para `sleep` e `shelter`): com moradia, para na soleira (cada nível tem o seu gesto), entra de costas, se vira e se ajeita; cada caminha tem o seu jeito de se deitar. A caminha tem um desenho por idade (`BAL.bed`, `-teen` e `-adult`), nunca esticado, e o tesouro (`BAL.hoardAt`) se afasta com ela; o corpo deitado cabe nela em toda idade (um teste e2e mede), e o `nap` da espécie o centraliza. Moradia ou caminha nova pede um gesto novo: há um teste que confere que nenhum se repete.
+- **Parado também é vivo** (`acts/still.ts`): `rest` toma quase metade do dia, então cada descanso sorteia um jeito (`STILLS`), sem repetir o último e sem sair do lugar. Cada temperamento diz os seus (`idles`, obrigatório), e quem não está bem só faz os marcados com `low`. Nenhum pode passar de 15% do dia: há um teste. A cabeça segue `Pet.gaze` (um bichinho, a lagoa, um objeto, a chuva ou, às vezes, o cursor). Poses novas daqui entram em `STILL`, em `rhythm.ts`.
 - **O tempo de agora tem ícone sempre à vista** (`Pet.seenSky`, `icon/sky-*`), com o nome quando a barra abre e a origem e o gosto dele na Ficha. Sem animação nem aviso quando muda.
 - **O capim em pé é só paisagem** (`GRASS` e `REEDS`, na cena): sem contorno, para não competir com ele; se abre quando ele passa, some sob os objetos e não serve de comida. O de pastar é o `thing/grass`.
 - **Comer e beber:** quem tem `holds` pega a comida e a leva à boca com as patas (`Scene.food`); quem não tem come do chão, onde ela caiu, baixando a cabeça. Para beber, a cabeça desce até a água da lagoa, logo depois da margem (`Pet.sip`, `View.bite`), e ele para a `stretch` dela, com o pescoço esticado e o corpo apoiado nas quatro patas; bebe em goles (`drink` e `gulp`); a pose precisa alcançar a água em toda idade (há um teste e2e que mede). Nunca puxe a cabeça para trás, sobre o corpo. Quem pasta (`graze`) também baixa a cabeça, até o tufo de capim.
@@ -65,7 +66,7 @@
 |---|---|
 | `src/main.ts` | Ponto de partida: liga o pet à cena, à interface, ao salvamento, ao tempo da cidade e ao teclado |
 | `src/core/pet.ts` | Estado, pedidos, passagem do tempo, `decide()`, troca de ações e salvamento |
-| `src/core/acts/` | Uma função por ação, por tema: `idle`, `care`, `scenes`, `weather`, `family`, `together` |
+| `src/core/acts/` | Uma função por ação, por tema: `idle`, `still`, `nest`, `care`, `scenes`, `weather`, `family`, `together` |
 | `src/demo.ts` | `?demo`: escolhe elemento, idade e cena sem ler nem gravar o pet |
 | `src/core/requests.ts` | Paciência e barra estragada |
 | `src/core/mood.ts` | Humor, pose de cada um, e sinais de necessidade leve (`hintOf`) |

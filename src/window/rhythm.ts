@@ -1,7 +1,7 @@
 import type { Pet, Pose } from '../core/pet';
 
 /** Posturas em que quase nada se mexe: só a respiração, um piscar de olhos. */
-const STILL = new Set<Pose>(['idle', 'sit', 'look', 'lie', 'sleep', 'read', 'bored', 'sulk', 'proud', 'gaze', 'beg', 'front', 'back']);
+const STILL = new Set<Pose>(['idle', 'sit', 'look', 'lie', 'sleep', 'read', 'bored', 'sulk', 'proud', 'gaze', 'beg', 'front', 'back', 'shift', 'around', 'doze', 'preen', 'wiggle', 'tap', 'gather']);
 const FAST = new Set<Pose>(['run', 'glide', 'held', 'hop', 'fan', 'shake', 'summon']);
 /**
  * Quantos quadros por segundo a cena pede agora. Cada quadro acorda o navegador e a placa de vídeo, então o ritmo segue o movimento:

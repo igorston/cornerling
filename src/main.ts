@@ -318,6 +318,7 @@ async function start(): Promise<void> {
   });
   stage.addEventListener('pointermove', (e) => {
     const at = local(e), p = scene.toWorld(at.x, at.y);
+    if (e.pointerType === 'mouse' && e.target === app.canvas) pet.glimpse(p.x, p.y);
     // Segura pelo meio do corpo, e não pelos pés.
     const hand = { x: p.x, y: Math.max(0, p.y - pet.z - pet.build.tall * 0.45) };
     if (press && !carrying && Math.hypot(at.x - press.x, at.y - press.y) > 6 && pet.grab(hand.x, hand.y)) { carrying = true; say(TXT.held); queueMicrotask(sync); }

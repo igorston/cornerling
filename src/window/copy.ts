@@ -71,7 +71,8 @@ export class Copy {
     this.file = null;
     this.state = 'off';
     this.done(false);
-    await drawer('readwrite', (s) => s.delete('file'));
+    // Quem chama vai recarregar a página: não espera para sempre por um navegador travado.
+    await Promise.race([drawer('readwrite', (s) => s.delete('file')), new Promise((ok) => setTimeout(ok, 800))]);
   }
   /** Grava se já for hora; ao fechar a janelinha (`soon`), basta ter passado um minuto. */
   tick(now: number, soon = false): void { if (this.state === 'on' && !this.busy && Math.abs(now - this.at) >= (soon ? SOON : EVERY)) void this.write(); }

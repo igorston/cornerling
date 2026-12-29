@@ -51,6 +51,7 @@ export class Scene {
   private wave = new Graphics();
   private spray = new Graphics();
   private peeks = new Graphics();
+  private gnat = new Graphics();
   readonly camera = new Camera();
   /** Passos de zoom em relação ao de perto: 0 é o de sempre, negativo mostra mais quintal. */
   private step = 0;
@@ -106,7 +107,7 @@ export class Scene {
     this.yard.sortableChildren = true;
     this.world.addChild(this.flat, this.grid, this.water, this.ripple, this.shade, this.yard, this.glow, this.veil, this.front, this.reading);
     this.flat.addChild(this.pond);
-    this.yard.addChild(this.wave, this.spray, this.peeks, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root);
+    this.yard.addChild(this.wave, this.spray, this.peeks, this.gnat, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
   }
   set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, this.mate, ...this.guests]) r.calm = v; }
@@ -469,7 +470,7 @@ export class Scene {
       r.position.set(Math.round(x0 + (aim - x0) * ease), Math.round(-(y0 + z + ease * 52) + (parent === this.horizon ? this.world.y : 0)));
       if (k !== 1) r.scale.set(r.scale.x * k, r.scale.y * k);
     };
-    this.rig.update({ way: p.way, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
+    this.rig.update({ way: p.way, gaze: p.gaze, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
     away(root, p.x, p.y, p.z, this.camera.x + this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
     // Na lagoa, afunda aos poucos conforme entra, e sobe ao sair.
@@ -478,6 +479,10 @@ export class Scene {
     if (this.sink > 0.3) root.y += Math.round(this.sink);
     root.y -= Math.round(this.float);
     this.sipping(dt);
+    // O bichinho: um corpo escuro e uma asa clara, do tamanho de dois pixels.
+    const gnat = p.gnat;
+    this.gnat.clear();
+    if (gnat) { this.gnat.zIndex = this.order(p.z, 6); this.gnat.rect(Math.round(gnat.x), -Math.round(gnat.y + gnat.z), 2, 1).fill(0x1a1c2c).rect(Math.round(gnat.x), -Math.round(gnat.y + gnat.z) - 1, 1, 1).fill(0xf4f4f4); }
     this.veil.y = this.reading.y = -p.z;
 
     // A parceira: deitada no ninho, ao lado na despedida, e atrás dele rumo ao horizonte.

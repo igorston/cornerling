@@ -5,11 +5,7 @@ import { settleIn } from './nest';
 
 /** O que ele faz à toa, quando não precisa de nada. */
 
-export function rest(p: Pet): void {
-  p.pose = 'idle';
-  if (p.patience.fury || p.focus || p.must.length) return p.finish();
-  if (p.t > p.wait) { const next = p.decide(); p.lastIdle = next; p.begin(next); }
-}
+export { rest } from './still';
 export function walk(p: Pet, dt: number): void {
   p.pose = 'walk';
   if (p.go(p.target, p.slow ? BAL.speed.slowWalk : BAL.speed.walk, dt)) p.finish();
