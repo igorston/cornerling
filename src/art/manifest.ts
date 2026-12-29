@@ -117,6 +117,8 @@ export const ART: ArtDef[] = [
   icon('spirit-low', 'round grey sad face with a small tear', 'Humor baixo'),
   ...['sky-sun', 'sky-heat', 'sky-cold', 'sky-rain', 'sky-storm', 'sky-snow', 'sky-wind', 'sky-fog', 'sky-spring', 'sky-rainbow', 'ritual', 'goodbye', 'card'].map((id) => code(`stamp/${id}`, 26, 20, 'figurinha do álbum')),
   code('icon/card', 16, 16, 'Ficha'), code('icon/shop', 16, 16, 'Lojinha'), code('icon/album', 16, 16, 'Álbum'), code('icon/settings', 16, 16, 'Ajustes'), code('icon/close', 16, 16, 'Fechar'), code('icon/arrange', 16, 16, 'Arrumar a casa'), code('icon/zoom-in', 16, 16, 'Ver de perto'), code('icon/zoom-out', 16, 16, 'Ver o quintal inteiro'),
+  ...([['low', 9, 6, 'tufo baixo'], ['wide', 15, 7, 'tufo espalhado'], ['tall', 12, 13, 'capim alto, com espigas'], ['daisy', 12, 9, 'capim com margaridas'], ['reed', 14, 20, 'taboa da beira da água'], ['stone', 11, 6, 'pedrinha com musgo']] as const).map(([id, w, h, note]) => ({ ...code(`blades/${id}`, w, h, note), oy: 1 })),
+  ...['clear', 'cloudy', 'drizzle', 'rain', 'storm', 'wind', 'fog', 'hot', 'cold', 'snow', 'spring', 'night'].map((id) => code(`icon/sky-${id}`, 16, 16, 'O tempo de agora')),
   code('icon/menu', 16, 16, 'Menu'), code('icon/alert', 16, 16, 'Aviso'),
 
   bg('sky-day', 256, 112, 'clear blue sky gradient, no clouds, empty, no ground, seamless horizontally', 'céu de dia'),
@@ -127,8 +129,8 @@ export const ART: ArtDef[] = [
   bg('sky-dusk', 256, 112, 'sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally', 'céu do amanhecer e do entardecer'),
   bg('sky-night', 256, 112, 'dark blue night sky with small stars, empty, no moon, no ground, seamless horizontally', 'céu da noite'),
   bg('hills', 256, 48, 'distant rolling hills, grey blue mountains behind green hills, seamless horizontally, plain empty sky above', 'montanhas; fundo transparente no alto', false),
-  bg('meadow', 128, 43, 'green grass field seen from slightly above, darker at the top edge, tiny light grass blades, seamless horizontally', 'gramado; vai do fundo do quintal até a beira'),
-  bg('ground', 64, 20, 'side view of a grass strip on top of dark purple soil, seamless horizontally', 'chão; a grama fica nos 4 pixels do alto'),
+  bg('meadow', 256, 52, 'green grass field seen from slightly above, soft patches of darker and lighter grass, small grass blades and tiny flowers, uneven tufts of tall grass along the top edge with transparent background above them, seamless horizontally', 'gramado; vai do fundo do quintal até a frente. Os 9 pixels do alto são o capim do horizonte, com fundo vazio', false),
+  bg('ground', 128, 20, 'side view of a grass strip on top of dark purple soil, seamless horizontally', 'chão; a grama fica nos 4 pixels do alto'),
 ];
 const byId = new Map(ART.map((a) => [a.id, a]));
 export const artDef = (id: string): ArtDef => {

@@ -399,7 +399,7 @@ describe('capivara', () => {
     p.needs.water = 20;
     p.begin('drink');
     until(p, () => p.pose === 'drink', 30);
-    expect(Math.abs(p.x - (p.sip - p.reach))).toBeLessThan(2);
+    expect(Math.abs(p.x - (p.sip - p.stretch))).toBeLessThan(2);
     const d = make();
     d.sky = 'hot';
     const seen = new Set<string>();

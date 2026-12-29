@@ -14,6 +14,8 @@ import { snowTex, tex } from './textures';
 
 /** Altura do chão com a barra escondida. */
 const FLOOR = 13;
+/** O capim do horizonte, no alto do gramado. */
+const FRINGE = 9;
 /** Altura da cena em pixels do jogo; a ampliação se ajusta a ela. */
 const HEIGHT = 100;
 /** Onde a peça entra: `home` é da casa e escurece com a noite; `thing` é o que se usa; `flat` fica rente ao chão, sob todos; `front`, na frente de todos. */
@@ -24,6 +26,13 @@ const { lane: LANE, deep: DEEP } = BAL.world;
 interface Bit { s: Container; z: number; kind: FxKind; vx: number; vy: number; g: number; life: number; max: number; }
 /** Efeitos que contam algo, e por isso aparecem também com menos movimento. */
 const KEPT = new Set<FxKind>(['heart', 'zzz']);
+
+/** O capim em pé do quintal: qual, onde (`x` como fração do que há entre a moradia e a água) e em que fileira. Ele passa por dentro. */
+const GRASS: { id: string; f: number; z: number }[] = Array.from({ length: 38 }, (_, i) => ({
+  id: ['low', 'wide', 'tall', 'low', 'daisy', 'wide', 'low', 'tall', 'wide', 'stone', 'low', 'wide'][i % 12], f: (i * 0.618034 + 0.07) % 1, z: 1 + ((i * 17 + 5) % 39),
+}));
+/** A taboa, na beira da água: longe da margem de onde ele bebe. */
+const REEDS: [dx: number, z: number][] = [[4, 37], [-3, 33], [7, 30], [1, 26]];
 
 /** Desenha o Pet. Só lê o estado dele; nunca muda as regras. */
 export class Scene {
@@ -51,6 +60,7 @@ export class Scene {
   private veil = new Graphics();
   private glow = new Graphics();
   private water = new Graphics();
+  private ripple = new Graphics();
   private shade = new Graphics();
   private reading = new Graphics();
   private front = new Container();
@@ -94,7 +104,7 @@ export class Scene {
     this.calm = calm;
     app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.meadow, this.sky.cover, this.world, this.sky.air);
     this.yard.sortableChildren = true;
-    this.world.addChild(this.flat, this.grid, this.water, this.shade, this.yard, this.glow, this.veil, this.front, this.reading);
+    this.world.addChild(this.flat, this.grid, this.water, this.ripple, this.shade, this.yard, this.glow, this.veil, this.front, this.reading);
     this.flat.addChild(this.pond);
     this.yard.addChild(this.wave, this.spray, this.peeks, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
@@ -118,7 +128,7 @@ export class Scene {
     this.sky.resize(this.w, this.h, FLOOR + DEEP);
     this.ground.width = this.meadow.width = this.w;
     this.ground.height = 20;
-    this.meadow.height = DEEP + 3;
+    this.meadow.height = DEEP + 3 + FRINGE;
     this.place();
   }
   private box: [number, number, number] = [420, 190, 1];
@@ -140,7 +150,7 @@ export class Scene {
   private place(): void {
     const y = Math.round(this.h - this.floor + this.rise);
     this.ground.y = y;
-    this.meadow.y = y - DEEP - 2;
+    this.meadow.y = y - DEEP - 2 - FRINGE;
     this.soil.y = y + 10;
     this.world.y = y;
     this.pet.headroom = this.h - this.floor - this.pet.z;
@@ -349,11 +359,14 @@ export class Scene {
     const { w, open } = DEN;
     this.sky.roof = home ? { x0: x - w / 2 + open.x - 4, x1: x - w / 2 + open.x + open.w + 4, h: open.h + LANE.den } : null;
     const nest = bed ? `home/${bed}` : 'thing/bed';
-    this.show('bed', nest, { x: BED_X, y: -3, z: LANE.bed });
+    const pillow = this.show('bed', nest, { x: BED_X, y: -3 + this.float, z: LANE.bed });
+    // O almofadão e a nuvem cedem sob o peso, e voltam.
+    pillow?.scale.set(1 + 0.08 * p.squash, 1 - 0.3 * p.squash);
     this.snowOn('bed', nest);
     this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: p.hoardX, y: -2, z: LANE.hoard } : null);
     this.snowOn('hoard', `thing/hoard-${Math.max(1, p.hoard)}`);
     this.lake(float);
+    this.blades(dt);
     this.corner();
     // A primeira flor nasce onde o poder surgiu, e as outras em onda, para os dois lados.
     if (p.weather?.kind === 'bloom') this.bloomAt = { x: p.weather.x, age: p.weather.age };
@@ -397,6 +410,21 @@ export class Scene {
     // Pastando, a boca vai ao capim; bebendo, à água, logo depois da margem.
     return p.act === 'graze' && p.tuft >= 0 ? { x: p.tuftsX[p.tuft], y: -2 - 4 * p.tufts[p.tuft] - Math.abs(Math.sin(this.t * 3)) } : { x: p.sip, y: 1 - Math.abs(Math.sin(this.t * 3)) };
   }
+  /** Bebendo: anéis se abrem na água a cada lambida; com a cabeça erguida, pingos caem do focinho. */
+  private rings: number[] = [];
+  private lapT = 0;
+  private sipping(dt: number): void {
+    const p = this.pet, g = this.ripple.clear(), here = p.act === 'drink' && p.step === 1 && !p.iced;
+    this.rings = this.rings.map((r) => r + dt).filter((r) => r < 1.5);
+    this.lapT += dt;
+    if (here && p.pose === 'drink' && p.t > 0.5 && this.lapT > (this.calm ? 1.4 : 0.6)) { this.lapT = 0; this.rings.push(0); }
+    if (here && p.pose === 'gulp' && !this.calm && this.lapT > 0.4) { this.lapT = 0; const m = this.rig.mouth(); this.spawn({ kind: 'drop', x: m.x, y: -m.y - p.z, z: p.z, vx: 0, vy: 0 }); }
+    for (const r of this.rings) {
+      // Só do lado da água: o anel cresce para longe da margem.
+      const q = r / 1.5, w = 2 + q * 11, x = p.sip + 1 + w * 0.7, y = -Math.round(p.z) + 1;
+      g.ellipse(x, y, w, 0.8 + q * 2.2).stroke({ width: 1, color: 0xf4f4f4, alpha: (1 - q) * 0.75 });
+    }
+  }
   /** Quanto o corpo está afundado na lagoa, em pixels. */
   private sink = 0;
   /** Largura e altura da comida no chão, para a boca de quem come do chão encostar na beirada dela. */
@@ -436,13 +464,15 @@ export class Scene {
       r.position.set(Math.round(x0 + (aim - x0) * ease), Math.round(-(y0 + z + ease * 52) + (parent === this.horizon ? this.world.y : 0)));
       if (k !== 1) r.scale.set(r.scale.x * k, r.scale.y * k);
     };
-    this.rig.update({ gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
+    this.rig.update({ way: p.way, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
     away(root, p.x, p.y, p.z, this.camera.x + this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
     // Na lagoa, afunda aos poucos conforme entra, e sobe ao sair.
     const deep = p.wading ? Math.min(1, (p.x - p.shore) / 10) * Math.min(7, p.build.tall * p.life.size * 0.22) : 0;
     this.sink += (deep - this.sink) * Math.min(1, dt * 6);
     if (this.sink > 0.3) root.y += Math.round(this.sink);
+    root.y -= Math.round(this.float);
+    this.sipping(dt);
     this.veil.y = this.reading.y = -p.z;
 
     // A parceira: deitada no ninho, ao lado na despedida, e atrás dele rumo ao horizonte.
@@ -568,6 +598,26 @@ export class Scene {
       g.circle(px, py, 0.6 + q * 1.8).stroke({ width: 1, color: 0xf4f4f4, alpha: (1 - q) * 0.8 * c });
     }
   }
+  /** Na nuvem, ele e a caminha flutuam juntos, bem devagar. */
+  private get float(): number { const p = this.pet; return p.decor.bed === 'bed-cloud' && p.asleep && !this.calm ? 1 + Math.sin(this.t * 0.9) : 0; }
+  /** O capim em pé: balança com o vento, se abre quando ele passa, some sob os objetos e baixa com a neve. */
+  private bent: number[] = [];
+  private blades(dt: number): void {
+    const p = this.pet, wind = this.sky.amount.wind, left = 74, wide = p.shore - 10 - left, low = 1 - 0.55 * Math.min(1, p.pack);
+    const one = (i: number, id: string, x: number, z: number) => {
+      const under = p.yard.some((o) => { const at = this.spotOf(o), [w, d] = itemById(o.id)?.base ?? [16, 8]; return Math.abs(at.x - x) < w / 2 + 2 && Math.abs(at.z - z) < d / 2 + 2; });
+      const s = this.show(`blade${i}`, `blades/${id}`, under ? null : { x, y: -1, z }, 1, '', 'home');
+      if (!s || id === 'stone') return;
+      // Quem passa por dentro o empurra para o lado, e ele volta aos poucos.
+      const dx = x - p.x, wideAs = p.reach * 0.7, near = p.y < 4 && Math.abs(z - p.z) < 5 && Math.abs(dx) < wideAs ? (dx < 0 ? -1 : 1) * (1 - Math.abs(dx) / wideAs) : 0;
+      this.bent[i] = (this.bent[i] ?? 0) + (near - (this.bent[i] ?? 0)) * Math.min(1, dt * 6);
+      const bend = this.bent[i], sway = this.calm ? 0 : Math.sin(this.t * (0.9 + wind * 1.8) + x * 0.09) * (0.05 + 0.2 * wind) + wind * 0.14;
+      s.skew.x = -(sway + bend * 0.7);
+      s.scale.y = low * (1 - Math.abs(bend) * 0.35);
+    };
+    GRASS.forEach((g, i) => one(i, g.id, Math.round(left + g.f * wide), g.z));
+    REEDS.forEach(([dx, z], i) => one(GRASS.length + i, 'reed', p.shore + Math.round(z * 0.3) + dx - 6, z));
+  }
   /** Quem está mais ao fundo é desenhado antes. */
   private order(z: number, over = 0): number { return -Math.round(z) * 10 + over; }
   /** A lagoa vista de cima, em perspectiva, e em corte na frente. Só redesenha quando congela ou descongela. */
@@ -634,7 +684,7 @@ export class Scene {
     s.position.set(f.x, -f.y - f.z);
     const r = Math.random() - 0.5, face = this.pet.facing;
     const [vx, vy, g, life] = ({
-      heart: [r * 8, -12, 0, 1.6], smoke: [face * 13 + r * 6, -8, 0, 1.7], zzz: [5, -7, 0, 2.6], crumb: [r * 50, -30, 160, 0.6], drop: [r * 34, -32, 160, 0.5], spark: [r * 60, -30, 60, 0.7],
+      leaf: [r * 40, -20, 46, 1.1], heart: [r * 8, -12, 0, 1.6], smoke: [face * 13 + r * 6, -8, 0, 1.7], zzz: [5, -7, 0, 2.6], crumb: [r * 50, -30, 160, 0.6], drop: [r * 34, -32, 160, 0.5], spark: [r * 60, -30, 60, 0.7],
       rune: [r * 4, -7, 0, 3.2], dirt: [r * 40, -34, 150, 0.6], flake: [r * 40, -24, 90, 0.8], chip: [r * 50, -28, 170, 0.6],
     } as Partial<Record<FxKind, number[]>>)[kind]!;
     this.bits.push({ s, z: f.z, kind, vx: f.vx ?? vx, vy: f.vy !== undefined ? -f.vy : vy, g, life, max: life });

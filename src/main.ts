@@ -109,6 +109,9 @@ async function start(): Promise<void> {
     ui.focusFor = pet.focus ? pet.focusFor : null;
     ui.canFloat = floating.supported;
     ui.wide = scene.zoom < 0;
+    ui.sky = pet.seenSky;
+    ui.skyLike = pet.climate ? pet.variant.feels[pet.climate].like : 0;
+    ui.skyFrom = pet.weather ? 'power' : !fixedSky && city.known ? 'city' : 'dream';
     ui.fresh = Object.values(pet.stamps).filter((at) => at > pet.stampsSeen).length;
     if (ui.title === 'menu') ui.saveLine = pet.unborn ? TXT.title[pet.sp.family === 'pair' ? 'nest' : 'egg'] : fit([pet.life.name || pet.sp.name, pet.sp.stages[pet.life.stage], TXT.gen(pet.life.gen)].join(', '), pet.life.sex);
     ui.open = !ui.title && !ui.arrange && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);

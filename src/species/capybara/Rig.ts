@@ -8,7 +8,7 @@ import type { Pose } from '../../core/pet';
 import type { Slot } from '../../core/shop';
 import type { View } from '../rigs';
 import type { Stage } from '../species';
-import { GROW, mouthOf, type Face } from './parts';
+import { frontOf, GROW, mouthOf, type Face } from './parts';
 
 /** De trás para a frente: as duas patas do outro lado, o corpo, as patas deste lado e a cabeça. */
 const PARTS = ['legBB', 'legFB', 'body', 'legB', 'legF', 'head'] as const;
@@ -18,10 +18,18 @@ type Tweak = Partial<Record<Part, [dx: number, dy: number, rot?: number]>>;
 
 /** Posição de descanso, nas medidas da filhote. A origem fica no chão, entre as patas; y negativo é para cima. */
 const BASE: Record<Part, [number, number]> = { legBB: [-7, -7], legFB: [9, -7], body: [0, -3], legB: [-9, -7], legF: [7, -7], head: [10, -13] };
+/** De costas e de frente, na ordem de trás para a frente. A cabeça aparece por cima da garupa, ou à frente do corpo. */
+const BEHIND: [Part, readonly [number, number]][] = [['head', [0, -13]], ['legFB', [-4, -8]], ['legF', [4, -8]], ['body', [0, -3]], ['legBB', [-5, -7]], ['legB', [5, -7]]];
+const AHEAD: typeof BEHIND = [['legBB', [-5, -8]], ['legB', [5, -8]], ['body', [0, -4]], ['legFB', [-4, -7]], ['legF', [4, -7]], ['head', [0, -8]]];
+type Seen = 'side' | 'back' | 'front';
+/** Duração do giro rápido entre as vistas. */
+const SPIN = 0.22;
 /** Onde os enfeites ficam na cabeça, a partir da nuca, nas medidas da filhote. */
 const WEAR: Record<Slot, [number, number]> = { hat: [3, -8], eyes: [5, -5], neck: [-2, 3] };
 const MOOD_FACE: Partial<Record<Mood, Face>> = { needy: 'sad', sleepy: 'sleepy', nervous: 'angry', furious: 'angry', sulky: 'closed', gloomy: 'sad' };
 const BLEND = 0.25;
+/** Baixar a cabeça até a água e erguê-la são movimentos calmos. */
+const SLOW: Partial<Record<Pose, number>> = { drink: 0.55, gulp: 0.5, lie: 0.45, sleep: 0.45 };
 /** Do quadril ao chão, nas medidas da filhote. */
 const LEG = 7;
 const sin = Math.sin, abs = Math.abs;
@@ -44,7 +52,11 @@ export class Rig {
   private stage: Stage = 'baby';
   private caped = false;
   private gait = new Gait();
-  get changing(): boolean { return this.poseT < 0.4; }
+  private seen: Seen = 'side';
+  private spin = 1;
+  /** Fora do perfil: de costas ou de frente. */
+  get back(): boolean { return this.seen !== 'side'; }
+  get changing(): boolean { return this.poseT < 0.4 || this.spin < 1; }
   private bite: { x: number; y: number } | null = null;
 
   constructor(public calm: boolean) {
@@ -72,31 +84,34 @@ export class Rig {
       this.poseT = 0;
       for (const p of PARTS) this.from[p] = [...this.now[p]];
     }
-    const { w, face, drop, tilt } = this.shape(v), { stage, size } = v.life, k = GROW[stage];
+    const { w, face, drop, tilt, seen } = this.shape(v), { stage, size } = v.life, k = GROW[stage];
     this.stage = stage;
-    const m = Math.min(1, this.poseT / (BLEND * (0.5 + 0.5 * k))), mix = m * m * (3 - 2 * m);
+    this.face(seen, dt);
+    const place = seen === 'side' ? null : seen === 'back' ? BEHIND : AHEAD;
+    const m = Math.min(1, this.poseT / ((SLOW[v.pose] ?? BLEND) * (0.5 + 0.5 * k))), mix = m * m * (3 - 2 * m);
     for (const p of PARTS) {
-      const [bx, by] = BASE[p], [dx, dy, r = 0] = w[p] ?? [0, 0], a = this.from[p];
+      const [bx, by] = place?.find(([q]) => q === p)?.[1] ?? BASE[p], [dx, dy, r = 0] = w[p] ?? [0, 0], a = this.from[p];
       const to: Spot = [(bx + dx) * k, (by + dy + drop) * k, r];
       const cur = this.now[p] = [a[0] + (to[0] - a[0]) * mix, a[1] + (to[1] - a[1]) * mix, a[2] + (to[2] - a[2]) * mix];
       this.spots[p].position.set(Math.round(cur[0]), Math.round(cur[1]));
       this.spots[p].rotation = cur[2];
     }
     const f = `capybara/${stage}`;
-    this.put(this.art.head, `${f}/${face ? `head-${face}` : 'head'}`);
+    const front = frontOf(face);
+    this.put(this.art.head, `${f}/${seen === 'back' ? 'head-back' : seen === 'front' ? `head-front${front && `-${front}`}` : face ? `head-${face}` : 'head'}`);
     this.art.head.tint = v.flush ? 0xff9a9a : 0xffffff;
-    this.put(this.art.body, `${f}/body`);
+    this.put(this.art.body, `${f}/body${place ? `-${seen}` : ''}`);
     for (const p of ['legBB', 'legFB', 'legB', 'legF'] as const) this.put(this.art[p], `${f}/leg`);
     // Esperando filhote, a barriga cresce.
     this.spots.body.scale.set(v.expecting ? 1.05 : 1, v.expecting ? 1.14 : 1);
     for (const slot of ['hat', 'eyes', 'neck'] as Slot[]) {
       const s = this.extras[slot], id = v.worn[slot];
-      s.visible = !!id;
+      s.visible = !!id && !(seen === 'back' && slot === 'eyes');
       if (!id) continue;
       this.put(s, `item/${id}`);
       if (slot === 'neck') { this.caped = id === 'cape'; s.rotation = 0; }
       s.scale.set(slot === 'hat' ? Math.min(k, 1.2) : k);
-      s.position.set(Math.round(WEAR[slot][0] * k), Math.round(WEAR[slot][1] * k));
+      s.position.set(place ? (slot === 'eyes' ? -2 : 0) : Math.round(WEAR[slot][0] * k), Math.round(WEAR[slot][1] * k));
     }
     // A cabeça desce até a boca encostar no que ela come ou bebe, em qualquer idade.
     this.dip += ((v.bite ? 1 : 0) - this.dip) * Math.min(1, dt * 10);
@@ -105,12 +120,25 @@ export class Rig {
     this.turn += (v.facing - this.turn) * Math.min(1, dt * 14);
     const side = abs(this.turn) < 0.45 ? 0.45 * Math.sign(this.turn || 1) : this.turn;
     this.root.scale.set((abs(side) > 0.95 ? Math.sign(side) : side) * size, size);
+    this.root.scale.x *= 0.3 + 0.7 * Math.sin((this.spin * Math.PI) / 2);
     // Rolando na lama, tomba de lado em torno do meio do corpo.
     this.tilt += (tilt - this.tilt) * Math.min(1, dt * 9);
     if (abs(this.tilt) < 0.01) { this.root.rotation = 0; this.root.pivot.set(0, 0); return this.reachDown(); }
     const sgn = Math.sign(this.root.scale.x) || 1, a = this.tilt * sgn, high = 10 * k;
     this.root.rotation = a;
     this.root.pivot.set(Math.sin(a) * high * sgn, -high + Math.cos(a) * high);
+  }
+  /** Troca de vista com um giro rápido: as peças já entram no lugar, sem atravessar o corpo. */
+  private face(seen: Seen, dt: number): void {
+    this.spin = Math.min(1, this.spin + dt / SPIN);
+    if (seen === this.seen) return;
+    this.seen = seen;
+    this.spin = 0;
+    this.poseT = BLEND;
+    for (const p of seen === 'side' ? PARTS : (seen === 'back' ? BEHIND : AHEAD).map(([q]) => q)) this.root.addChild(this.spots[p]);
+    // As patas mais longe de quem vê ficam na sombra.
+    const far: Part[] = seen === 'side' ? ['legBB', 'legFB'] : seen === 'back' ? ['legFB', 'legF'] : ['legBB', 'legB'];
+    for (const p of ['legBB', 'legFB', 'legB', 'legF'] as const) this.art[p].tint = far.includes(p) ? 0x9a9ab0 : 0xffffff;
   }
   private reachDown(): void {
     this.dipHead();
@@ -139,9 +167,9 @@ export class Rig {
   }
 
   /** Posição das peças, rosto, altura e tombo para a pose de agora. */
-  private shape(v: View): { w: Tweak; face: Face; drop: number; tilt: number } {
+  private shape(v: View): { w: Tweak; face: Face; drop: number; tilt: number; seen: Seen } {
     const t = this.t, k = this.calm ? 0.35 : 1, mood = v.mood, pt = this.poseT;
-    let face: Face = MOOD_FACE[mood] ?? '', drop = 0, tilt = 0;
+    let face: Face = MOOD_FACE[mood] ?? '', drop = 0, tilt = 0, seen: Seen = 'side';
     if ((mood === 'happy' || mood === 'playful') && t % 9 < 2.5) face = 'happy';
     const blink = !face && t % 4.7 < 0.14;
     if (blink) face = 'closed';
@@ -161,6 +189,13 @@ export class Rig {
         g.step((v.gone ?? 0) / (GROW[v.life.stage] * v.life.size), LEG, run ? 0.7 : 0.42, run ? 0.48 : 0.64);
         // Andando, uma pata de cada vez; correndo, em diagonal, como todo quadrúpede.
         const [b, f, bb, fb] = (run ? [0, 0.5, 0.5, 0] : [0, 0.25, 0.5, 0.75]).map((o) => g.leg(o)), lift = run ? 2.5 : 1.6;
+        if (v.way) {
+          // Para o fundo ou para a frente: a pata de apoio fica parada, e a garupa balança.
+          const go = -v.way, s = g.wave(), step = (q: { turn: number; up: number }): [number, number] => [0, -Math.sin(q.turn) * LEG * go - q.up * lift], bob = -abs(s) * 0.7;
+          seen = v.way > 0 ? 'back' : 'front';
+          w = { legB: step(b), legF: step(f), legBB: step(bb), legFB: step(fb), body: [s * 0.6, bob, s * 0.04], head: [-s * 0.5, bob + low, -s * 0.03] };
+          break;
+        }
         const up = run ? -abs(g.wave()) * 1.4 : -abs(g.wave(2)) * 0.6;
         w = { legB: [0, -b.up * lift, b.turn], legF: [0, -f.up * lift, f.turn], legBB: [0, -bb.up * lift, bb.turn], legFB: [0, -fb.up * lift, fb.turn], body: [0, up], head: [run ? 1 : 0, up + low, run ? 0.06 : low * 0.04] };
         break;
@@ -187,7 +222,16 @@ export class Rig {
       case 'look': case 'smoke': case 'sneeze': case 'breathe': case 'spit': w.head = [1, -2 + breath, -0.2]; break;
       case 'gaze': w.head = [-1, -3 + breath, -0.5]; break;
       // Baixa o pescoço até a água, sem soltar a cabeça do corpo.
-      case 'drink': face = 'closed'; w = low(Math.min(1, pt / 0.4), sin(t * 6) * 0.3 * k); break;
+      case 'drink': {
+        // Suga a água com o focinho encostado: o corpo se inclina, as patas da frente cedem e a bochecha mexe.
+        face = 'closed';
+        w = low(1, sin(t * 6) * 0.35 * k);
+        w.body = [1, 1.5, 0.17]; w.legF = [1, 0.5, 0.12]; w.legFB = [2, 0.5, 0.02];
+        break;
+      }
+      case 'gulp': { const q = abs(sin(pt * 5)) * k; face = pt < 0.9 ? 'closed' : 'happy'; w = { body: [0, 0.5, 0.05], head: [1.5, -q * 0.7, -0.16 - q * 0.04] }; break; }
+      case 'front': case 'back': seen = v.pose; w = { head: [0, breath], body: [0, breath * 0.3] }; break;
+      case 'wipe': { const s = sin(t * 8) * k; face = 'closed'; w = { body: [s * 0.4, 0, 0.05], head: [1, 3 + breath, 0.3], legF: [0, Math.min(0, -s * 2.4)], legFB: [0, Math.min(0, s * 2.4)] }; break; }
       case 'hop':
         face = 'happy';
         drop = -abs(sin(t * 6)) * 4 * k;
@@ -232,6 +276,6 @@ export class Rig {
     }
     if (v.react?.kind === 'wag') { if (!face) face = 'happy'; }
     else if (v.react) face = v.react.kind === 'angry' ? 'angry' : 'sleepy';
-    return { w, face, drop, tilt };
+    return { w, face, drop, tilt, seen };
   }
 }

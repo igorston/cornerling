@@ -10,7 +10,8 @@ import { playOf, toysOf } from './acts/toys';
 import { hoardSize, isTreat, isYard, itemById, type Decor, type Worn } from './shop';
 import { isStamp, stampsOf, type Page } from './stamps';
 import { fits, freeSpot, usual, type Placed } from './yard';
-import { climateOf, isWet, type Sky } from './sky';
+import { route, type Spot2 } from './path';
+import { climateOf, isWet, seenOf, type Seen, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
 export type { Sex } from './life';
 
@@ -22,8 +23,10 @@ export type Needs = Record<Need, number>;
 export type Pose =
   | 'idle' | 'walk' | 'run' | 'sit' | 'look' | 'lie' | 'sleep' | 'eat' | 'drink' | 'glide' | 'smoke' | 'hop'
   | 'breathe' | 'inhale' | 'spit' | 'stretch' | 'lick' | 'refuse' | 'angry' | 'sulk' | 'belly' | 'pant' | 'yawn' | 'beg' | 'bored' | 'bow' | 'proud'
-  | 'gaze' | 'gather' | 'summon' | 'hide' | 'fan' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver';
-export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | 'flake' | 'chip';
+  | 'gaze' | 'gather' | 'summon' | 'hide' | 'fan' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver'
+  // Engolindo, de frente ou de costas para nós, e amassando ou limpando com as patas.
+  | 'gulp' | 'front' | 'back' | 'wipe';
+export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | 'flake' | 'chip' | 'leaf';
 /** `vx`/`vy` em pixels por segundo; sem eles, cada efeito usa o próprio jeito de voar. */
 export interface Fx { kind: FxKind; x: number; y: number; z: number; vx?: number; vy?: number; }
 /** `y` é a altura acima do chão, e `z`, a distância até o fundo do quintal. */
@@ -181,6 +184,13 @@ export class Pet {
   /** Quão ao fundo está, e a fileira para onde vai. */
   z = 14;
   tz = 14;
+  /** Para onde o corpo aponta ao andar: 0 de lado, 1 para o fundo (de costas para nós), -1 para a frente. */
+  way: -1 | 0 | 1 = 0;
+  /** Os pontos por onde passar para contornar o que está no caminho, e o destino a que eles levam. */
+  private path: Spot2[] = [];
+  private pathTo = '';
+  /** De 0 a 1: quanto a caminha está afundada sob ele. */
+  squash = 0;
   /** Coisa da casa com que ele brinca, e o que cada brincadeira deixa em movimento: o balanço (abertura atual e a buscada), o catavento, os olhinhos na porta e o barquinho. */
   toy = '';
   sway = 0;
@@ -244,6 +254,8 @@ export class Pet {
     }
   }
   get reach(): number { return Math.round(this.build.reach * this.life.size); }
+  /** Até onde a boca vai com o pescoço esticado. */
+  get stretch(): number { return Math.round(this.build.stretch * this.life.size); }
   /** Onde ele deita: os maiores ficam mais para a direita, para caberem na tela. */
   get bedX(): number { return BED_X + Math.round((this.reach - this.sp.build.baby.reach) * 1.7); }
   get hoardX(): number { return 68; }
@@ -311,13 +323,15 @@ export class Pet {
   get flies(): boolean { return this.sp.moves === 'fly'; }
   /** Está chovendo, lá fora ou por causa dele? */
   get raining(): boolean { return this.weather ? this.weather.kind === 'rain' : isWet(this.sky); }
+  /** O tempo que se vê agora, com nome para a interface. */
+  get seenSky(): Seen { return seenOf(this.sky, this.weather?.kind, this.night); }
   get climate(): Climate | null { return climateOf(this.sky, this.weather?.kind, this.night); }
   /** Molhado demais para cuspir fogo. A pimenta vence a chuva. */
   get doused(): boolean { return this.variant.needsDry && this.raining && !this.mega; }
   /** Nível da moradia, ou 0 sem ela. */
   get den(): number { return itemById(this.decor.den ?? '')?.level ?? 0; }
   /** Está dentro da moradia, no chão? */
-  get indoors(): boolean { return this.den > 0 && this.y < 1 && Math.abs(this.x - this.bedX) < 16; }
+  get indoors(): boolean { return this.den > 0 && this.y < 1 && Math.abs(this.x - this.bedX) < 16 && Math.abs(this.z - BAL.world.lane.bed) < 8; }
   /** Noite de céu aberto, com o telescópio na cena. */
   get starry(): boolean { return this.night && this.has('telescope') && !this.raining && !this.weather && !['cloudy', 'fog', 'snow'].includes(this.sky); }
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
@@ -598,6 +612,8 @@ export class Pet {
     if (this.purse.day !== day) this.purse = { day, care: 0, focus: 0, min: 0 };
     return this.purse;
   }
+  /** Quantos cuidados já renderam moedas hoje. */
+  get paidToday(): number { return this.today().care; }
   /** Um cuidado de que ele precisava rende moedas; insistir com quem está bem, não. */
   private thank(level: number): void {
     const b = BAL.coins, q = this.today();
@@ -665,6 +681,8 @@ export class Pet {
     this.rose = false;
     RUN[this.act](this, dt);
     // Largou a corrida no meio: escorrega um pouco até parar.
+    if (!this.moved) this.way = 0;
+    this.squash = Math.max(0, this.squash - dt * 3);
     if (!this.moved) { if (this.v > 8 && this.y === 0 && this.act !== 'held') this.skid(dt); else this.v = 0; }
     if (!this.rose) this.vy = 0;
     this.toys(dt);
@@ -954,6 +972,11 @@ export class Pet {
     if (kind) this.chose = false;
     this.tz = clamp(this.laneOf(act), 0, BAL.world.deep);
     if (act === 'walk' || act === 'glide') this.target = this.out ? this.dry - 4 : this.somewhere();
+    // Alguns passeios são para o fundo, ou de lá para a frente, e não para o lado.
+    if (act === 'walk' && !this.out && this.rnd() < BAL.world.inward) {
+      this.target = clamp(this.x + (this.rnd() - 0.5) * 16, 20, this.dry);
+      this.tz = this.z < BAL.world.deep / 2 ? BAL.world.deep - 2 - this.rnd() * 8 : 2 + this.rnd() * 8;
+    }
     this.out = false;
     if (act === 'graze') this.tuft = this.ripeTuft;
     if (act === 'hunt') {
@@ -1111,11 +1134,21 @@ export class Pet {
   go(to: number, speed: number, dt: number, near = 1.5, brake = true): boolean {
     // Só o banho entra na lagoa.
     to = clamp(to, 16, this.act === 'bathe' ? this.width - 16 : this.dry);
-    const d = to - this.x, far = Math.abs(d), a = BAL.speed.accel, dz = this.tz - this.z;
-    if (far <= near && Math.abs(dz) <= 1.5) return true;
+    let tz = this.tz;
+    if (Math.abs(to - this.x) <= near && Math.abs(tz - this.z) <= 1.5) { this.path = []; this.pathTo = ''; return true; }
+    // Andando para um lugar que não muda, contorna os objetos em vez de passar por dentro deles.
+    const goal = `${Math.round(to)} ${Math.round(tz)}`;
+    if (goal !== this.pathTo) { this.pathTo = goal; this.path = []; this.planned = false; }
+    else if (!this.planned) { this.planned = true; if (this.y === 0 && this.act !== 'bathe') this.path = route(this, { x: to, z: tz }); }
+    const end = to, close = near, total = Math.abs(to - this.x), stop = this.path[0];
+    if (stop) {
+      if (Math.abs(stop.x - this.x) <= 1 && Math.abs(stop.z - this.z) <= 1) this.path.shift();
+      else { to = stop.x; tz = stop.z; near = 0.5; }
+    }
+    const d = to - this.x, far = Math.abs(d), a = BAL.speed.accel, dz = tz - this.z;
     const dir = far <= 1.5 ? this.facing : d > 0 ? 1 : -1;
     // Com muito chão pela frente, vai no trote, e volta ao passo perto do fim.
-    if (speed <= BAL.speed.walk * 1.5 && this.act !== 'bathe' && (far > BAL.world.near + 10 || (this.v > speed + 2 && far > 40))) speed = BAL.speed.trot;
+    if (speed <= BAL.speed.walk * 1.5 && this.act !== 'bathe' && (total > BAL.world.near + 10 || (this.v > speed + 2 && total > 40))) speed = BAL.speed.trot;
     this.moved = true;
     // Correndo para o outro lado, freia antes de virar.
     if (dir !== this.facing && this.v > 10) { this.skid(dt); return false; }
@@ -1124,12 +1157,20 @@ export class Pet {
     // Para os lados e para o fundo ao mesmo tempo, chegando nos dois juntos. Cada direção freia por conta própria.
     const left = Math.max(far - near, 0), hurry = Math.max(this.v, BAL.speed.walk);
     // Se o alvo vem ao encontro dele, freia forte, mas nunca de uma vez.
-    if (brake) this.v = Math.min(this.v, Math.max(Math.sqrt(2 * a * left) + 4, this.v - BAL.speed.brake * dt));
+    // Em um canto do desvio, só freia se ali vai virar, ou se ainda falta ir para o fundo: senão, passa direto.
+    const after = this.path[1]?.x ?? end, corner = !!stop && (Math.abs(dz) > left || (after - to) * dir - (this.path[1] ? 0 : close) < 24);
+    if ((brake && !stop) || corner) this.v = Math.min(this.v, Math.max(Math.sqrt(2 * a * left) + (corner ? 1 : 4), this.v - BAL.speed.brake * dt));
     if (left > 0) this.x += dir * Math.min(far, this.v * dt);
+    // Só para o fundo: o impulso de lado se perde, para não sobrar na próxima virada.
+    else this.v = Math.max(0, this.v - a * dt);
     const deep = Math.abs(dz), pace = left > 1 ? Math.min(hurry, (hurry * deep) / left) : Math.min(hurry, Math.sqrt(2 * a * deep) + 2);
     this.z += Math.sign(dz) * Math.min(deep, pace * dt);
+    // Vira de costas ou de frente quando anda mais para o fundo do que para o lado, e só volta ao perfil quando isso muda de vez.
+    const side = left > 0 ? this.v : 0, inward = deep > 0.5 ? pace : 0;
+    if (this.y === 0 && this.act !== 'bathe') this.way = inward > side * (this.way ? 1 : 1.5) && (this.way || deep > 5) ? (dz > 0 ? 1 : -1) : 0;
     return false;
   }
+  private planned = false;
   /** Freia com as patas no chão, sem parar de uma vez. */
   private skid(dt: number): void {
     this.v = Math.max(0, this.v - BAL.speed.brake * dt);

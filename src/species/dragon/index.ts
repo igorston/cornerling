@@ -7,9 +7,9 @@ export const dragon: Species = {
   about: 'Voa, sopra e muda o tempo. Pode nascer de cinco elementos.',
   stages: { baby: 'filhote', teen: 'jovem', adult: 'adulto' },
   build: {
-    baby: { reach: 17, mouth: 27, tall: 48 },
-    teen: { reach: 20, mouth: 33, tall: 56 },
-    adult: { reach: 24, mouth: 39, tall: 64 },
+    baby: { reach: 17, mouth: 27, tall: 48, stretch: 26 },
+    teen: { reach: 20, mouth: 33, tall: 56, stretch: 32 },
+    adult: { reach: 24, mouth: 39, tall: 64, stretch: 39 },
   },
   force: { baby: 1, teen: 1.4, adult: 2 },
   variants: {

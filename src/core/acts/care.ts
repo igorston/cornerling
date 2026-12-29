@@ -1,15 +1,17 @@
 import { BAL } from '../../data/balance';
 import { clamp, type Pet } from '../pet';
+import { settleIn } from './nest';
 
 /** Comer, beber, dormir, brincar: sozinho ou porque você pediu (`p.byUser`). */
 
 export function sleep(p: Pet, dt: number): void {
-  if (p.step === 0) {
-    if (p.needs.energy < 60 && p.t < 1.6) p.pose = 'yawn';
-    else p.settle(p.bedX, 1, dt);
+  if (p.step !== 1) {
+    if (p.step === 0 && p.needs.energy < 60 && p.t < 1.6) p.pose = 'yawn';
+    else settleIn(p, dt);
     return;
   }
-  p.pose = 'sleep';
+  // Já deitado, os olhos ainda demoram um pouco para fechar.
+  p.pose = p.t < 1.2 && p.byUser ? 'lie' : 'sleep';
   if (!p.noGain) p.add('energy', (BAL.sleepPerHour * dt) / 3600);
   p.every(3.2, dt, () => p.emit('zzz', p.x + 18, 18));
   const rested = p.noGain ? p.t > 20 : p.needs.energy >= (p.byUser ? 99 : BAL.wakeAt);
@@ -17,7 +19,7 @@ export function sleep(p: Pet, dt: number): void {
 }
 export function drink(p: Pet, dt: number): void {
   // Para na margem, com a boca alcançando a água ao baixar a cabeça.
-  if (p.step === 0) return p.settle(p.sip - p.reach, 1, dt, BAL.speed.walk * 1.5);
+  if (p.step === 0) return p.settle(p.sip - p.stretch, 1, dt, BAL.speed.walk * 1.5);
   if (p.iced) {
     // Quebra o gelo da beira com a pata antes de beber.
     p.pose = 'dig';
@@ -25,9 +27,9 @@ export function drink(p: Pet, dt: number): void {
     if (p.t > 1.5) { p.iced = false; p.thawed = true; p.t = 0; }
     return;
   }
-  p.pose = 'drink';
-  p.every(0.7, dt, () => p.emit('drop', p.sip, 2));
-  if (p.t > 4.5) p.reward('water', BAL.careLove.water, 'sit');
+  // Bebe, ergue a cabeça para engolir, e bebe de novo.
+  p.pose = p.t < 2.4 || (p.t > 3.7 && p.t < 6) ? 'drink' : 'gulp';
+  if (p.t > 7.2) p.reward('water', BAL.careLove.water, 'sit');
 }
 export function hunt(p: Pet, dt: number): void {
   const m = p.mouse;

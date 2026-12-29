@@ -90,9 +90,9 @@ function melon(): Px {
 /** Tufo de capim, para quem pasta. */
 function grass(): Px {
   const p = new Px(16, 12);
-  for (const [x, top, c] of [[2, 5, 'green'], [4, 2, 'lime'], [6, 4, 'green'], [8, 0, 'lime'], [10, 3, 'green'], [12, 1, 'lime'], [13, 5, 'green']] as const) p.line(x, 11, x + (x < 8 ? -1 : 1), top, c);
-  p.rect(1, 9, 14, 3, 'teal').rect(3, 10, 10, 1, 'green');
-  return p.outline();
+  for (const [x, top, c] of [[1, 7, 'teal'], [14, 7, 'teal'], [3, 4, 'green'], [5, 1, 'lime'], [7, 3, 'green'], [8, 0, 'lime'], [10, 2, 'green'], [12, 1, 'lime'], [13, 5, 'green']] as const) p.line(6 + (x - 7) * 0.45, 11, x, top, c).line(7 + (x - 7) * 0.45, 11, x, top + 2, c);
+  p.rect(4, 10, 8, 2, 'teal').outline('teal');
+  return p.set(12, 0, 'yellow').set(8, 0, 'yellow');
 }
 function logs(burnt: boolean): Px {
   const p = new Px(24, 9);
@@ -313,6 +313,7 @@ const KEY: Record<string, Color> = { r: 'red', o: 'orange', w: 'white', s: 'silv
 function fx(id: string): Px { const m = MAPS[id]; return new Px(m[0].length, m.length).map(0, 0, m, KEY); }
 
 function icon(id: string): Px {
+  if (id.startsWith('sky-')) return skyIcon(id.slice(4));
   const p = new Px(16, 16);
   const put = (s: Px) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.get(x, y); if (c) p.set(x + Math.floor((16 - s.w) / 2), y + Math.floor((16 - s.h) / 2), c); } return p; };
   switch (id) {
@@ -365,29 +366,82 @@ function hills(): Px {
   }
   return p;
 }
-/** O gramado visto de cima: mais escuro ao fundo, com tufos e terra batida, e repete na horizontal. */
+/** O gramado visto de cima, em manchas claras e escuras, com folhas maiores na frente. No alto, o capim do fundo recorta o horizonte. Repete na horizontal. */
+const FRINGE = 9;
 function meadow(): Px {
-  const p = new Px(128, 43), bayer = [0, 2, 3, 1];
-  for (let y = 0; y < 43; y++) for (let x = 0; x < 128; x++) {
-    const near = y / 42 + ((bayer[(y % 2) * 2 + (x % 2)] - 1.5) / 4) * 0.22;
-    p.set(x, y, near < 0.16 ? 'teal' : 'green');
+  const p = new Px(256, 43 + FRINGE), bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], turn = (x: number, k: number, y: number) => Math.sin((x / 256) * Math.PI * 2 * k + y);
+  // Manchas achatadas, como as de um gramado visto de lado: sombra, grama e grama ao sol.
+  const tone = (x: number, y: number) => turn(x, 2, y * 0.23) + turn(x, 5, 1.7 - y * 0.31) * 0.7 + turn(x, 9, 4 + y * 0.5) * 0.45;
+  for (let y = 0; y < 43; y++) for (let x = 0; x < 256; x++) {
+    const dot = ((bayer[(y % 4) * 4 + (x % 4)] + 0.5) / 16 - 0.5) * 0.7, far = Math.max(0, 1 - y / 9) * 1.5, v = tone(x, y) - far + dot;
+    p.set(x, y + FRINGE, v < -1.35 ? 'teal' : v > 1.75 ? 'lime' : 'green');
   }
-  // Folhinhas claras e sombras curtas, mais juntas ao fundo.
-  for (let i = 0; i < 70; i++) { const x = (i * 37 + 11) % 126, y = 3 + ((i * 17) % 39); p.set(x, y, 'lime').set(x + 1, y + 1, 'teal'); if (y > 12) p.set(x, y - 1, 'lime').set(x + 2, y, 'lime'); }
-  for (let i = 0; i < 14; i++) p.rect((i * 53 + 20) % 120, 6 + ((i * 11) % 34), 3 + (i % 3), 1, 'teal');
-  return p.rect(0, 0, 128, 1, 'lime');
-}
-function ground(): Px {
-  const p = new Px(64, 20).rect(0, 0, 64, 20, 'plum').rect(0, 0, 64, 4, 'green');
-  for (let x = 0; x < 64; x++) { const d = (x * 7) % 5; p.rect(x, 4, 1, d > 2 ? 2 : d > 0 ? 1 : 0, 'teal'); }
-  for (let i = 0; i < 14; i++) p.rect((i * 23) % 62, 8 + ((i * 5) % 11), 2, 1, i % 2 ? 'red' : 'dusk');
+  // O capim do fundo: touceiras de altura desigual, em vez de uma linha reta.
+  for (let x = 0; x < 256; x++) {
+    const h = 3.2 + turn(x, 3, 1) * 1.6 + turn(x, 7, 2.4) * 1.3 + ((x * 7) % 5) * 0.55 + ((x * 13) % 11 === 0 ? 2 : 0), top = Math.max(0, Math.round(FRINGE - h));
+    for (let y = top; y < FRINGE + 1; y++) p.set(x, y, y === top && x % 3 ? 'green' : 'teal');
+  }
+  // Folhas soltas: um risco ao fundo, um tufinho em "v" no meio, um maior na frente. Nenhuma em fila.
+  for (let i = 0; i < 130; i++) {
+    const x = (i * 97 + ((i * i) % 29)) % 253, y = 3 + ((i * 31 + (i % 7) * 5) % 39), at = y + FRINGE, c = i % 3 ? 'lime' : 'teal';
+    if (y < 12) p.set(x, at, c);
+    else if (y < 27) p.set(x, at, c).set(x + 2, at, c).set(x + 1, at + 1, 'teal');
+    else p.set(x, at - 1, c).set(x, at, c).set(x + 2, at - 2, c).set(x + 2, at - 1, c).set(x + 1, at, 'teal').set(x + 1, at + 1, 'teal').set(x + 3, at, 'teal');
+  }
+  // Trevos e florzinhas miúdas, poucos.
+  for (let i = 0; i < 11; i++) { const x = (i * 71 + 19) % 250, y = FRINGE + 8 + ((i * 23) % 32), c = (['white', 'yellow', 'white', 'orange'] as const)[i % 4]; p.set(x, y, c); if (y > FRINGE + 20) p.set(x + 1, y, c).set(x, y + 1, 'teal'); }
   return p;
+}
+/** O corte do chão: a grama pende sobre a terra, com raízes e pedras. */
+function ground(): Px {
+  const p = new Px(128, 20).rect(0, 0, 128, 20, 'plum');
+  for (let i = 0; i < 15; i++) p.rect((i * 47) % 125, 9 + ((i * 7) % 12), 2 + (i % 2), 1, i % 3 ? 'red' : 'dusk');
+  for (const [x, y, r] of [[18, 13, 3], [57, 10, 2], [83, 15, 3.4], [110, 11, 2.4]]) p.blob(x, y, r, r * 0.7, ['dusk', 'slate', 'silver']);
+  for (const [x, l] of [[31, 5], [70, 7], [97, 4], [121, 6]]) p.line(x, 5, x + 2, 5 + l, 'orange').line(x + 1, 7, x - 2, 9 + l / 2, 'orange');
+  p.rect(0, 0, 128, 4, 'green');
+  for (let x = 0; x < 128; x++) { const d = ((x * 7) % 5) + ((x * 13) % 7 === 0 ? 3 : 0) + Math.round(Math.sin((x / 128) * Math.PI * 6) + 1), end = 3 + Math.max(0, Math.round(d * 0.7)); p.rect(x, 3, 1, end - 2, 'green').set(x, end, 'teal').set(x, end + 1, d > 4 ? 'teal' : 'ink'); if (x % 5 === 1) p.set(x, 2, 'lime').set(x, 3, 'lime'); }
+  return p;
+}
+/** Capim em pé, que ele atravessa: um tufo baixo, um espalhado, um alto com espigas, um com flores, e a taboa da beira da água. Sem contorno, para não competir com ele. */
+function blades(id: string): Px {
+  const tuft = (w: number, h: number, list: readonly (readonly [number, number, number, Color])[]) => { const p = new Px(w, h); for (const [x0, x1, y1, c] of list) p.line(x0, h - 1, x1, y1, c); return p; };
+  switch (id) {
+    case 'low': return tuft(9, 6, [[3, 0, 3, 'teal'], [5, 8, 3, 'teal'], [3, 2, 1, 'green'], [4, 4, 0, 'lime'], [5, 6, 1, 'green']]);
+    case 'wide': return tuft(15, 7, [[4, 0, 4, 'teal'], [10, 14, 4, 'teal'], [5, 3, 2, 'green'], [6, 5, 0, 'lime'], [7, 8, 2, 'teal'], [8, 9, 1, 'green'], [9, 12, 2, 'lime']]);
+    case 'tall': return tuft(12, 13, [[4, 0, 7, 'teal'], [7, 11, 6, 'teal'], [5, 3, 3, 'green'], [5, 5, 1, 'lime'], [6, 8, 2, 'green'], [7, 10, 4, 'lime']]).rect(5, 0, 1, 3, 'yellow').rect(8, 1, 1, 3, 'yellow').rect(10, 3, 1, 2, 'orange');
+    case 'daisy': return tuft(12, 9, [[4, 1, 5, 'teal'], [6, 10, 4, 'teal'], [5, 4, 3, 'green'], [6, 8, 3, 'green']]).rect(3, 1, 3, 1, 'white').rect(4, 0, 1, 3, 'white').set(4, 1, 'yellow').rect(7, 2, 3, 1, 'white').rect(8, 1, 1, 3, 'white').set(8, 2, 'orange');
+    case 'reed': return tuft(14, 20, [[5, 1, 8, 'teal'], [8, 13, 9, 'teal'], [6, 4, 3, 'green'], [7, 8, 5, 'green'], [7, 11, 6, 'lime']]).rect(3, 2, 2, 5, 'plum').set(4, 1, 'orange').rect(7, 4, 2, 5, 'plum').set(8, 3, 'orange').rect(4, 2, 1, 4, 'red').rect(8, 4, 1, 4, 'red');
+    case 'stone': return new Px(11, 6).blob(5, 3.4, 5, 2.8, ['dusk', 'slate', 'silver']).set(2, 1, 'green').set(3, 1, 'lime').set(4, 0, 'green');
+    default: throw new Error(`Capim desconhecido: ${id}`);
+  }
+}
+/** O tempo de agora, em um ícone. */
+function skyIcon(id: string): Px {
+  const p = new Px(16, 16), light: Ramp = ['silver', 'white', 'white'], dark: Ramp = ['dusk', 'slate', 'silver'];
+  const cloud = (x: number, y: number, r: Ramp) => p.blob(x + 4, y + 3.4, 3.6, 3.4, r).blob(x + 8, y + 2.6, 3.8, 3.8, r).rect(x + 1, y + 4, 11, 3, r[1]).rect(x + 1, y + 6, 11, 1, r[0]);
+  const sun = (x: number, y: number, r: number, c: Ramp) => { p.blob(x, y, r, r, c); for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) p.set(x + dx * (r + 2), y + dy * (r + 2), c[1]); };
+  switch (id) {
+    case 'clear': sun(7.5, 7.5, 4.2, ['orange', 'yellow', 'white']); return p.outline();
+    case 'night': return icon('sleep');
+    case 'cloudy': cloud(1, 4, light); return p.outline();
+    case 'drizzle': cloud(1, 1, light); p.rect(4, 11, 1, 2, 'sky').rect(10, 12, 1, 2, 'sky'); return p.outline();
+    case 'rain': cloud(1, 1, dark); for (const [x, y] of [[3, 10], [7, 11], [11, 10], [5, 13], [9, 13]]) p.rect(x, y, 1, 2, 'cyan'); return p.outline();
+    case 'storm': cloud(1, 0, dark); p.poly([[7, 7], [10, 7], [8, 10], [11, 10], [5, 16], [7, 11], [5, 11]], 'yellow'); return p.outline();
+    case 'wind': for (const [x, y, w] of [[1, 5, 10], [3, 9, 11], [1, 13, 7]]) p.rect(x, y, w, 1, 'white'); p.rect(11, 3, 1, 2, 'white').rect(9, 2, 2, 1, 'white').rect(14, 7, 1, 2, 'white').rect(12, 6, 2, 1, 'white'); return p.outline();
+    case 'fog': for (const [x, y, w, c] of [[3, 3, 11, 'white'], [1, 6, 11, 'silver'], [4, 9, 11, 'white'], [2, 12, 10, 'silver']] as const) p.rect(x, y, w, 2, c); return p.outline();
+    // Um termômetro, cheio e vermelho ou vazio e azul: não depende só da cor.
+    case 'hot': case 'cold': { const hot = id === 'hot'; p.rect(6, 1, 4, 10, 'white').blob(7.5, 11.5, 3.4, 3.4, hot ? ['plum', 'red', 'orange'] : ['blue', 'sky', 'cyan']).rect(7, hot ? 2 : 8, 2, hot ? 9 : 3, hot ? 'red' : 'sky').outline(); return hot ? p.rect(13, 3, 1, 3, 'yellow').rect(2, 3, 1, 3, 'yellow').rect(14, 8, 1, 2, 'yellow').rect(1, 8, 1, 2, 'yellow') : p.rect(12, 3, 3, 1, 'cyan').rect(13, 2, 1, 3, 'cyan').rect(1, 6, 3, 1, 'cyan').rect(2, 5, 1, 3, 'cyan'); }
+    case 'snow': p.rect(7, 1, 2, 14, 'white').rect(1, 7, 14, 2, 'white'); for (let i = 3; i < 13; i++) p.set(i, i, 'cyan').set(15 - i, i, 'cyan'); return p.outline();
+    case 'spring': for (const [x, y] of [[7.5, 4], [11, 7], [9.7, 11], [5.3, 11], [4, 7]]) p.blob(x, y, 2.6, 2.6, ['red', 'orange', 'yellow']); return p.outline().rect(6, 6, 4, 4, 'white').rect(7, 7, 2, 2, 'yellow');
+    default: throw new Error(`Tempo desconhecido: ${id}`);
+  }
 }
 
 export function draw(id: string): Px {
   const [group, name] = id.split('/');
   if (group === 'icon') return icon(name);
   if (group === 'fx') return fx(name);
+  if (group === 'blades') return blades(name);
   if (group === 'item') return item(name);
   if (group === 'hurt') return hurt(name);
   if (group === 'stamp') return stamp(name);

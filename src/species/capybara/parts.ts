@@ -1,4 +1,4 @@
-import { Px, type Ramp } from '../../art/px';
+import { Px, type Color, type Ramp } from '../../art/px';
 import type { Stage } from '../species';
 
 /** Peças da capivara em cada idade, de perfil e virada para a direita. Uma só pelagem: marrom-avermelhada. */
@@ -45,6 +45,32 @@ export function head(stage: Stage, face: Face): Px {
     if (face === 'angry') p.set(ex - 1, ey - 2, 'ink').set(ex, ey - 1, 'ink').set(ex + 1, ey - 1, 'ink');
     if (face === 'sad') { p.set(ex - 1, ey - 1, 'ink').set(ex, ey - 2, 'ink'); p.set(ex, ey + 2, 'sky').set(ex, ey + 3, 'cyan'); }
   }
+  return p;
+}
+/** Rostos da vista de frente: os que faltam usam o mais parecido. */
+export const FRONTS = ['', 'closed', 'sad'] as const;
+export type Front = (typeof FRONTS)[number];
+export const frontOf = (f: Face): Front => (f === 'closed' || f === 'happy' || f === 'sleepy' ? 'closed' : f === 'sad' || f === 'angry' ? 'sad' : '');
+/** Cabeça de frente ou de costas: uma caixa alta, com uma orelha de cada lado. De frente, o focinho escuro e largo. */
+export function headTurned(stage: Stage, face: Front | null): Px {
+  const k = GROW[stage], n = (v: number) => v * k, [w, h] = size(stage, 16, 15), p = new Px(w, h), l = (w - 1) / 2;
+  p.blob(l - n(5), n(2.6), n(2), n(2), DARK).mirror();
+  p.blob(l, n(7.4), n(6.4), n(6.2), FUR);
+  if (face !== null) p.blob(l, n(11), n(4.2), n(2.9), ['red', 'red', 'orange'], true);
+  p.outline();
+  if (face === null) return p;
+  const x = Math.floor(l), odd = l % 1 ? 1 : 0, both = (dx: number, y: number, c: Color) => p.set(x - Math.round(dx), Math.round(y), c).set(x + odd + Math.round(dx), Math.round(y), c);
+  both(n(1.5), n(9.2), 'ink'); both(0, n(11.6), 'ink'); both(1, n(11.6), 'ink');
+  const ex = n(3.6), ey = Math.round(n(5.4));
+  both(ex, ey, 'ink');
+  if (face === 'closed') { both(ex + 1, ey, 'ink'); both(ex - 1, ey, 'ink'); } else { both(ex, ey + 1, 'ink'); both(ex + 1, ey + 1, 'ink'); both(ex + 1, ey, 'white'); }
+  if (face === 'sad') { both(ex - 1, ey - 2, 'ink'); both(ex, ey - 1, 'ink'); both(ex, ey + 2, 'sky'); }
+  return p;
+}
+/** O corpo visto de trás ou de frente: um barril redondo. */
+export function bodyTurned(stage: Stage): Px {
+  const k = GROW[stage], n = (v: number) => v * k, [w, h] = size(stage, 19, 17), p = new Px(w, h), l = (w - 1) / 2;
+  p.blob(l, n(8.6), n(8.6), n(7.8), FUR).blob(l, n(15), n(6.5), n(3), DARK, true).outline();
   return p;
 }
 /** Corpo de barril, com a garupa um pouco mais alta que os ombros. */

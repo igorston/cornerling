@@ -1,6 +1,7 @@
 import { BAL } from '../../data/balance';
 import { hintOf, MOOD_POSE } from '../mood';
 import { clamp, type Pet } from '../pet';
+import { settleIn } from './nest';
 
 /** O que ele faz à toa, quando não precisa de nada. */
 
@@ -127,9 +128,14 @@ export function shade(p: Pet, dt: number): void {
 /** Entra na moradia e espera o clima que ele detesta passar, olhando para fora de vez em quando. */
 export function shelter(p: Pet, dt: number): void {
   if (!p.den) return p.finish();
-  if (p.step === 0) { const [a, b] = BAL.den.stay; p.wait = a + p.rnd() * (b - a); return p.settle(p.bedX, 1, dt); }
+  if (p.step !== 1) {
+    if (!p.count) { p.count = 1; const [a, b] = BAL.den.stay; p.wait = a + p.rnd() * (b - a); }
+    settleIn(p, dt);
+    return;
+  }
   const c = p.climate;
-  p.pose = p.t < 2 ? 'shake' : p.t % 18 < 13 ? 'lie' : 'look';
+  // Se sacode, deita, e de vez em quando se vira para a porta, para ver se passou.
+  p.pose = p.t < 2 ? 'shake' : p.t % 18 < 13 ? 'lie' : 'front';
   if (p.t > p.wait || (p.t > 6 && !(c && p.variant.feels[c].like < 0))) p.finish('stretch');
 }
 /** À noite, olha as estrelas pelo telescópio. */

@@ -6,7 +6,7 @@ const SKIN: Ramp = ['teal', 'green', 'lime'];
 const BELLY: Ramp = ['orange', 'yellow', 'yellow'];
 type P = [number, number];
 
-export const FACES = ['', 'happy', 'sad', 'closed', 'open', 'blow', 'angry', 'sleepy', 'yawn', 'tongue', 'side'] as const;
+export const FACES = ['', 'happy', 'sad', 'closed', 'open', 'blow', 'angry', 'sleepy', 'yawn', 'tongue', 'side', 'lap'] as const;
 export type Face = (typeof FACES)[number];
 
 interface HeadShape {
@@ -47,7 +47,7 @@ export function head(stage: Stage, face: Face): Px {
   p.blob(...s.skull, SKIN).blob(...s.snout, SKIN);
   const open = face === 'open' || face === 'yawn';
   if (open) p.rect(17 + mx, 21 + my, 11, 5, 'plum').rect(19 + mx, 23 + my, 7, 2, 'red').rect(18 + mx, 26 + my, 8, 1, 'teal').set(25 + mx, 21 + my, 'white').set(19 + mx, 21 + my, 'white');
-  if (face === 'tongue') p.rect(22 + mx, 23 + my, 4, 5, 'red');
+  if (face === 'tongue' || face === 'lap') p.rect(22 + mx, 23 + my, 4, 5, 'red');
   p.outline();
 
   const ink = (dx: number, dy: number, pts: P[]) => pts.forEach(([x, y]) => p.set(x + dx, y + dy, 'ink'));
@@ -56,13 +56,13 @@ export function head(stage: Stage, face: Face): Px {
   p.set(27 + mx, 16 + my, 'teal').set(26 + mx, 16 + my, 'ink');
   if (face === 'happy') { ink(mx, my, [[18, 20], [19, 21], [20, 22], [21, 23], [22, 23], [23, 23], [24, 23], [25, 23], [26, 22], [27, 21]]); p.rect(21 + mx, 22 + my, 5, 1, 'red'); }
   else if (face === 'sad') ink(mx, my, [[20, 23], [21, 22], [22, 21], [23, 21], [24, 21], [25, 22], [26, 23]]);
-  else if (face === 'closed' || face === 'sleepy') ink(mx, my, [[21, 22], [22, 23], [23, 23], [24, 23], [25, 22]]);
+  else if (face === 'closed' || face === 'sleepy' || face === 'lap') ink(mx, my, [[21, 22], [22, 23], [23, 23], [24, 23], [25, 22]]);
   else if (face === 'angry') { ink(mx, my, [[19, 23], [20, 22], [21, 21], [22, 21], [23, 21], [24, 21], [25, 21], [26, 21], [27, 22]]); p.set(21 + mx, 22 + my, 'white').set(25 + mx, 22 + my, 'white'); }
   else if (face === 'blow') { p.rect(26 + mx, 20 + my, 3, 3, 'plum'); ink(mx, my, [[25, 20], [25, 21], [25, 22], [26, 19], [27, 19], [26, 23], [27, 23]]); }
   else if (!open) ink(mx, my, smile);
   // olho
   const eyeMap = (rows: string[]) => p.map(14 + ex, 10 + ey, rows, { w: 'white', i: 'ink', g: 'green', t: 'teal' });
-  if (face === 'closed' || face === 'yawn') ink(ex, ey, [[14, 15], [15, 16], [16, 16], [17, 16], [18, 15]]);
+  if (face === 'closed' || face === 'yawn' || face === 'lap') ink(ex, ey, [[14, 15], [15, 16], [16, 16], [17, 16], [18, 15]]);
   else if (face === 'happy') ink(ex, ey, [[14, 15], [15, 14], [16, 13], [17, 14], [18, 15], [14, 16], [18, 16]]);
   else if (face === 'sleepy') eyeMap(['.ttt.', 'ttttt', 'ttttt', 'iiiii', 'wiiiw', '.iii.']);
   else if (face === 'side') eyeMap(['.www.', 'wwwww', 'iwwww', 'iiwww', 'iiwww', '.www.']);
@@ -84,13 +84,53 @@ export function headBack(stage: Stage): Px {
   for (let k = 0; k < 3; k++) spike(p, l, cy - 6 + k * 5);
   return p;
 }
+/** Rostos da vista de frente: os que faltam usam o mais parecido. */
+export const FRONTS = ['', 'closed', 'happy', 'sad'] as const;
+export type Front = (typeof FRONTS)[number];
+export const frontOf = (f: Face): Front => (({ closed: 'closed', sleepy: 'closed', yawn: 'closed', lap: 'closed', happy: 'happy', tongue: 'happy', sad: 'sad', angry: 'sad' } as Partial<Record<Face, Front>>)[f] ?? '');
+/** De frente: focinho no meio, um olho e um chifre de cada lado. Simétrica, como a de costas. */
+export function headFront(stage: Stage, face: Front): Px {
+  const s = HEAD[stage], p = new Px(s.w, s.h), [, cy, rx, ry] = s.skull, l = (s.w - 1) / 2, k = GROW[stage], tip = Math.max(1, s.horns[0][1][1]);
+  p.poly([[l - 8, cy - 5], [l - 12, tip], [l - 9.5, tip], [l - 2, cy - 7]], 'yellow').line(l - 11, tip + 1, l - 7, cy - 5, 'orange');
+  p.poly([[l - rx + 2, cy - 3], [l - rx - 4 * k, cy - 1], [l - rx + 2, cy + 3]], 'orange').poly([[l - rx + 3, cy + 1], [l - rx - 2.5 * k, cy + 5], [l - rx + 4, cy + 6]], 'orange').mirror();
+  p.blob(l, cy, rx, ry, SKIN).blob(l, cy + ry * 0.42, rx * 0.72, ry * 0.52, SKIN).outline();
+  const x = Math.floor(l), odd = l % 1 ? 1 : 0, both = (dx: number, y: number, c: Color) => p.set(x - dx, y, c).set(x + odd + dx, y, c);
+  // Narinas e boca, no focinho.
+  const nose = Math.round(cy + ry * 0.2), lip = Math.round(cy + ry * 0.62), eye = Math.round(cy - ry * 0.34), out = Math.round(rx * 0.5);
+  both(2, nose, 'ink');
+  both(0, lip, 'ink'); both(1, lip, 'ink'); both(2, lip, 'ink'); both(3, lip + (face === 'sad' ? 1 : -1), 'ink');
+  if (face === 'happy') { both(0, lip + 1, 'red'); both(1, lip + 1, 'red'); both(4, lip - 2, 'ink'); }
+  for (let d = -1; d <= 1; d++) {
+    if (face === 'closed') both(out + d, eye + 1 + (d ? 0 : 1), 'ink');
+    else if (face === 'happy') both(out + d, eye + (d ? 1 : 0), 'ink');
+    else for (let j = -1; j <= 2; j++) both(out + d, eye + j, d === 1 || j === -1 ? 'white' : 'ink');
+  }
+  if (face === '' ) both(out, eye, 'white');
+  if (face === 'sad') { both(out - 1, eye - 2, 'ink'); both(out, eye - 2, 'ink'); both(out + 1, eye - 1, 'ink'); }
+  both(out + 2, eye + 4, 'orange'); both(out + 3, eye + 4, 'orange');
+  return p;
+}
+/** Tronco de frente, com a barriga no meio. */
+export function bodyFront(stage: Stage): Px {
+  const k = GROW[stage], n = (v: number) => v * k, p = new Px(Math.round(26 * k), Math.round(24 * k)), cx = (p.w - 1) / 2;
+  p.blob(cx, n(13.5), n(9.5), n(9.5), SKIN).blob(cx, n(6), n(6.5), n(5), SKIN).blob(cx, n(14.5), n(6), n(8), BELLY, true);
+  for (const y of [10, 13, 16, 19]) p.line(Math.round(cx - n(3.4)), Math.round(n(y)), Math.round(cx + n(3.4)), Math.round(n(y)), 'orange');
+  return p.outline();
+}
+/** Perna de frente: a coxa redonda e o pé com as garras viradas para nós. */
+export function legFront(stage: Stage): Px {
+  const k = GROW[stage], p = new Px(Math.round(13 * k), Math.round(12 * k));
+  p.blob(5.8 * k, 4.4 * k, 4 * k, 4 * k, SKIN).blob(6 * k, 8.4 * k, 4.8 * k, 2.6 * k, SKIN).outline();
+  for (const x of [3, 6, 9]) p.set(x * k, 10 * k - 0.4, 'white');
+  return p;
+}
 /** Losango da crista, centrado em `x`. */
 function spike(p: Px, x: number, y: number): void {
   for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) if (Math.abs(i - x) + Math.abs(j - Math.round(y)) < 3) p.set(i, j, 'orange');
 }
 /** Posição de cada peça na vista de costas, nas medidas do filhote. Cada par espelha em torno de x = 0. */
 export const BACK = {
-  legL: [-5, -7], legR: [5, -7], body: [0, -5], neck: [0, -22], head: [0, -23], wingL: [-4, -17], wingR: [4, -17], tail: [0, -12],
+  armL: [-8, -18], armR: [8, -18], tailF: [4, -13], legL: [-5, -7], legR: [5, -7], body: [0, -5], neck: [0, -22], head: [0, -23], wingL: [-4, -17], wingR: [4, -17], tail: [0, -12],
 } as const;
 export function legBack(stage: Stage): Px {
   const k = GROW[stage], p = new Px(Math.round(13 * k), Math.round(12 * k));

@@ -45,6 +45,20 @@ async function audit(sp) {
         (row.n ??= {})[pose] = { slip: slip / road, odd: pose === 'walk' ? 1 - Math.max(...Object.values(n)) / steps.length : 0 };
         row[pose] = `escorrega ${((slip / road) * 100).toFixed(0)}%, passos de ${Object.entries(n).map(([a, c]) => `${a}px ${((c / steps.length) * 100).toFixed(0)}%`).join(' ')}`;
       }
+      // Para o fundo e de volta: a pata de apoio também fica parada, agora na altura da tela.
+      {
+        clean(); p.x = 100; p.begin('rest'); p.wait = 999; p.tz = 38; const d = at('walk'); let slip = 0, road = 0, last = null, turned = 0, n = 0;
+        for (let i = 0; i < 12 / d; i++) {
+          p.pose = 'walk'; const z0 = p.z;
+          if (p.go(100, sp.walk, d)) p.tz = p.tz > 20 ? 2 : 38;
+          s.update(d); n++; if (r.back) turned++;
+          const y = legs.map((q) => r.now[q][1] - p.z), v = Math.abs(p.z - z0) / d;
+          if (last && r.back && r.poseT > 0.5 && v > sp.walk * 0.8) { slip += Math.min(...y.map((q, j) => Math.abs(q - last[j]))); road += Math.abs(p.z - z0); }
+          last = y;
+        }
+        row.n.fundo = { slip: slip / road, turned: turned / n };
+        row.fundo = `escorrega ${((slip / road) * 100).toFixed(0)}%, virado ${((turned / n) * 100).toFixed(0)}% do tempo`;
+      }
       // Um dia comum, em ritmo de quadro: trancos do corpo e saltos das peças.
       clean(); p.furnish(['swing', 'fountain', 'rug', 'boat', 'toadstool']); p.begin('rest'); let v0 = 0, x0 = p.x, y0 = p.y, vy0 = 0; const jerk = {}, vert = {}, parts = {}; let prev = null, act0 = p.act;
       for (let i = 0; i < 20 * 60 * 25; i++) {
@@ -69,7 +83,7 @@ async function audit(sp) {
   });
   // Metas, com `--check`: apoio firme, passo igual, nada arranca nem para de uma vez.
   const LIMIT = { jerk: 24, vert: 12, visit: 16 };
-  for (const r of out) { for (const [k, m] of Object.entries(LIMIT)) if (r.n?.[k] > m) bad.push(`${sp} ${r.stage ?? 'visita'}: ${k} ${r.n[k].toFixed(1)} (até ${m})`); for (const g of ['walk', 'run']) if (r.n?.[g] && (r.n[g].slip > 0.1 || r.n[g].odd > 0.02)) bad.push(`${sp} ${r.stage} ${g}: escorrega ${(r.n[g].slip * 100).toFixed(0)}%, passo irregular ${(r.n[g].odd * 100).toFixed(0)}%`); delete r.n; }
+  for (const r of out) { if (r.n?.fundo && !(r.n.fundo.slip <= 0.15 && r.n.fundo.turned > 0.7)) bad.push(`${sp} ${r.stage}: para o fundo, ${r.fundo}`); for (const [k, m] of Object.entries(LIMIT)) if (r.n?.[k] > m) bad.push(`${sp} ${r.stage ?? 'visita'}: ${k} ${r.n[k].toFixed(1)} (até ${m})`); for (const g of ['walk', 'run']) if (r.n?.[g] && (r.n[g].slip > 0.1 || r.n[g].odd > 0.02)) bad.push(`${sp} ${r.stage} ${g}: escorrega ${(r.n[g].slip * 100).toFixed(0)}%, passo irregular ${(r.n[g].odd * 100).toFixed(0)}%`); delete r.n; }
   console.log(`\n${sp}`); for (const r of out) for (const [n, v] of Object.entries(r)) if (n !== 'stage') console.log(`  ${(r.stage ?? '').padEnd(6)} ${n.padEnd(9)} ${v}`);
   await page.close();
 }

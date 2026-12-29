@@ -8,9 +8,9 @@ export const capybara: Species = {
   about: 'Tranquila: pasta, nada na lagoa e forma família.',
   stages: { baby: 'filhote', teen: 'jovem', adult: 'adult{o|a}' },
   build: {
-    baby: { reach: 22, mouth: 12, tall: 24 },
-    teen: { reach: 27, mouth: 15, tall: 29 },
-    adult: { reach: 33, mouth: 18, tall: 35 },
+    baby: { reach: 22, mouth: 12, tall: 24, stretch: 22 },
+    teen: { reach: 27, mouth: 15, tall: 29, stretch: 27 },
+    adult: { reach: 33, mouth: 18, tall: 35, stretch: 33 },
   },
   force: { baby: 1, teen: 1.2, adult: 1.5 },
   variants: {

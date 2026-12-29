@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Pet } from '../src/core/pet';
 import { pack, Save, unpack, type Store } from '../src/core/save';
-import { imagined, isWet, SKIES, type Sky } from '../src/core/sky';
+import { imagined, isWet, SEEN, seenOf, SKIES, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
 import { isNook, ITEMS } from '../src/core/shop';
@@ -686,7 +686,7 @@ describe('outras espécies', () => {
   /** Uma espécie mínima, que só existe aqui. */
   const blob: Species = {
     id: 'blob', name: 'Bolota', about: 'Rola.', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
-    build: { baby: { reach: 8, mouth: 8, tall: 16 }, teen: { reach: 10, mouth: 10, tall: 20 }, adult: { reach: 12, mouth: 12, tall: 24 } },
+    build: { baby: { reach: 8, mouth: 8, tall: 16, stretch: 9 }, teen: { reach: 10, mouth: 10, tall: 20, stretch: 11 }, adult: { reach: 12, mouth: 12, tall: 24, stretch: 13 } },
     variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', face: 'head', food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
     moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', dens: [{ name: 'Gota', light: null }, { name: 'Poça', light: null }, { name: 'Lago', light: null }], say: {}, places: ['no lago'],
@@ -791,5 +791,107 @@ describe('outras espécies', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
     const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/(dragon|capybara)|from '[^']*(dragon|capybara)/.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
+  });
+});
+
+describe('quintal em três dimensões', () => {
+  const yard = (sp: Species) => { const p = new Pet(BAL.world.w, rng(5), T0, sp); p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.pauseEvery = 0; p.traveler = true; p.coinWait = 9e9; p.hour = 12; return p; };
+  const inside = (p: Pet) => p.yard.some((o) => { const it = ITEMS.find((i) => i.id === o.id)!, [w, d] = it.base ?? [16, 8]; return !it.loose && it.spot === 'land' && Math.abs(p.x - o.x) < w / 2 && Math.abs(p.z - o.z) < d / 2; });
+
+  it('andando para o fundo fica de costas, voltando fica de frente, e de lado, de perfil', () => {
+    for (const sp of SPECIES) {
+      const p = yard(sp), way = (x: number, z: number) => { p.begin('walk'); p.target = x; p.tz = z; run(p, 0.8); return p.way; };
+      p.x = 200; p.z = 2;
+      expect(way(204, 38), sp.id).toBe(1);
+      until(p, () => p.act !== 'walk');
+      expect(p.way, 'parado, volta ao perfil').toBe(0);
+      p.x = 200; p.z = 38;
+      expect(way(196, 2), sp.id).toBe(-1);
+      until(p, () => p.act !== 'walk');
+      p.x = 200; p.z = 20;
+      expect(way(280, 26), sp.id).toBe(0);
+    }
+  });
+  it('contorna os objetos em vez de atravessar, e sempre chega', () => {
+    for (const sp of SPECIES) {
+      const p = yard(sp);
+      p.furnish(['fence', 'castle', 'fountain', 'toadstool', 'tree', 'rock']);
+      expect(p.yard.length).toBe(6);
+      const o = p.yard.find((i) => i.id === 'fence')!;
+      let hit = 0, steps = 0;
+      for (const [x0, z0, x1, z1] of [[o.x - 70, o.z, o.x + 70, o.z], [o.x, Math.max(0, o.z - 10), o.x + 4, Math.min(40, o.z + 12)], [90, 38, 340, 4], [340, 38, 90, 2]]) {
+        p.x = Math.min(p.dry, Math.max(20, x0)); p.z = z0; p.y = 0; p.v = 0;
+        p.begin('walk'); p.target = Math.min(p.dry, Math.max(20, x1)); p.tz = z1;
+        const to = p.target, freed = !inside(p);
+        for (let t = 0; t < 40 && p.act === 'walk'; t += 0.05) { p.update(0.05); p.fx.length = 0; steps++; if (freed && inside(p) && p.act === 'walk') hit++; }
+        expect(Math.abs(p.x - to), `${sp.id} chega`).toBeLessThan(3);
+      }
+      // Quem já sai ou chega encostado em um objeto pode tocar nele; no meio do caminho, não.
+      expect(hit / steps, sp.id).toBeLessThan(0.03);
+    }
+  });
+  it('freia antes de virar em volta de um objeto, sem parar de uma vez', () => {
+    // Dias em que ele parava de repente em um canto, brincando com a bolinha.
+    for (const [id, seed] of [['capybara', 61], ['capybara', 63], ['capybara', 178], ['dragon', 59]] as const) {
+      const p = new Pet(BAL.world.w, rng(seed), T0, SPECIES.find((s) => s.id === id)!), dt = 1 / 20;
+      Object.assign(p, { pauseEvery: 0, traveler: true, hour: 12, coinWait: 9e9 });
+      p.furnish(['swing', 'fountain', 'rug', 'boat', 'toadstool']);
+      p.begin('rest');
+      let x = p.x, v0 = 0, y0 = 0, worst = 0;
+      for (let i = 0; i < 20 * 60 * 25; i++) {
+        if (i % 400 === 0) { p.needs = { food: 85, water: 85, energy: 85, fun: i % 1200 ? 85 : 20 }; p.sinceCare = 0; p.must = []; p.queue = null; if (i % 2000 === 0) p.needs.food = 20; if (i % 2800 === 0) p.needs.water = 20; if (i % 1600 === 800) p.sceneWait = 0; }
+        p.seen = { x0: Math.max(0, Math.min(210, p.x - 105)), x1: Math.max(210, Math.min(420, p.x + 105)) };
+        p.update(dt); p.fx.length = p.events.length = 0;
+        const v = (p.x - x) / dt;
+        if (p.y === 0 && y0 === 0) worst = Math.max(worst, Math.abs(v - v0));
+        v0 = v; x = p.x; y0 = p.y;
+      }
+      expect(worst, `${id} ${seed}`).toBeLessThan(24);
+    }
+  });
+  it('passeia pela profundidade toda, e não só para os lados', () => {
+    for (const sp of SPECIES) {
+      const p = yard(sp);
+      let away = 0, toward = 0, lo = 99, hi = 0;
+      for (let i = 0; i < 25; i++) { p.begin('walk'); until(p, () => { if (p.way > 0) away++; if (p.way < 0) toward++; lo = Math.min(lo, p.z); hi = Math.max(hi, p.z); return p.act !== 'walk'; }, 40); }
+      expect([away > 20, toward > 20, lo < 10, hi > 30], sp.id).toEqual([true, true, true, true]);
+    }
+  });
+  it('entra em casa pela porta, de costas, se vira lá dentro, e cada moradia e caminha tem o seu jeito', () => {
+    for (const sp of SPECIES) {
+      const seen = new Set<string>();
+      for (const [den, bed] of [['', ''], ['', 'bed-leaf'], ['', 'bed-cushion'], ['', 'bed-cloud'], ['den-1', ''], ['den-2', ''], ['den-3', '']]) {
+        const p = yard(sp), poses: string[] = [];
+        p.decor = { ...(den ? { den } : {}), ...(bed ? { bed } : {}) };
+        p.x = 150; p.z = 8; p.begin('sleep');
+        until(p, () => { const k = p.way > 0 ? 'entra' : p.pose; if (poses.at(-1) !== k) poses.push(k); return p.asleep; }, 40);
+        expect(p.asleep, `${sp.id} ${den} ${bed}`).toBe(true);
+        expect(p.y).toBe(0);
+        if (den) { expect(poses).toContain('entra'); expect(poses.indexOf('front')).toBeGreaterThan(poses.indexOf('entra')); expect(p.indoors).toBe(true); }
+        seen.add(poses.filter((k) => k !== 'walk' && k !== 'run').join());
+      }
+      expect(seen.size, sp.id).toBe(7);
+    }
+  });
+  it('bebe em goles: baixa a cabeça, ergue para engolir e bebe de novo', () => {
+    for (const sp of SPECIES) {
+      const p = yard(sp), poses: string[] = [];
+      p.needs.water = 30; p.x = 300; p.begin('drink');
+      until(p, () => { if (p.act === 'drink' && p.step === 1 && poses.at(-1) !== p.pose) poses.push(p.pose); return p.act !== 'drink'; }, 40);
+      expect(poses.filter((k) => k !== 'walk' && k !== 'run'), sp.id).toEqual(['drink', 'gulp', 'drink', 'gulp']);
+      expect(p.needs.water).toBeGreaterThan(60);
+    }
+  });
+  it('a Ficha conta os cuidados que renderam, e a conta zera no outro dia', () => {
+    const p = yard(dragon);
+    expect(p.paidToday).toBe(0);
+    p.needs.food = 50; p.ask('feed'); until(p, () => p.serving === 'feed');
+    expect(p.paidToday).toBe(1);
+    p.now += DAY;
+    expect(p.paidToday).toBe(0);
+  });
+  it('todo tempo tem nome, ícone e origem', () => {
+    expect(SEEN.every((s) => TXT.weather.names[s])).toBe(true);
+    expect([seenOf('clear', undefined, false), seenOf('clear', undefined, true), seenOf('rain', undefined, true), seenOf('rain', 'bloom', false), seenOf('clear', 'rain', false)]).toEqual(['clear', 'night', 'rain', 'spring', 'storm']);
   });
 });

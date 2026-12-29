@@ -68,8 +68,8 @@ export interface Species {
   /** Uma frase para a escolha no começo do jogo. */
   about: string;
   stages: Record<Stage, string>;
-  /** Medidas de cada idade, em pixels: onde fica a boca em relação aos pés, e a altura. */
-  build: Record<Stage, { reach: number; mouth: number; tall: number }>;
+  /** Medidas de cada idade, em pixels: onde fica a boca em relação aos pés, a altura, e até onde a boca vai com o pescoço esticado, para beber (`stretch`). */
+  build: Record<Stage, { reach: number; mouth: number; tall: number; stretch: number }>;
   /** Tamanho do sopro em cada idade. */
   force: Record<Stage, number>;
   variants: Record<string, Variant>;

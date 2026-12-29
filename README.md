@@ -37,6 +37,8 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Cada um sente o tempo do seu jeito.** O dragão de terra adora brincar na lama, e o de fogo fica emburrado e sem chama na chuva. Se o tempo lá fora incomoda demais, ele usa o poder, e o alívio dura alguns minutos.
 
+**Um ícone no canto diz qual é o tempo agora.** Com a barra aberta, aparece também o nome; na Ficha, de onde ele vem (da sua cidade, imaginário ou trazido pelo poder) e o que o seu pet acha dele.
+
 <img src="docs/img/elementos.png" alt="O dragão em cinco versões: cada uma solta o próprio sopro para a frente: chamas, chamas mais fortes, ar gelado, poeira e raio.">
 
 **Cresce pelo relógio,** com a janela aberta ou fechada: filhote, jovem em 2 dias, adulto em 7.
@@ -51,9 +53,9 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **Tem um álbum de figurinhas,** que se enche com o que vocês vivem: os elementos e temperamentos que você conheceu, cada tipo de tempo, os momentos especiais, os cartões-postais e as brincadeiras. Sem prazo e sem cobrança: ele se completa aos poucos, ao longo de meses.
 
-**Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Ele ganha moedas quando recebe um cuidado de que precisava, quando lê com você no foco e, algumas vezes por dia, quando caem do céu. Na Lojinha, as moedas compram petiscos com reações engraçadas, enfeites, coisas para a casa, caminhas, capas para o livro e uma moradia que cresce em três níveis: do dragão, a toca, a gruta e a torre; da capivara, o abrigo, a cabana e a palafita. É lá que ele dorme e se abriga do tempo que detesta. E ele usa o que você compra: balança, sopra o catavento, bebe na fonte, espia pela porta do cogumelo. Clique em um objeto para mandá-lo até lá.
+**Junta moedas** e dorme em cima do tesouro, a capivara também, e o dragão com mais gosto ainda, porque é ganancioso. Ele ganha moedas quando recebe um cuidado de que precisava (a Ficha conta quantos já renderam no dia), quando lê com você no foco e, algumas vezes por dia, quando caem do céu. Na Lojinha, as moedas compram petiscos com reações engraçadas, enfeites, coisas para a casa, caminhas, capas para o livro e uma moradia que cresce em três níveis: do dragão, a toca, a gruta e a torre; da capivara, o abrigo, a cabana e a palafita. É lá que ele dorme e se abriga do tempo que detesta: entra de costas pela porta, se vira e se ajeita, de um jeito em cada moradia e em cada caminha. E ele usa o que você compra: balança, sopra o catavento, bebe na fonte, espia pela porta do cogumelo. Clique em um objeto para mandá-lo até lá.
 
-**O quintal é maior que a janelinha,** e tem profundidade: ele passa na frente e atrás das coisas. A vista acompanha o seu pet. Use a roda do mouse, as teclas + e - ou a lupa para ver o quintal inteiro. No menu, **Arrumar a casa** deixa arrastar cada objeto para onde você quiser, ou movê-lo com as setas. Cabem até 16, e dá para ter mais de uma cerca, lanterna, pedra e cogumelo. Tudo, menos petisco, é para sempre e fica para o filhote. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
+**O quintal é maior que a janelinha,** e tem profundidade: ele anda para os lados, para o fundo e para a frente, contorna os objetos e abre caminho no capim. A vista acompanha o seu pet. Use a roda do mouse, as teclas + e - ou a lupa para ver o quintal inteiro. No menu, **Arrumar a casa** deixa arrastar cada objeto para onde você quiser, ou movê-lo com as setas. Cabem até 16, e dá para ter mais de uma cerca, lanterna, pedra e cogumelo. Tudo, menos petisco, é para sempre e fica para o filhote. Há itens próprios de Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal e Ano-Novo.
 
 <img src="docs/img/casa.png" width="630" alt="A casa do dragão com árvore, pedra, tapete e um monte de moedas.">
 

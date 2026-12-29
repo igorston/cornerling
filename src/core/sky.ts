@@ -13,6 +13,15 @@ export function climateOf(sky: Sky, power: Weather | undefined, night: boolean):
   return c === 'sun' && night ? null : c;
 }
 
+/** O tempo que se vê agora, para dizer o nome: o do poder no lugar do de fora, e a lua no lugar do sol. */
+export type Seen = Sky | 'spring' | 'night';
+export const SEEN: Seen[] = [...SKIES, 'spring', 'night'];
+const SHOWN: Record<Weather, Seen> = { sun: 'clear', heat: 'hot', snow: 'snow', bloom: 'spring', rain: 'storm' };
+export function seenOf(sky: Sky, power: Weather | undefined, night: boolean): Seen {
+  const s = power ? SHOWN[power] : sky;
+  return s === 'clear' && night ? 'night' : s;
+}
+
 /** Sorteio fixo de 0 a 1 para cada número. */
 function roll(n: number): number {
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);

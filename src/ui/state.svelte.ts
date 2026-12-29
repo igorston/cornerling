@@ -1,7 +1,10 @@
 import type { Mood } from '../core/mood';
 import type { Needs, Pet } from '../core/pet';
 import type { Req } from '../core/requests';
+import type { Seen } from '../core/sky';
 import type { Step } from '../core/steps';
+import { cityById } from '../data/cities';
+import { fit, TXT } from '../data/strings';
 import type { Placed } from '../core/yard';
 import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
@@ -61,6 +64,10 @@ export const ui = $state({
   /** O objeto na mão não cabe onde está. */
   bad: false,
   frame: 0,
+  /** O tempo que se vê agora, se ele gosta (1), detesta (-1) ou não liga, e de onde vem: da cidade, imaginário ou trazido por ele. */
+  sky: 'clear' as Seen,
+  skyLike: 0,
+  skyFrom: 'dream' as 'city' | 'dream' | 'power',
   /** Vendo o quintal inteiro? */
   wide: false,
   /** Missão mostrada agora. */
@@ -76,6 +83,12 @@ export const ui = $state({
   rev: 0,
 });
 export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, zoom: 0, pause: 50, city: '', seen: [], steps: [], life: 'cycles' });
+
+/** O tempo de agora por extenso: o nome, de onde vem e o que ele acha. */
+export function skyLine(): string {
+  const T = TXT.weather, city = cityById(prefs.city)?.name.replace(/ \(.*/, '') ?? '';
+  return fit(`${T.names[ui.sky]}, ${T.from[ui.skyFrom](city)}.${ui.skyLike ? ` ${T.like[ui.skyLike]}` : ''}`, ui.sex);
+}
 
 /** O que a interface pode pedir ao jogo. */
 export interface Actions {

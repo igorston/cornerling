@@ -13,6 +13,8 @@ export interface View {
   life: { stage: Stage; element: string; size: number };
   /** Quanto andou desde o último quadro, em pixels: é o que move as patas. */
   gone?: number;
+  /** Andando: 1 vai para o fundo, de costas para nós; -1 vem para a frente; 0 vai de lado. */
+  way?: -1 | 0 | 1;
   /** Distância da presa, se houver. */
   prey?: number;
   /** A água que ele bebe: a boca vai até lá. */

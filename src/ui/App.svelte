@@ -13,7 +13,7 @@
   import Shop from './Shop.svelte';
   import Title from './Title.svelte';
   import { STEPS } from '../core/steps';
-  import { ICONS, prefs, SCREENS, ui, type Actions, type Screen } from './state.svelte';
+  import { ICONS, prefs, SCREENS, skyLine, ui, type Actions, type Screen } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
   const icons: [Need, string][] = [['food', 'feed'], ['water', 'water'], ['energy', 'sleep'], ['fun', 'play']];
@@ -48,6 +48,7 @@
 
 {#if ui.title}<Title {act} />{:else if ui.arrange}<Arrange {act} />{:else}
 <div class="over" inert={!!ui.screen} bind:this={over}>
+  <div class="top">
   <div class="alerts">
     {#if !ui.open}
       {#each low as [k, icon] (k)}
@@ -66,6 +67,9 @@
         <button type="button" class="btn quiet" aria-label={TXT.steps.skip} title={TXT.steps.skip} onclick={() => act.skipSteps()}><img src={artUrl('icon/close')} alt="" /></button></p>
     {:else if !ui.named && ui.open && !ui.tip}<button type="button" class="btn" onclick={() => choose('pet')}><img src={artUrl('icon/card')} alt="" />{TXT.giveName}</button>{/if}
     {#if ui.tip}<p class="tip frame">{fit(TXT.tips[ui.tip], ui.sex)} <button type="button" class="btn" onclick={() => act.tipSeen()}>{TXT.gotIt}</button></p>{/if}
+  </div>
+  <!-- O tempo de agora: o ícone fica sempre à vista, e o nome aparece com a barra, se houver lugar. -->
+  <div class="sky frame" role="img" aria-label={`${TXT.weather.now}: ${skyLine()}`} title={`${TXT.weather.now}: ${skyLine()}`}>{#if ui.open && !ui.step && !ui.tip}<span>{TXT.weather.names[ui.sky]}</span>{/if}<img src={artUrl(`icon/sky-${ui.sky}`)} alt="" /></div>
   </div>
   {#if ui.open && !ui.screen}<button type="button" class="btn quiet lens" aria-label={ui.wide ? TXT.zoomIn : TXT.zoomOut} title={`${ui.wide ? TXT.zoomIn : TXT.zoomOut}${prefs.keys ? (ui.wide ? ' (+)' : ' (-)') : ''}`} onclick={() => act.zoom(0)}><img src={artUrl(ui.wide ? 'icon/zoom-in' : 'icon/zoom-out')} alt="" /></button>{/if}
   <Bar {act} />
@@ -97,8 +101,11 @@
 
 <style>
   img { width: var(--px); height: var(--px); image-rendering: pixelated; }
-  .lens { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: calc(var(--px) + 14px); padding: 0; }
-  .alerts { position: absolute; left: 6px; right: calc(var(--px) + 28px); top: 6px; align-items: flex-start; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .top { position: absolute; inset: 6px 6px auto; display: flex; align-items: flex-start; gap: 6px; pointer-events: none; }
+  .sky { flex: none; display: flex; align-items: center; gap: 6px; margin: 2px; padding: 2px 3px; font: var(--px)/1.2 var(--pix); pointer-events: auto; cursor: default; }
+  .sky span { padding-left: 5px; }
+  .lens { position: absolute; right: 6px; top: calc(var(--px) + 22px); display: grid; place-items: center; width: calc(var(--px) + 14px); padding: 0; }
+  .alerts { flex: 1; min-width: 0; align-items: flex-start; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; }
   .alerts .btn { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
   .pill { display: flex; align-items: center; margin: 2px; padding: 2px 3px; }
   .tip { display: flex; align-items: center; gap: 8px; margin: 2px; padding: 2px 3px 2px 8px; }
@@ -131,5 +138,6 @@
     [role='tab'] img { display: block; }
     [role='tab'][aria-selected='false'] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
+  @container (max-width: 375px) { .sky span { display: none; } }
   @media (forced-colors: active) { [role='tab'][aria-selected='true'] { border-color: Highlight; } }
 </style>

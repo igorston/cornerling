@@ -2,7 +2,7 @@ import type { ArtDef } from '../../art/manifest';
 import { Px } from '../../art/px';
 import type { Stage } from '../species';
 import { den, DEN_ART } from './den';
-import { arm, body, GROW, head, headBack, leg, legBack, tail, tailBack, wing, WING_FORMS, wingBox, type Face, type WingForm } from './parts';
+import { arm, body, bodyFront, FRONTS, GROW, head, headBack, headFront, leg, legBack, legFront, tail, tailBack, wing, WING_FORMS, wingBox, type Face, type Front, type WingForm } from './parts';
 
 /** Lista e desenho das peças do dragão. Não importa Pixi. */
 const LOOK: Record<Stage, [prompt: string, note: string]> = {
@@ -26,6 +26,7 @@ const EXPRESSIONS: [id: string, prompt: string, note: string][] = [
   ['yawn', 'closed eye, wide open yawning mouth', 'bocejando'],
   ['tongue', 'open eye, red tongue hanging out', 'língua de fora: sede e lamber'],
   ['side', 'eye glancing back over the shoulder', 'olhar de lado'],
+  ['lap', 'closed eye, red tongue hanging down to drink', 'bebendo com a língua'],
 ];
 
 const WING_TEXT: Record<WingForm, { prompt: string; note: string }> = {
@@ -44,6 +45,9 @@ function pieces(stage: Stage): ArtDef[] {
     { id: `${f}/head`, w, h, ox: 0.4, oy: 0.85, prompt: `${head}, calm closed mouth`, note: `cabeça normal; as outras saem dela (${who})` },
     ...EXPRESSIONS.map(([id, prompt, note]): ArtDef => ({ id: `${f}/head-${id}`, w, h, ox: 0.4, oy: 0.85, from: { id: `${f}/head`, area }, prompt: `${head}, ${prompt}`, note: `cabeça: ${note} (${who})` })),
     { id: `${f}/head-back`, w, h, ox: 0.5, oy: 0.85, prompt: `only the head of a ${look}, seen from behind, no face visible, orange crest down the middle`, note: `cabeça de costas (${who})` },
+    ...FRONTS.map((x): ArtDef => ({ id: `${f}/head-front${x && `-${x}`}`, w, h, ox: 0.5, oy: 0.85, prompt: `only the head of a ${look}, front view facing the viewer, symmetrical, ${{ '': 'open eyes', closed: 'closed eyes', happy: 'happy closed eyes, smile', sad: 'sad eyes, frown' }[x]}`, note: `cabeça de frente${x && `, ${{ closed: 'olhos fechados', happy: 'feliz', sad: 'triste' }[x]}`} (${who})` })),
+    part('body-front', 26, 24, 0.5, 0.9, `only the torso of a ${look}, front view, big belly in the middle, no head, no arms, no legs, no wings`, 'tronco de frente'),
+    part('leg-front', 13, 12, 0.45, 0.3, `only one short chubby leg of a ${look}, front view, foot with three small white claws pointing at the viewer`, 'perna de frente; usada duas vezes, uma espelhada'),
     part('body', 26, 24, 0.5, 0.9, `only the torso of a ${look}, pear shaped, small orange spikes on the back at the left, belly at the right, no head, no arms, no legs, no tail, no wings`, 'tronco'),
     part('body-back', 26, 24, 0.5, 0.9, `only the torso of a ${look}, seen from behind, orange spikes down the middle, no belly, no head, no arms, no legs, no wings`, 'tronco de costas'),
     part('tail', 26, 18, 0.8, 0.72, `only the tail of a ${look}, thick base at the right, thin at the left, orange leaf shaped tip`, 'cauda; a base fica à direita'),
@@ -79,6 +83,8 @@ export function draw(path: string): Px {
     case 'body': return body(stage);
     case 'body-back': return body(stage, true);
     case 'head-back': return headBack(stage);
+    case 'body-front': return bodyFront(stage);
+    case 'leg-front': return legFront(stage);
     case 'tail': return tail(stage);
     case 'tail-back': return tailBack(stage);
     case 'leg-back': return legBack(stage);
@@ -86,6 +92,7 @@ export function draw(path: string): Px {
     case 'leg': return leg(stage);
     default:
       if (name.startsWith('wing-')) return wing(stage, name.slice(5) as WingForm);
+      if (name.startsWith('head-front')) return headFront(stage, name.slice(11) as Front);
       return head(stage, (name === 'head' ? '' : name.slice(5)) as Face);
   }
 }

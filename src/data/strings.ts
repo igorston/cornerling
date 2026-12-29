@@ -1,7 +1,7 @@
 import type { Event, Why } from '../core/pet';
 import type { Mood } from '../core/mood';
 import type { Req, Verdict } from '../core/requests';
-import type { Sky } from '../core/sky';
+import type { Seen, Sky } from '../core/sky';
 import type { Sex } from '../core/life';
 import type { Climate } from '../species/species';
 import type { Moment, Page } from '../core/stamps';
@@ -29,6 +29,13 @@ export const TXT = {
 
   needs: { food: 'Comida', water: 'Água', energy: 'Energia', fun: 'Diversão' },
   spirit: 'Humor',
+  /** O tempo de agora: nome curto, de onde vem e o que ele acha. */
+  weather: {
+    now: 'Tempo agora',
+    names: { clear: 'Céu limpo', cloudy: 'Nublado', drizzle: 'Garoa', rain: 'Chuva', storm: 'Tempestade', wind: 'Vento', fog: 'Neblina', hot: 'Calor', cold: 'Frio', snow: 'Neve', spring: 'Primavera', night: 'Noite limpa' } as Record<Seen, string>,
+    from: { city: (c: string) => `em ${c}`, dream: () => 'imaginário', power: () => 'trazido por {ele|ela}' },
+    like: { '1': '{Ele|Ela} ama.', '-1': '{Ele|Ela} detesta.' } as Record<string, string>,
+  },
   low: 'baixo',
   req: { feed: 'Alimentar', water: 'Levar para beber', play: 'Brincar', pet: 'Fazer carinho', sleep: 'Dormir' } as Record<Req, string>,
   wake: 'Acordar',
@@ -68,7 +75,7 @@ export const TXT = {
   name: 'Nome',
   swap: 'Pet na janelinha',
   card: {
-    portrait: 'Retrato', up: 'Alegra', down: 'Abate', even: 'Nada pesa no humor agora.', loves: 'Ama', hates: 'Detesta',
+    portrait: 'Retrato', paid: 'Moedas hoje', paidOf: (n: number, max: number, below: number) => `${n} de ${max} cuidados já renderam. Rende quando está abaixo de ${below}%.`, up: 'Alegra', down: 'Abate', even: 'Nada pesa no humor agora.', loves: 'Ama', hates: 'Detesta',
     why: { food: 'fome', water: 'sede', energy: 'sono', fun: 'tédio', love: 'carinho', joy: 'bons momentos', pride: 'orgulho', climate: 'o clima', stress: 'irritação' } as Record<Why, string>,
     climates: { sun: 'sol', heat: 'calor', cold: 'frio', rain: 'chuva', storm: 'tempestade', snow: 'neve', wind: 'vento', fog: 'neblina', spring: 'primavera' } as Record<Climate, string>,
   },

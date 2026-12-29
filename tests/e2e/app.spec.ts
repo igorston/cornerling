@@ -869,9 +869,12 @@ test('comer e beber: a boca encosta no que ele come, sem se dobrar, em toda idad
   expect(errors).toEqual([]);
 });
 
-test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo volta', async ({ page }) => {
+// Um teste por horário, para rodarem lado a lado: cada um mede o brilho quadro a quadro, e isso demora.
+for (const at of [12, 18, 23]) test(`clima: o poder muda o céu inteiro às ${at}h, sem salto de brilho, e depois tudo volta`, async ({ page }) => {
+  // Mede brilho, e não velocidade: com o computador ocupado, ler a imagem de cada quadro demora.
+  test.setTimeout(240_000);
   const { errors } = await boot(page);
-  const got = await page.evaluate(() => {
+  const got = await page.evaluate((hour) => {
     const w = window as any, p = w.__pet, s = w.__scene, out: any[] = [];
     w.__speed(0);
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
@@ -888,7 +891,7 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
     s.rig.update = (...a: unknown[]) => { pose(...a); s.rig.root.alpha = 0; };
     // Só o céu interessa aqui: a câmera fica parada.
     s.camera.follow = () => {};
-    for (const hour of [12, 18, 23]) for (const element of ['normal', 'fire', 'ice', 'thunder', 'earth']) {
+    for (const element of ['normal', 'fire', 'ice', 'thunder', 'earth']) {
       s.hour = p.hour = hour; p.sky = 'clear'; p.traveler = true; s.calm = true;
       p.life = { ...p.life, element }; p.weather = p.cloud = null; p.pack = p.wet = 0; p.fire = 0; s.sky.first = true;
       p.begin('sit');
@@ -907,7 +910,7 @@ test('clima: o poder muda o céu inteiro, sem salto de brilho, e depois tudo vol
       out.push({ name: `${element} ${hour}h`, changed: far(before.sky, during.sky), back: far(before.sky, after.sky), jump });
     }
     return out;
-  });
+  }, at);
   for (const x of got) {
     expect(x.changed, `${x.name}: o céu muda`).toBeGreaterThan(/^(earth|normal)/.test(x.name) ? 2 : /^fire 23/.test(x.name) ? 4 : 12);
     expect(x.back, `${x.name}: o céu volta`).toBeLessThan(6);
@@ -1019,4 +1022,21 @@ test('o primeiro pet nasce de um ovo, com um clique', async ({ page }) => {
   expect(Object.keys(await pet(page, (p) => p.sp.variants))).toContain(element);
   await page.locator('.stage').screenshot({ path: shot('42-nasce') });
   expect(errors).toEqual([]);
+});
+
+test('clima e cuidados: o ícone do tempo está sempre à vista, e a Ficha diz de onde vem e quantos cuidados renderam', async ({ page }) => {
+  const { errors, requests } = await boot(page);
+  const sky = page.locator('.sky');
+  for (const [now, name] of [['rain', 'Chuva'], ['hot', 'Calor'], ['fog', 'Neblina'], ['clear', 'Céu limpo']]) {
+    await page.evaluate((s) => { (window as any).__scene.hour = (window as any).__pet.hour = 12; (window as any).__sky(s); }, now);
+    await expect(sky).toHaveAttribute('aria-label', new RegExp(`Tempo agora: ${name}, imaginário`));
+    await expect(sky).toBeVisible();
+  }
+  await pet(page, (p) => { p.x = 150; p.needs = { food: 50, water: 90, energy: 90, fun: 90 }; p.begin('rest'); p.ask('feed'); });
+  await page.waitForFunction(() => (window as any).__pet.paidToday === 1);
+  await page.evaluate(() => { (window as any).__ui.screen = 'pet'; });
+  await expect(page.getByText('1 de 4 cuidados já renderam')).toBeVisible();
+  await expect(page.locator('.pips .done')).toHaveCount(1);
+  expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map((v) => v.id)).toEqual([]);
+  expect([errors, requests]).toEqual([[], []]);
 });

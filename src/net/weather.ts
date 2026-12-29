@@ -53,6 +53,8 @@ export class CityWeather {
   private city = '';
   private sky: Sky | null = null;
   constructor(private get: (c: City) => Promise<Sky | null> = fetchSky) {}
+  /** A última resposta veio mesmo da cidade? */
+  get known(): boolean { return this.sky !== null; }
   /** O tempo na cidade, ou nulo para usar o imaginário. */
   now(c: City | undefined, ms: number): Sky | null {
     if (!c) { this.city = ''; this.sky = null; this.asked = -Infinity; return null; }
