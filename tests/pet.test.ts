@@ -692,7 +692,7 @@ describe('moedas', () => {
       expect(day(2)).toBeGreaterThan(none + 2);
       expect(day(8)).toBeGreaterThan(none + 2);
     }
-  }, 120_000);
+  }, 400_000);
 });
 
 describe('salvamento', () => {

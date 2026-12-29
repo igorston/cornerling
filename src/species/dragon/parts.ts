@@ -67,7 +67,7 @@ export function head(stage: Stage, face: Face): Px {
   else if (face === 'sleepy') eyeMap(['.ttt.', 'ttttt', 'ttttt', 'iiiii', 'wiiiw', '.iii.']);
   else if (face === 'side') eyeMap(['.www.', 'wwwww', 'iwwww', 'iiwww', 'iiwww', '.www.']);
   else {
-    eyeMap(['.www.', 'wwiiw', 'wiiwi', 'wiiii', 'wiiii', '.iii.']);
+    eyeMap(['.www.', 'wwiiw', 'wiiwi', 'wiiii', 'witti', '.iii.']);
     if (face === 'sad') { p.map(13 + ex, 9 + ey, ['...ggg', '.ggggg', 'ggg...'], { g: 'green' }); ink(ex, ey, [[13, 11], [14, 11], [15, 10], [16, 10], [17, 9], [18, 9]]); p.set(14 + ex, 17 + ey, 'sky').set(14 + ex, 18 + ey, 'cyan'); }
     if (face === 'angry') { p.map(13 + ex, 9 + ey, ['ggg...', 'ggggg.', '...ggg'], { g: 'green' }); ink(ex, ey, [[13, 9], [14, 9], [15, 10], [16, 10], [17, 11], [18, 11], [19, 12]]); }
   }

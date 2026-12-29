@@ -2,6 +2,7 @@ import type { ArtDef } from '../../art/manifest';
 import { Px } from '../../art/px';
 import type { Stage } from '../species';
 import { den, DEN_ART } from './den';
+import { finish } from './skin';
 import { arm, body, bodyFront, FRONTS, GROW, head, headBack, headFront, leg, legBack, legFront, tail, tailBack, wing, WING_FORMS, wingBox, type Face, type Front, type WingForm } from './parts';
 
 /** Lista e desenho das peças do dragão. Não importa Pixi. */
@@ -79,6 +80,11 @@ export function draw(path: string): Px {
   if (path.startsWith('den-')) return den(path);
   if (path === 'egg' || path === 'egg-cracked') return egg(path === 'egg-cracked');
   const [stage, name] = path.split('/') as [Stage, string];
+  const p = piece(stage, name);
+  // Primeiro o filhote; as outras idades entram depois de o visual ser aprovado.
+  return stage === 'baby' ? finish(p, name, stage) : p;
+}
+function piece(stage: Stage, name: string): Px {
   switch (name) {
     case 'body': return body(stage);
     case 'body-back': return body(stage, true);

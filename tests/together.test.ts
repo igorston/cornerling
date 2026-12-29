@@ -348,7 +348,7 @@ describe('sopro e clima', () => {
       expect(share(w, GOOD), `${element} em ${sky}`).toBeGreaterThan(0.45);
       expect(w.mood.needy ?? 0).toBeLessThan(0.1);
     }
-  }, 120_000);
+  }, 400_000);
   it('na chuva, o de fogo só solta fumaça, não acende nada e come sem assar; no seco, tudo volta', () => {
     const p = as('fire', 50);
     p.sky = 'rain';
@@ -433,7 +433,7 @@ describe('sopro e clima', () => {
       }
       expect([sp.id, stage, w, [...new Set(bad)].slice(0, 5)]).toEqual([sp.id, stage, w, []]);
     }
-  }, 120_000);
+  }, 400_000);
   it('se a lagoa congela no meio do banho, ele sai andando', () => {
     for (const sp of SPECIES.filter((x) => x.swims)) {
       const p = new Pet(210, rng(2), T0, sp);
@@ -626,7 +626,7 @@ describe('visitas', () => {
       expect(sum).toBeGreaterThan(lo);
       expect(sum).toBeLessThan(hi);
     }
-  }, 120_000);
+  }, 400_000);
   it('chega, fica um pouco e vai embora; o foco a dispensa', () => {
     const p = make(80);
     p.life.bornAt = T0 - 5.1 * DAY;

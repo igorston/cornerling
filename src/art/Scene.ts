@@ -768,7 +768,8 @@ export class Scene {
   /** O que vive na água: a espuma na beira, os reflexos que andam, a trilha de luz do sol ou da lua. Em passos lentos, nunca piscando. */
   private shine(): void {
     const p = this.pet, g = this.glints.clear(), t = this.calm ? 0 : this.t, x0 = p.shore;
-    if (p.iced) return;
+    // Fora da vista, não se desenha nada.
+    if (p.iced || this.camera.x + this.w < x0 - 4) return;
     // A espuma vai e volta um pixel, devagar.
     for (let z = 1; z <= DEEP - 2; z += 1) { const lap = Math.sin(t * 0.7 + z * 0.35); if ((z * 5) % 7 < 4) g.rect(this.edge(z) + 1 + Math.round(lap), -z, 2, 1).fill({ color: 0xf4f4f4, alpha: 0.55 }); }
     for (let i = 0; i < 15; i++) {
