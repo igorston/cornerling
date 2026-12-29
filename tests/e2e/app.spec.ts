@@ -804,6 +804,8 @@ test('sopro: sai da boca desenhada, em toda idade, lado e pose', async ({ page }
     const w = window as any, p = w.__pet, s = w.__scene, out: string[] = [];
     w.__speed(0);
     p.update = () => {};
+    // Meio-dia de céu limpo: a luz de outras horas muda a cor da boca, que é o que se procura.
+    w.__sky('clear'); p.sky = 'clear'; p.weather = null; s.hour = p.hour = 12; s.sky.first = true;
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
     c.width = s.app.canvas.width; c.height = s.app.canvas.height;
     p.x = 100; p.y = 0; p.act = 'rest';

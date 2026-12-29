@@ -31,8 +31,8 @@ const run = (p: Pet, s: number, dt = 0.05) => { for (let t = 0; t < s; t += dt) 
 const until = (p: Pet, ok: () => boolean, max = 120) => { let t = 0; for (; !ok() && t < max; t += 0.05) run(p, 0.05); return t; };
 
 describe('equilíbrio de uma semana de trabalho', () => {
-  it('com 2 ou 3 cuidados por dia, passa quase todo o tempo bem', () => {
-    for (const care of [2, 3]) for (const seed of [1, 2, 3]) {
+  it.each([2, 3])('com %i cuidados por dia, passa quase todo o tempo bem', (care) => {
+    for (const seed of [1, 2, 3]) {
       const w = week({ care, seed });
       expect(share(w, GOOD)).toBeGreaterThan(0.6);
       expect(w.mood.needy ?? 0).toBeLessThan(0.1);

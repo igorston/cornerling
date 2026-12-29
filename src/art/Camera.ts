@@ -27,7 +27,8 @@ export class Camera {
       this.v += ((this.goal - this.x) * 7 - this.v * 5.3) * h;
       this.x += this.v * h;
     }
-    if (Math.abs(this.goal - this.x) < 0.4 && Math.abs(this.v) < 1) { this.x = this.goal; this.v = 0; }
+    // O último ajuste é menor que um décimo de pixel, para não contar como tranco se ele voltar a andar em seguida.
+    if (Math.abs(this.goal - this.x) < 0.1 && Math.abs(this.v) < 0.6) { this.x = this.goal; this.v = 0; }
   }
   get moving(): boolean { return this.v !== 0; }
   /** Vai direto ao pet no próximo quadro. */
