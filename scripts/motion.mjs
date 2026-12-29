@@ -84,15 +84,18 @@ async function audit(sp) {
     // A visita também anda para o fundo, de costas, com a pata de apoio parada.
     let deep = 'não chegou', gs = 1, gt = 0;
     if (v) {
-      for (let i = 0; i < 20 * 40 && !v.near; i++) { calm(); p.update(dt); }
+      // Sempre a mesma situação: a visita já no quintal, em um dia claro, e ele ao lado. O resto do dia simulado não importa.
+      clean(); p.focus = null; p.egg = null; p.hour = 12; p.visitors = [v];
+      Object.assign(v, { near: true, there: true, y: 0, v: 0, x: 130, z: 14, task: null, path: null, way: 0, suitor: undefined });
       const g = s.guests[0], d = 1 / 15; let slip = 0, road = 0, last = null, turned = 0, n = 0;
       v.left = 200; v.plan = ['chat', 'chat', 'chat'];
       // Fora da lagoa, onde o dia pode ter terminado.
-      p.x = v.x > 150 ? 80 : 240; p.y = 0; p.begin('host'); p.yard = [];
+      p.x = 230; p.y = 0; p.begin('host'); p.yard = [];
       for (let i = 0; i < 12 / d; i++) {
         if (!v.task || v.there) { v.task = { x: v.x, z: v.z > 20 ? 3 : 37 }; v.path = null; v.there = false; }
         // Se ele se distrai, a visita para de propósito: aqui interessa só o andar dela.
         if (p.act !== 'host') { p.begin('host'); v.task ??= { x: v.x, z: v.z > 20 ? 3 : 37 }; }
+        v.left = 200;
         calm(); p.t = 1; const z0 = v.z, x0 = p.x; p.update(d); p.x = x0; s.update(d); n++; if (g.back) turned++;
         const y = Object.keys(g.spots).filter((q) => q.startsWith('leg')).map((q) => g.now[q][1] * v.life.size - v.z), road1 = Math.abs(v.z - z0);
         if (last && g.back && g.poseT > 0.5 && road1 / d > sp.walk * 0.8) { slip += Math.min(...y.map((q, j) => Math.abs(q - last[j]))); road += road1; }

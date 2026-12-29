@@ -29,9 +29,9 @@ function fold(p: Px, here: (x: number, y: number) => boolean): void {
     if (by) p.set(x, y, 'teal');
   }
 }
-/** Anéis nos chifres, mais escuros na base, e a ponta clara. */
-function horns(p: Px, low: number): void {
-  for (let y = 0; y < low; y++) for (let x = 0; x < p.w; x++) if (p.get(x, y) === 'yellow') p.set(x, y, y < low * 0.22 ? mid('yellow', 'white') : (x + y * 2) % 5 === 0 ? mid('yellow', 'orange') : 'yellow');
+/** Anéis nos chifres, mais escuros que o resto, e a ponta clara. Nos do filhote, tão finos, só cabem pontos. */
+function horns(p: Px, low: number, tiny: boolean): void {
+  for (let y = 0; y < low; y++) for (let x = 0; x < p.w; x++) if (p.get(x, y) === 'yellow') p.set(x, y, y < low * 0.22 ? mid('yellow', 'white') : (tiny ? (x + y * 2) % 5 : (y + (x >> 2)) % 4) === 0 ? mid('yellow', 'orange') : 'yellow');
 }
 /** `name`: a peça, como `head-happy` ou `leg-front`. */
 export function finish(p: Px, name: string, stage: Stage): Px {
@@ -40,7 +40,7 @@ export function finish(p: Px, name: string, stage: Stage): Px {
   if (name.startsWith('head')) {
     // O rosto fica limpo: escamas só na nuca e no alto da cabeça.
     const face = name === 'head-back' ? null : p;
-    horns(p, Math.round(p.h * 0.36));
+    horns(p, Math.round(p.h * 0.36), stage === 'baby');
     if (!face) scales(p, 3, few);
     else { const q = [...p.d]; scales(p, 3, few); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (name.startsWith('head-front') ? y > p.h * 0.42 : x > p.w * 0.4 || y > p.h * 0.72) p.set(x, y, q[y * p.w + x]); }
     if (!name.startsWith('head-front')) fold(p, (x, y) => y > 0.8 && x < 0.62);

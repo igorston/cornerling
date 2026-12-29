@@ -80,11 +80,10 @@ export function draw(path: string): Px {
   if (path.startsWith('den-')) return den(path);
   if (path === 'egg' || path === 'egg-cracked') return egg(path === 'egg-cracked');
   const [stage, name] = path.split('/') as [Stage, string];
-  const p = piece(stage, name);
-  // Primeiro o filhote; as outras idades entram depois de o visual ser aprovado.
-  return stage === 'baby' ? finish(p, name, stage) : p;
+  return finish(piece(stage, name), name, stage);
 }
-function piece(stage: Stage, name: string): Px {
+/** A peça ainda lisa, sem o acabamento. */
+export function piece(stage: Stage, name: string): Px {
   switch (name) {
     case 'body': return body(stage);
     case 'body-back': return body(stage, true);

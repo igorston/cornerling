@@ -2,6 +2,7 @@ import type { ArtDef } from '../../art/manifest';
 import type { Px } from '../../art/px';
 import type { Stage } from '../species';
 import { den, DEN_ART } from './den';
+import { finish } from './fur';
 import { body, bodyTurned, FACES, FRONTS, GROW, HEAD, head, headBox, headTurned, leg, nest, type Face, type Front } from './parts';
 
 /** Lista e desenho das peças da capivara. Não importa Pixi. */
@@ -44,6 +45,10 @@ export function draw(path: string): Px {
   if (path.startsWith('den-')) return den(path);
   if (path === 'egg' || path === 'egg-cracked') return nest(path === 'egg-cracked');
   const [stage, name] = path.split('/') as [Stage, string];
+  return finish(piece(stage, name), name);
+}
+/** A peça ainda lisa, sem o acabamento. */
+export function piece(stage: Stage, name: string): Px {
   if (name === 'body') return body(stage);
   if (name === 'body-back' || name === 'body-front') return bodyTurned(stage);
   if (name === 'head-back') return headTurned(stage, null);

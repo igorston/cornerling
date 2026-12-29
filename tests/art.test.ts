@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { draw } from '../src/art/draw';
 import { ART } from '../src/art/manifest';
 import { mid, PAL, rgbOf, type Color } from '../src/art/px';
-import { finish } from '../src/species/dragon/skin';
+import { piece as capybara } from '../src/species/capybara/art';
+import { piece as dragon } from '../src/species/dragon/art';
+import type { Stage } from '../src/species/species';
 import { SPECIES } from '../src/species';
 
 const names = Object.keys(PAL) as Color[], pairs = names.flatMap((a, i) => names.slice(i).map((b) => [a, b] as const));
@@ -18,9 +20,10 @@ describe('arte', () => {
     for (const sp of SPECIES) for (const v of Object.values(sp.variants)) for (const [a, b] of pairs) expect(rgbOf(mid(a, b), v.swap)).toBe(rgbOf(mid(v.swap[a] ?? a, v.swap[b] ?? b)));
   });
   it('o acabamento nunca muda o contorno: poses, enfeites e boca continuam no lugar', () => {
-    for (const a of ART.filter((x) => /^dragon\/(teen|adult)\//.test(x.id))) {
-      const [, stage, name] = a.id.split('/'), before = draw(a.id), shape = before.d.map((c) => !!c);
-      expect(finish(before, name, stage as 'teen').d.map((c) => !!c), a.id).toEqual(shape);
+    for (const a of ART) {
+      const [kind, stage, name] = a.id.split('/'), raw = { dragon, capybara }[kind];
+      if (!raw || !name) continue;
+      expect(draw(a.id).d.map((c) => !!c), a.id).toEqual(raw(stage as Stage, name).d.map((c) => !!c));
     }
   });
 });
