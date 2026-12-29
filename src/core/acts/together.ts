@@ -72,19 +72,3 @@ export function treat(p: Pet, dt: number): void {
   }
 }
 
-/** Recebe a visita: olha para ela, pula junto, senta perto. */
-export function host(p: Pet, dt: number): void {
-  const v = p.visitors[0];
-  if (!v) return p.finish();
-  const side = v.x > p.x ? 1 : -1, gap = p.reach + 26;
-  if (p.step === 0) {
-    p.pose = 'walk';
-    if (Math.abs(v.x - p.x) < gap || p.go(v.x - side * gap, BAL.speed.walk * 1.4, dt)) { p.step = 1; p.t = 0; }
-    return;
-  }
-  p.facing = side;
-  const c = Math.floor(p.t / 2.5) % 4;
-  p.pose = c === 0 ? 'hop' : c === 1 ? 'bow' : c === 2 ? 'sit' : 'look';
-  if (c === 0) p.every(0.9, dt, () => p.emit('heart', (p.x + v.x) / 2 + (p.rnd() - 0.5) * 14, p.top));
-  if (p.t > 20) p.finish('host');
-}

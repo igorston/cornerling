@@ -81,6 +81,25 @@ async function audit(sp) {
     p.life.stage = 'baby'; clean(); p.album = [{ name: 'A', element: Object.keys(p.sp.variants)[0], temper: 'calm', sex: null, gen: 1, bornAt: 0, leftAt: 1 }]; p.visitors = []; p.hour = 12; calm(); p.begin('sit');
     for (let i = 0; i < 1e6 && !p.visitors.length; i++) { calm(); p.update(0.5); }
     const v = p.visitors[0]; let max = 0, jump = 0, u0 = 0, pose = ''; if (v) { let x = v.x; u0 = null; for (let i = 0; i < 20 * 20; i++) { calm(); p.update(dt); const u = (v.x - x) / dt; if (Math.abs(u) > max) { max = Math.abs(u); pose = v.pose; } if (u0 !== null) jump = Math.max(jump, Math.abs(u - u0)); u0 = u; x = v.x; } }
+    // A visita também anda para o fundo, de costas, com a pata de apoio parada.
+    let deep = 'não chegou', gs = 1, gt = 0;
+    if (v) {
+      for (let i = 0; i < 20 * 40 && !v.near; i++) { calm(); p.update(dt); }
+      const g = s.guests[0], d = 1 / 15; let slip = 0, road = 0, last = null, turned = 0, n = 0;
+      v.left = 200; v.plan = ['chat', 'chat', 'chat'];
+      // Fora da lagoa, onde o dia pode ter terminado.
+      p.x = v.x > 150 ? 80 : 240; p.y = 0; p.begin('host'); p.yard = [];
+      for (let i = 0; i < 12 / d; i++) {
+        if (!v.task || v.there) { v.task = { x: v.x, z: v.z > 20 ? 3 : 37 }; v.path = null; v.there = false; }
+        calm(); p.t = 1; const z0 = v.z, x0 = p.x; p.update(d); p.x = x0; s.update(d); n++; if (g.back) turned++;
+        const y = Object.keys(g.spots).filter((q) => q.startsWith('leg')).map((q) => g.now[q][1] * v.life.size - v.z), road1 = Math.abs(v.z - z0);
+        if (last && g.back && g.poseT > 0.5 && road1 / d > sp.walk * 0.8) { slip += Math.min(...y.map((q, j) => Math.abs(q - last[j]))); road += road1; }
+        last = y;
+      }
+      gs = slip / road; gt = turned / n; deep = `para o fundo escorrega ${(gs * 100).toFixed(0)}%, virada ${(gt * 100).toFixed(0)}% do tempo`;
+      if (!(gs <= 0.15 && gt > 0.6)) deep += ' (fora)';
+    }
+    res.push({ stage: 'visita', fundo: deep, n: { fundo: { slip: gs, turned: gt > 0.6 ? 1 : 0 } } });
     res.push({ n: { visit: jump }, visita: `${pose} a ${max.toFixed(0)} px/s, tranco ${jump.toFixed(0)}` });
     return res;
   });

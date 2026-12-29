@@ -420,7 +420,7 @@ export class Scene {
   private rings: number[] = [];
   private lapT = 0;
   private sipping(dt: number): void {
-    const p = this.pet, g = this.ripple.clear(), here = p.act === 'drink' && p.step === 1 && !p.iced;
+    const p = this.pet, g = this.ripple.clear(), here = (p.pose === 'drink' || p.pose === 'gulp') && p.act !== 'graze' && !p.iced;
     this.rings = this.rings.map((r) => r + dt).filter((r) => r < 1.5);
     this.lapT += dt;
     if (here && p.pose === 'drink' && p.t > 0.5 && this.lapT > (this.calm ? 1.4 : 0.6)) { this.lapT = 0; this.rings.push(0); }
@@ -470,7 +470,7 @@ export class Scene {
       r.position.set(Math.round(x0 + (aim - x0) * ease), Math.round(-(y0 + z + ease * 52) + (parent === this.horizon ? this.world.y : 0)));
       if (k !== 1) r.scale.set(r.scale.x * k, r.scale.y * k);
     };
-    this.rig.update({ way: p.way, gaze: p.gaze, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
+    this.rig.update({ way: f > 0 && !p.flies ? 1 : p.way, gaze: p.gaze, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
     away(root, p.x, p.y, p.z, this.camera.x + this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
     // Na lagoa, afunda aos poucos conforme entra, e sobe ao sair.
@@ -493,7 +493,7 @@ export class Scene {
       const pose = moving || (leaving && p.step === 2) ? 'walk' : leaving ? (p.step === 1 ? 'hop' : 'look') : 'lie';
       // No ninho, fica de frente para quem cuida dela; na despedida, olha para o horizonte.
       const facing = moving ? (goal! > m.x ? 1 : -1) : leaving ? 1 : -1;
-      this.mate.update({ pose, facing, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'adult', element: m.element, size: m.size }, expecting: m.sex === 'f' && !(leaving && p.step > 0) }, dt);
+      this.mate.update({ way: leaving && p.step === 2 ? 1 : 0, pose, facing, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'adult', element: m.element, size: m.size }, expecting: m.sex === 'f' && !(leaving && p.step > 0) }, dt);
       away(this.mate.root, m.x, 0, LANE.egg + 2, this.camera.x + this.w * 0.82 - 20, 1 - 0.86 * ease);
     }
 
@@ -514,7 +514,7 @@ export class Scene {
       const v = p.visitors[i];
       g.root.visible = !!v;
       if (!v) return;
-      g.update({ gone: this.gone(g, v.x), pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: v.worn ?? {}, react: null, life: v.life }, dt);
+      g.update({ way: v.way, gone: this.gone(g, v.x, v.z), pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: v.worn ?? {}, react: null, life: v.life }, dt);
       g.root.position.set(Math.round(v.x), -Math.round(v.y + v.z));
       g.root.zIndex = this.order(v.z, 2);
       if (v.y < 20) this.shade.ellipse(Math.round(v.x), -Math.round(v.z), 16, 2).fill({ color: 0x1a1c2c, alpha: 0.25 });

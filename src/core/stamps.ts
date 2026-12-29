@@ -8,7 +8,7 @@ import { climateOf, SKIES } from './sky';
  */
 export const PAGES = ['ways', 'sky', 'moments', 'places', 'toys'] as const;
 export type Page = (typeof PAGES)[number];
-export const MOMENTS = ['born', 'teen', 'adult', 'held', 'fly', 'bath', 'hunt', 'graze', 'visit', 'focus', 'light', 'ritual', 'treasure', 'den', 'egg', 'nest', 'goodbye'] as const;
+export const MOMENTS = ['born', 'teen', 'adult', 'held', 'fly', 'bath', 'hunt', 'graze', 'visit', 'play', 'nap', 'focus', 'light', 'ritual', 'treasure', 'den', 'egg', 'nest', 'goodbye'] as const;
 export type Moment = (typeof MOMENTS)[number];
 
 /** Dependem de outras gerações, ou de um elemento que talvez não seja o dele: quem escolheu "para sempre" não precisa delas para completar a página. */

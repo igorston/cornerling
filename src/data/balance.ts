@@ -113,7 +113,7 @@ export const BAL = {
   mushroomFor: 240,
 
   /** Visitas por dia de 9 h: começa em `base` com um parente e cresce `grow` vezes a cada outro, até `max`. */
-  visits: { base: 0.25, grow: 1.6, max: 3, last: 120, pairFrom: 4, pairChance: 0.35, coinChance: 0.4, travelerDay: 5 },
+  visits: { base: 0.25, grow: 1.6, max: 3, last: 300, bye: 3.4, pairFrom: 4, pairChance: 0.35, coinChance: 0.4, travelerDay: 5 },
 
   /** Idade em dias corridos, pelo relógio. */
   teenAt: 2,

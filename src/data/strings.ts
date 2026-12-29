@@ -112,7 +112,7 @@ export const TXT = {
     hints: { element: 'Nasce assim, ou chega de visita.', temper: 'É de nascença, ou vem de visita.', places: 'Vem nos cartões de quem partiu.', toys: 'Deixe no quintal.', sky: 'Espere um dia assim.', spring: 'Só com o poder das asas.', rainbow: 'Às vezes, depois da chuva.' },
     moments: {
       born: ['Nasceu', 'Abra o ovo.'], teen: ['Cresceu', 'Com 2 dias de vida.'], adult: ['Adulto', 'Com 7 dias de vida.'], held: ['No colo', 'Arraste para pegar.'], fly: ['Voou', 'Ele voa quando quer.'], bath: ['Na lagoa', 'Toma banho em dias secos.'],
-      hunt: ['O ratinho', 'Caça quando tem fome.'], graze: ['Capim fresco', 'Pasta quando tem fome.'], visit: ['Uma visita', 'Chega sem avisar.'], focus: ['Lemos juntos', 'Fique 15 min no foco.'], light: ['Luz da noite', 'Prepara ao anoitecer.'], ritual: ['Ritual das asas', 'Muda o tempo sozinho.'],
+      hunt: ['O ratinho', 'Caça quando tem fome.'], graze: ['Capim fresco', 'Pasta quando tem fome.'], visit: ['Uma visita', 'Chega sem avisar.'], play: ['Brincaram juntos', 'Com uma visita.'], nap: ['Soneca a dois', 'Com uma visita.'], focus: ['Lemos juntos', 'Fique 15 min no foco.'], light: ['Luz da noite', 'Prepara ao anoitecer.'], ritual: ['Ritual das asas', 'Muda o tempo sozinho.'],
       treasure: ['Tesouro grande', 'Junte 160 moedas.'], den: ['Casa dos sonhos', 'Moradia no nível 3.'], egg: ['O ovo', 'O adulto bota um.'], nest: ['O ninho', 'Apresente o par.'], goodbye: ['Até logo', 'O adulto parte um dia.'],
     } as Record<Moment, [name: string, hint: string]>,
   },

@@ -11,9 +11,9 @@ import { hoardSize, isTreat, isYard, itemById, type Decor, type Worn } from './s
 import { isStamp, stampsOf, type Page } from './stamps';
 import { fits, freeSpot, usual, type Placed } from './yard';
 import { gnatAt, nextStill, STILLS } from './acts/still';
-import { route, type Spot2 } from './path';
+import { openLane, route, type Spot2 } from './path';
 import { climateOf, isWet, seenOf, type Seen, type Sky } from './sky';
-import { updateVisits, type Visitor } from './visit';
+import { send, updateVisits, type Visitor } from './visit';
 export type { Sex } from './life';
 
 export type { Act } from './acts';
@@ -26,7 +26,7 @@ export type Pose =
   | 'breathe' | 'inhale' | 'spit' | 'stretch' | 'lick' | 'refuse' | 'angry' | 'sulk' | 'belly' | 'pant' | 'yawn' | 'beg' | 'bored' | 'bow' | 'proud'
   | 'gaze' | 'gather' | 'summon' | 'hide' | 'fan' | 'taste' | 'wallow' | 'shake' | 'scratch' | 'sneeze' | 'dig' | 'tidy' | 'held' | 'read' | 'shiver'
   // Engolindo, de frente ou de costas para nós, e amassando ou limpando com as patas.
-  | 'gulp' | 'front' | 'back' | 'wipe'
+  | 'gulp' | 'front' | 'back' | 'wipe' | 'wave'
   // Parado: o peso de uma pata para a outra, olhar em volta, cochilar em pé, ajeitar asa ou pelo, rebolar e bater a pata.
   | 'shift' | 'around' | 'doze' | 'preen' | 'wiggle' | 'tap';
 export type FxKind = 'heart' | 'smoke' | 'spark' | 'crumb' | 'drop' | 'zzz' | 'rune' | 'dirt' | 'flake' | 'chip' | 'leaf';
@@ -741,6 +741,17 @@ export class Pet {
     this.must.unshift(act);
     this.leave();
     return true;
+  }
+  /** Com uma visita em casa: vai mostrar um brinquedo do quintal, e ela assiste de perto. */
+  treatToy(): void {
+    const all = toysOf(this), id = pick(all, this.rnd), o = id && pick(this.yard.filter((i) => i.id === id), this.rnd);
+    if (!o) return;
+    this.toy = id;
+    this.aim = o;
+    this.chose = true;
+    const side = o.x > this.shore - 90 ? -1 : 1;
+    this.visitors.forEach((v, n) => { if (!v.suitor) send(v, { x: clamp(o.x + side * (48 + n * 30), 24, this.shore - 24), z: openLane(this, clamp(o.x + side * (48 + n * 30), 24, this.shore - 24), clamp(o.z - 6 + n * 8, 0, BAL.world.deep)), face: -side as 1 | -1, cheer: true }); });
+    this.begin('toy');
   }
   private chose = false;
   /** O capim cresce devagar; mais na chuva, nada sob a neve. O tufo que está sendo comido espera. */

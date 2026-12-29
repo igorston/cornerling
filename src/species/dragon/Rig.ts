@@ -289,6 +289,8 @@ export class Rig {
         w = { body: [-1, 0, 0.42], neck: [4, 5 - q, 0.3], head: [4, 6 - q * 1.2, -0.12 - q * 0.05], armF: [5, 5, 0.1], armB: [5, 5, 0.1], legF: [-3, 0], legB: [-3, 0], tail: [-3, -2, 0.3 + sin(t * 3) * 0.08 * k], wing: [3, 1, 0] };
         break;
       }
+      // O aceno de quem se despede: a pata no alto, de um lado para o outro.
+      case 'wave': { const s = sin(t * 6) * k; face = 'happy'; w = { ...w, body: [-0.5, 0, -0.06], head: [0, -1 + breath, -0.05], armF: [3, -5, -1.7 + s * 0.35], tail: wag(4, 0.2) }; break; }
       // Parado: movimentos lentos e pequenos, que mal se notam.
       case 'shift': { const s = sin(t * 0.9) * k; w = { ...w, body: [s * 0.9, abs(s) * 0.4, s * 0.03], head: [s * 0.6, breath, -s * 0.03], legF: [0, s < -0.55 ? -1 : 0], legB: [0, s > 0.55 ? -1 : 0], tail: [0, 0, s * 0.12] }; break; }
       case 'around': { const q = (t % 7) / 7, s = q < 0.12 ? 0 : q < 0.45 ? 1 : q < 0.58 ? 0 : q < 0.9 ? -1 : 0; this.behind = s < 0; w = { ...w, head: [s < 0 ? 1 : s, breath - abs(s), 0.05 * s] }; break; }

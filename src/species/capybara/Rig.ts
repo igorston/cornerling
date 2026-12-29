@@ -243,6 +243,8 @@ export class Rig {
       }
       case 'gulp': { const q = abs(sin(pt * 5)) * k; face = pt < 0.9 ? 'closed' : 'happy'; w = { body: [0, 0.5, 0.05], head: [1.5, -q * 0.7, -0.16 - q * 0.04] }; break; }
       case 'front': case 'back': seen = v.pose; w = { head: [0, breath], body: [0, breath * 0.3] }; break;
+      // De quatro patas, o aceno é com a cabeça e uma pata da frente.
+      case 'wave': { const s = sin(t * 5) * k; face = 'happy'; w = { body: [-0.5, 0, -0.05], head: [0, -1 + s * 1.2, -0.12 + s * 0.06], legF: [2, -3, -0.9 + s * 0.2] }; break; }
       // Parada: movimentos lentos e pequenos, que mal se notam.
       case 'shift': { const s = sin(t * 0.9) * k; w = { body: [s * 0.8, abs(s) * 0.3, s * 0.02], head: [s * 0.6, breath * 0.6, 0], legB: [0, s > 0.55 ? -1 : 0], legF: [0, s < -0.55 ? -1 : 0] }; break; }
       case 'around': { const q = (t % 7) / 7, s = q < 0.12 ? 0 : q < 0.45 ? 1 : q < 0.58 ? 0 : q < 0.9 ? -1 : 0; this.behind = s < 0; w.head = [s < 0 ? 1 : s, breath * 0.6 - abs(s), s * 0.06]; break; }

@@ -2,10 +2,11 @@ import type { Pet } from '../pet';
 import { ball, coins, drink, graze, hunt, lick, meat, pet, refuse, sleep } from './care';
 import { brood, court, farewell, greet, grow, hatch, lay, unborn } from './family';
 import { bathe, count, dig, express, glide, hoard, land, look, mirror, perch, rest, scratch, shade, shelter, sit, smoke, sneeze, stargaze, stretch, tidy, walk } from './idle';
+import { host } from './company';
 import { breathe, butterfly, campfire, cozy, pause, rainbow, ritual, scorch } from './scenes';
 import { toy } from './toys';
 import { feel, sigh } from './weather';
-import { cheer, come, held, host, nag, read, treat } from './together';
+import { cheer, come, held, nag, read, treat } from './together';
 
 /** Uma função por ação, chamada a cada passo enquanto ela durar. `p.t` é o tempo na etapa e `p.step`, a etapa. */
 const ALL = {

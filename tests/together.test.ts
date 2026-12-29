@@ -646,6 +646,74 @@ describe('visitas', () => {
   });
 });
 
+describe('visitas que brincam', () => {
+  const party = (sp: Species, seed: number, many = 1) => {
+    const p = new Pet(BAL.world.w, rng(seed), T0, sp);
+    Object.assign(p, { pauseEvery: 0, traveler: true, hour: 12, coinWait: 9e9, sceneWait: 9e9 });
+    p.needs = { food: 85, water: 85, energy: 85, fun: 85 };
+    p.furnish(['swing', 'fountain', 'toadstool', 'fence', 'windmill']);
+    p.album = Array.from({ length: many > 1 ? 5 : 1 }, (_, i) => ({ name: 'P' + i, element: Object.keys(sp.variants)[0], temper: 'calm', sex: null, gen: i + 1, bornAt: 0, leftAt: 0 }));
+    p.seen = { x0: 60, x1: 270 };
+    p.x = 170; p.begin('rest');
+    for (let i = 0; i < 40 && p.visitors.length !== many; i++) { p.visitors = []; startVisit(p); }
+    return p;
+  };
+  const calm = (p: Pet) => { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.sinceCare = 0; p.fx.length = p.events.length = 0; };
+
+  it('fazem três ou quatro coisas juntos, acenam e vão embora, sem pisar na lagoa, atravessar objeto nem saltar', () => {
+    const done = new Set<string>();
+    for (const sp of SPECIES) for (let seed = 1; seed <= 14; seed++) {
+      const p = party(sp, seed, seed % 5 === 0 ? 2 : 1), v = p.visitors[0], plan = [...v.plan], at = new Map(p.visitors.map((g) => [g, { x: g.x, z: g.z, y: g.y }]));
+      expect(plan.length, 'o olá e mais três ou quatro').toBeGreaterThanOrEqual(4);
+      let waved = false, t = 0, hit = 0, walked = 0;
+      for (; t < 420 && p.visitors.length; t += 0.05) {
+        calm(p); p.update(0.05);
+        if (v.pose === 'wave' && p.pose === 'wave') waved = true;
+        for (const g of p.visitors) {
+          const was = at.get(g)!;
+          expect(Math.hypot(g.x - was.x, g.z - was.z), `${sp.id} ${seed}: ${p.act} ${v.plan[0]}`).toBeLessThan(2);
+          expect(Math.abs(g.y - was.y)).toBeLessThan(3);
+          if (g.y < 1 && g.x < p.width) expect(g.x, `${sp.id} ${seed}`).toBeLessThan(p.shore);
+          if (g.pose === 'walk' && g.task) { walked++; if (p.yard.some((o) => { const it = ITEMS.find((i) => i.id === o.id)!, [w, d] = it.base ?? [16, 8]; return !it.loose && it.spot === 'land' && Math.abs(g.x - o.x) < w / 2 && Math.abs(g.z - o.z) < d / 2; })) hit++; }
+          Object.assign(was, { x: g.x, z: g.z, y: g.y });
+        }
+        expect(p.x).toBeLessThanOrEqual(p.dry + 1);
+      }
+      expect([p.visitors.length, waved], `${sp.id} ${seed}`).toEqual([0, true]);
+      expect(t, 'não se demora demais').toBeLessThan(330);
+      expect(hit / Math.max(1, walked), `${sp.id} ${seed} ${plan}`).toBeLessThan(0.02);
+      for (const m of plan) done.add(m);
+    }
+    expect([...done].sort()).toEqual(['catch', 'chat', 'drink', 'hello', 'nap', 'stroll', 'toy', 'view']);
+  }, 60_000);
+  it('você vem primeiro: ele atende, e depois retomam de onde pararam; o foco dispensa a visita com calma', () => {
+    for (const sp of SPECIES) {
+      const p = party(sp, 3), v = p.visitors[0];
+      until(p, () => p.act === 'host' && v.plan[0] !== 'hello', 60);
+      const left = v.plan.length;
+      p.needs.food = 40;
+      expect(['ok', 'queued']).toContain(p.ask('feed'));
+      until(p, () => p.serving === 'feed', 10);
+      expect(p.act).toBe('meat');
+      until(p, () => p.act === 'host', 60);
+      expect(v.plan.length).toBeLessThanOrEqual(left);
+      expect(v.plan.length).toBeGreaterThan(0);
+      p.startFocus();
+      const x = v.x;
+      run(p, 0.05);
+      expect(Math.abs(v.x - x)).toBeLessThan(2);
+      until(p, () => !p.visitors.length, 40);
+      expect(p.visitors.length).toBe(0);
+    }
+  });
+  it('brincar e cochilar juntos entram no álbum', () => {
+    const p = party(dragon, 1), v = p.visitors[0];
+    v.plan = ['hello', 'catch', 'nap'];
+    until(p, () => !p.visitors.length, 400);
+    expect(['moments:play', 'moments:nap'].every((s) => s in p.stamps)).toBe(true);
+  });
+});
+
 describe('tempo lá fora', () => {
   it('imaginário: fixo para cada data, variado e mais chuvoso no verão', () => {
     const days = (m: number) => Array.from({ length: 28 }, (_, d) => [9, 11, 13, 15, 17].map((h) => imagined(new Date(2026, m, d + 1, h)))).flat();

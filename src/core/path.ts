@@ -19,6 +19,13 @@ function boxes(p: Pet, a: Spot2, b: Spot2): Box[] {
     return [{ x0: o.x - w / 2 - WIDE, x1: o.x + w / 2 + WIDE, z0: o.z - d / 2 - DEEP, z1: o.z + d / 2 + DEEP }];
   }).filter((o) => !inside(a, o) && !inside(b, o));
 }
+/** A fileira livre mais perto de `z` em um ponto, ou em vários ao mesmo tempo: ninguém para dentro de um objeto. Com uma folga, porque a chegada não é exata. */
+export function openLane(p: Pet, x: number | number[], z: number): number {
+  const xs = [x].flat();
+  const all = p.yard.flatMap((o) => { const it = itemById(o.id), [w, d] = it?.base ?? [16, 8]; return it && !it.loose && it.spot === 'land' && xs.some((q) => Math.abs(q - o.x) < w / 2 + WIDE) ? [{ z0: o.z - d / 2 - DEEP - 2, z1: o.z + d / 2 + DEEP + 2 }] : []; });
+  const tries = [z, ...all.flatMap((o) => [o.z0, o.z1])].filter((q) => q >= 0 && q <= BAL.world.deep && !all.some((o) => q > o.z0 && q < o.z1));
+  return tries.sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0] ?? z;
+}
 /** A reta de `a` a `b` passa por dentro da caixa? Encostar na beirada não conta. */
 function cuts(a: Spot2, b: Spot2, o: Box): boolean {
   let t0 = 0, t1 = 1;
@@ -31,8 +38,8 @@ function cuts(a: Spot2, b: Spot2, o: Box): boolean {
   return t1 - t0 > 1e-6;
 }
 /** Os pontos por onde passar até lá, sem atravessar nenhum objeto. Vazio quando dá para ir direto, ou quando não há volta. */
-export function route(p: Pet, to: Spot2): Spot2[] {
-  const from = { x: p.x, z: p.z }, all = boxes(p, from, to), free = (a: Spot2, b: Spot2) => !all.some((o) => cuts(a, b, o));
+export function route(p: Pet, to: Spot2, from: Spot2 = { x: p.x, z: p.z }): Spot2[] {
+  const all = boxes(p, from, to), free = (a: Spot2, b: Spot2) => !all.some((o) => cuts(a, b, o));
   if (free(from, to)) return [];
   const ok = (q: Spot2) => q.x >= 16 && q.x <= p.dry && q.z >= 0 && q.z <= BAL.world.deep && !all.some((o) => q.x > o.x0 && q.x < o.x1 && q.z > o.z0 && q.z < o.z1);
   const at = [from, ...all.flatMap((o) => [{ x: o.x0, z: o.z0 }, { x: o.x0, z: o.z1 }, { x: o.x1, z: o.z0 }, { x: o.x1, z: o.z1 }]).filter(ok), to];
