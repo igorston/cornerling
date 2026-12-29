@@ -160,9 +160,15 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/home/fountain.png` | fonte; a água é do jogo | 36x30 | 0.5, 1 | transparente | one small grey stone garden fountain with two basins |
 | `assets/home/castle.png` | mini castelo | 60x62 | 0.5, 1 | transparente | one small grey stone castle with three towers, red roofs and a yellow flag |
 | `assets/home/telescope.png` | telescópio | 30x32 | 0.5, 1 | transparente | one blue and gold telescope on a wooden tripod pointing up to the right |
-| `assets/home/bed-leaf.png` | ninho de folhas, caminha | 50x16 | 0.5, 1 | transparente | round nest of leaves and twigs, side view, low and wide |
-| `assets/home/bed-cushion.png` | almofadão, caminha | 50x16 | 0.5, 1 | transparente | big round blue cushion with yellow tassels, side view, low and wide |
-| `assets/home/bed-cloud.png` | nuvem, caminha | 50x16 | 0.5, 1 | transparente | fluffy white cloud bed, side view, low and wide |
+| `assets/home/bed-leaf.png` | ninho de folhas, caminha (filhote) | 50x16 | 0.5, 1 | transparente | round nest of leaves and twigs, side view, low and wide |
+| `assets/home/bed-leaf-teen.png` | ninho de folhas, caminha (jovem) | 60x18 | 0.5, 1 | transparente | round nest of leaves and twigs, side view, low and wide, medium size |
+| `assets/home/bed-leaf-adult.png` | ninho de folhas, caminha (adulto) | 74x21 | 0.5, 1 | transparente | round nest of leaves and twigs, side view, low and wide, extra large and wide |
+| `assets/home/bed-cushion.png` | almofadão, caminha (filhote) | 50x16 | 0.5, 1 | transparente | big round blue cushion with yellow tassels, side view, low and wide |
+| `assets/home/bed-cushion-teen.png` | almofadão, caminha (jovem) | 60x18 | 0.5, 1 | transparente | big round blue cushion with yellow tassels, side view, low and wide, medium size |
+| `assets/home/bed-cushion-adult.png` | almofadão, caminha (adulto) | 74x21 | 0.5, 1 | transparente | big round blue cushion with yellow tassels, side view, low and wide, extra large and wide |
+| `assets/home/bed-cloud.png` | nuvem, caminha (filhote) | 50x16 | 0.5, 1 | transparente | fluffy white cloud bed, side view, low and wide |
+| `assets/home/bed-cloud-teen.png` | nuvem, caminha (jovem) | 60x18 | 0.5, 1 | transparente | fluffy white cloud bed, side view, low and wide, medium size |
+| `assets/home/bed-cloud-adult.png` | nuvem, caminha (adulto) | 74x21 | 0.5, 1 | transparente | fluffy white cloud bed, side view, low and wide, extra large and wide |
 
 ## Petiscos
 
@@ -196,7 +202,9 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/cloud-dark.png` | nuvem de chuva | 72x26 | 0.5, 0.5 | transparente | one dark grey storm cloud |
 | `assets/thing/pond.png` | lagoa: só a margem esquerda; a direita segue para fora da tela, e a superfície fica rente ao chão | 80x14 | 0, 0 | transparente | edge of a lake of clear blue water sunk into the ground, side cross-section: sloping bank at the left, deep water continuing to the right edge, flat water surface at the top edge |
 | `assets/thing/pond-ice.png` | gelo por cima da lagoa | 80x14 | 0, 0 | transparente | thin sheet of light blue ice with white streaks over the edge of a lake, side cross-section, sloping bank at the left, flat top |
-| `assets/thing/bed.png` | caminha | 50x16 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide |
+| `assets/thing/bed.png` | caminha (filhote) | 50x16 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide |
+| `assets/thing/bed-teen.png` | caminha (jovem) | 60x18 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide, medium size |
+| `assets/thing/bed-adult.png` | caminha (adulto) | 74x21 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide, extra large and wide |
 | `assets/thing/melon.png` | fatia de melancia, a comida da capivara | 16x12 | 0.5, 1 | transparente | one slice of watermelon, red with black seeds and green rind, side view |
 | `assets/thing/grass.png` | tufo de capim; encolhe enquanto ele pasta | 16x12 | 0.5, 1 | transparente | one small tuft of fresh green grass, side view |
 | `assets/thing/logs.png` | lenha | 24x9 | 0.5, 1 | transparente | small pile of two crossed wooden logs for a campfire, no fire |

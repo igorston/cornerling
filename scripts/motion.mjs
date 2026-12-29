@@ -24,7 +24,10 @@ async function audit(sp) {
       const row = { stage };
       for (const [pose, speed] of [['walk', sp.walk], ['run', sp.run]]) {
         clean(); p.x = 30; p.facing = 1; p.begin('rest'); p.wait = 999;
-        const L = (dragon ? 8 : 7) * k[stage]; for (let i = 0; i < 90; i++) s.update(dt); const dt2 = at(pose); let across = 0, slip = 0, road = 0, last = null, steps = [], lx = null;
+        const L = (dragon ? 8 : 7) * k[stage]; for (let i = 0; i < 90; i++) s.update(dt);
+        // Espera o que sobrou do dia anterior, como o barquinho voltando: com ele, o ritmo dobra e cada passo vira meio pixel.
+        for (let i = 0; i < 400 && s.lively; i++) s.update(dt);
+        const dt2 = at(pose); let across = 0, slip = 0, road = 0, last = null, steps = [], lx = null;
         // Vai e volta andando de verdade, com `go`, e ouve cada pata de apoio.
         const up = p.update; let to = 135;
         for (let i = 0; i < 24 / dt2; i++) {

@@ -60,6 +60,8 @@ const CASUAL = new Set<Act>([
 const AIR = new Set<Act>(['glide', 'land', 'held']);
 /** Ações que podem começar com ele dentro da lagoa. Qualquer outra sai antes. */
 const WET = new Set<Act>(['bathe', 'walk', 'held', 'land', 'glide', 'farewell']);
+
+/** O meio da caminha do filhote, que é também o meio da porta da moradia. */
 export const BED_X = 28;
 
 /**
@@ -256,9 +258,9 @@ export class Pet {
   get reach(): number { return Math.round(this.build.reach * this.life.size); }
   /** Até onde a boca vai com o pescoço esticado. */
   get stretch(): number { return Math.round(this.build.stretch * this.life.size); }
-  /** Onde ele deita: os maiores ficam mais para a direita, para caberem na tela. */
-  get bedX(): number { return BED_X + Math.round((this.reach - this.sp.build.baby.reach) * 1.7); }
-  get hoardX(): number { return 68; }
+  /** Onde ele se deita: com o corpo no meio da caminha, que cresce com ele para a direita. */
+  get bedX(): number { return BAL.bed.left + Math.round(BAL.bed[this.life.stage][0] / 2 - this.reach * this.sp.nap); }
+  get hoardX(): number { return BAL.hoardAt[this.life.stage]; }
   get eggX(): number { return Math.round(Math.min(98, this.width * 0.45)); }
   /** Onde lê: perto de onde estava quando você abriu o livro. */
   get readX(): number { return this.readAt || Math.round(this.width * 0.44); }
@@ -428,7 +430,7 @@ export class Pet {
   /** Solta. Na caminha, dorme; no pote, bebe. */
   drop(): void {
     if (this.act !== 'held') return;
-    if (Math.abs(this.x - this.bedX) < 20 && this.needs.energy < BAL.full) this.queue = 'sleep';
+    if (Math.abs(this.x - this.bedX) < BAL.bed[this.life.stage][0] * 0.4 && this.needs.energy < BAL.full) this.queue = 'sleep';
     else if (Math.abs(this.x - this.pondX) < this.pondW / 2 + 12 && this.needs.water < BAL.full) { this.queue = 'water'; }
     if (this.y > 0) this.begin('land'); else this.finish();
   }

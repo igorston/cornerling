@@ -286,6 +286,7 @@ export class Scene {
     s.texture = snowTex(id);
     s.anchor.copyFrom(under.anchor);
     s.position.copyFrom(under.position);
+    s.scale.copyFrom(under.scale);
     s.alpha = Math.min(1, this.pet.pack * 1.6);
     s.visible = true;
   }
@@ -358,12 +359,16 @@ export class Scene {
     this.show('den-front', `${home || `${p.sp.id}/den-1`}-front`, home ? { x, y: LANE.den - LANE.bed - 2, z: LANE.bed - 2 } : null, 1, '', 'home');
     const { w, open } = DEN;
     this.sky.roof = home ? { x0: x - w / 2 + open.x - 4, x1: x - w / 2 + open.x + open.w + 4, h: open.h + LANE.den } : null;
-    const nest = bed ? `home/${bed}` : 'thing/bed';
-    const pillow = this.show('bed', nest, { x: BED_X, y: -3 + this.float, z: LANE.bed });
+    const age = p.life.stage, nest = `${bed ? `home/${bed}` : 'thing/bed'}${age === 'baby' ? '' : `-${age}`}`, wide = BAL.bed[age][0];
+    // Quando ele cresce, a caminha se alarga aos poucos, em vez de trocar de uma vez.
+    this.bedW = !this.bedW || this.calm ? wide : this.bedW + Math.max(-30 * dt, Math.min(30 * dt, wide - this.bedW));
+    const pillow = this.show('bed', nest, { x: BAL.bed.left + this.bedW / 2, y: -3 + this.float, z: LANE.bed });
     // O almofadão e a nuvem cedem sob o peso, e voltam.
-    pillow?.scale.set(1 + 0.08 * p.squash, 1 - 0.3 * p.squash);
+    const grown = this.bedW / wide;
+    pillow?.scale.set(grown * (1 + 0.08 * p.squash), grown * (1 - 0.3 * p.squash));
     this.snowOn('bed', nest);
-    this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: p.hoardX, y: -2, z: LANE.hoard } : null);
+    this.goldX = !this.goldX || this.calm ? p.hoardX : this.goldX + Math.max(-15 * dt, Math.min(15 * dt, p.hoardX - this.goldX));
+    this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: this.goldX, y: -2, z: LANE.hoard } : null);
     this.snowOn('hoard', `thing/hoard-${Math.max(1, p.hoard)}`);
     this.lake(float);
     this.blades(dt);
@@ -598,6 +603,10 @@ export class Scene {
       g.circle(px, py, 0.6 + q * 1.8).stroke({ width: 1, color: 0xf4f4f4, alpha: (1 - q) * 0.8 * c });
     }
   }
+  /** Largura da caminha agora, em pixels. */
+  private bedW = 0;
+  /** Onde o tesouro está agora: anda aos poucos quando a caminha cresce. */
+  private goldX = 0;
   /** Na nuvem, ele e a caminha flutuam juntos, bem devagar. */
   private get float(): number { const p = this.pet; return p.decor.bed === 'bed-cloud' && p.asleep && !this.calm ? 1 + Math.sin(this.t * 0.9) : 0; }
   /** O capim em pé: balança com o vento, se abre quando ele passa, some sob os objetos e baixa com a neve. */

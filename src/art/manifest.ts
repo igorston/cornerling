@@ -1,3 +1,4 @@
+import { BAL } from '../data/balance';
 import { ARTS } from '../species/arts';
 
 /** Lista de todas as artes: tamanho final em pixels, ponto de apoio e descrição para a IA. Não importa Pixi. */
@@ -17,6 +18,10 @@ export interface ArtDef {
 const thing = (id: string, w: number, h: number, prompt: string, note: string, oy = 1): ArtDef => ({ id: `thing/${id}`, w, h, ox: 0.5, oy, prompt, note });
 const item = (id: string, w: number, h: number, ox: number, oy: number, prompt: string, note: string): ArtDef => ({ id: `item/${id}`, w, h, ox, oy, prompt, note });
 const home = (id: string, w: number, h: number, prompt: string, note: string): ArtDef => ({ id: `home/${id}`, w, h, ox: 0.5, oy: 1, prompt, note });
+/** Uma caminha em cada idade: a do filhote sem nada no nome, e as outras com `-teen` e `-adult`. */
+const beds = (id: string, prompt: string, note: string): ArtDef[] => (['baby', 'teen', 'adult'] as const).map((age) => ({
+  id: `${id}${age === 'baby' ? '' : `-${age}`}`, w: BAL.bed[age][0], h: BAL.bed[age][1], ox: 0.5, oy: 1, prompt: `${prompt}${{ baby: '', teen: ', medium size', adult: ', extra large and wide' }[age]}`, note: `${note} (${{ baby: 'filhote', teen: 'jovem', adult: 'adulto' }[age]})`,
+}));
 const treat = (id: string, prompt: string, note: string): ArtDef => ({ id: `treat/${id}`, w: 14, h: 14, ox: 0.5, oy: 1, prompt, note });
 const icon = (id: string, prompt: string, note: string): ArtDef => ({ id: `icon/${id}`, w: 16, h: 16, ox: 0.5, oy: 0.5, prompt: `simple game icon, ${prompt}`, note });
 const bg = (id: string, w: number, h: number, prompt: string, note: string, opaque = true): ArtDef =>
@@ -43,7 +48,7 @@ export const ART: ArtDef[] = [
   thing('cloud-dark', 72, 26, 'one dark grey storm cloud', 'nuvem de chuva', 0.5),
   { ...thing('pond', 80, 14, 'edge of a lake of clear blue water sunk into the ground, side cross-section: sloping bank at the left, deep water continuing to the right edge, flat water surface at the top edge', 'lagoa: só a margem esquerda; a direita segue para fora da tela, e a superfície fica rente ao chão', 0), ox: 0 },
   { ...thing('pond-ice', 80, 14, 'thin sheet of light blue ice with white streaks over the edge of a lake, side cross-section, sloping bank at the left, flat top', 'gelo por cima da lagoa', 0), ox: 0 },
-  thing('bed', 50, 16, 'round red pet bed with a cream cushion, side view, low and wide', 'caminha'),
+  ...beds('thing/bed', 'round red pet bed with a cream cushion, side view, low and wide', 'caminha'),
   thing('melon', 16, 12, 'one slice of watermelon, red with black seeds and green rind, side view', 'fatia de melancia, a comida da capivara'),
   thing('grass', 16, 12, 'one small tuft of fresh green grass, side view', 'tufo de capim; encolhe enquanto ele pasta'),
   thing('logs', 24, 9, 'small pile of two crossed wooden logs for a campfire, no fire', 'lenha'),
@@ -76,9 +81,9 @@ export const ART: ArtDef[] = [
   home('fountain', 36, 30, 'one small grey stone garden fountain with two basins', 'fonte; a água é do jogo'),
   home('castle', 60, 62, 'one small grey stone castle with three towers, red roofs and a yellow flag', 'mini castelo'),
   home('telescope', 30, 32, 'one blue and gold telescope on a wooden tripod pointing up to the right', 'telescópio'),
-  home('bed-leaf', 50, 16, 'round nest of leaves and twigs, side view, low and wide', 'ninho de folhas, caminha'),
-  home('bed-cushion', 50, 16, 'big round blue cushion with yellow tassels, side view, low and wide', 'almofadão, caminha'),
-  home('bed-cloud', 50, 16, 'fluffy white cloud bed, side view, low and wide', 'nuvem, caminha'),
+  ...beds('home/bed-leaf', 'round nest of leaves and twigs, side view, low and wide', 'ninho de folhas, caminha'),
+  ...beds('home/bed-cushion', 'big round blue cushion with yellow tassels, side view, low and wide', 'almofadão, caminha'),
+  ...beds('home/bed-cloud', 'fluffy white cloud bed, side view, low and wide', 'nuvem, caminha'),
   treat('chili', 'one red chili pepper', 'pimenta'),
   treat('icecream', 'one pink ice cream cone', 'sorvete'),
   treat('mushroom', 'one red mushroom with white dots', 'cogumelo'),

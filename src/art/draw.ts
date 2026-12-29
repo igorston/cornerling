@@ -1,4 +1,6 @@
 import { ARTS } from '../species/arts';
+import { BAL } from '../data/balance';
+import type { Stage } from '../species/species';
 import { Px, type Color, type Ramp } from './px';
 
 /** Desenho por código de cada arte. Um PNG em assets/ com o mesmo nome entra no lugar. */
@@ -36,13 +38,36 @@ function pond(ice: boolean): Px {
   for (const [x, y, w] of [[12, 2, 4], [28, 3, 3], [47, 2, 5], [64, 4, 3], [38, 9, 6], [60, 11, 5]] as const) p.rect(x, y, w, 1, y > 7 ? 'blue' : 'sky');
   return p;
 }
-function bed(): Px {
-  const p = new Px(50, 16);
-  p.blob(24.5, 9, 23, 5.6, ['plum', 'red', 'orange']);
-  p.blob(24.5, 7, 18, 3, ['orange', 'yellow', 'white']);
-  for (let x = 6; x < 46; x += 8) p.set(x, 12, 'yellow').set(x + 1, 12, 'yellow');
-  return p.outline();
+/** As caminhas, em cada idade: o desenho cresce, e o tamanho do pixel e dos detalhes, não. */
+function bed(id: string, stage: Stage): Px {
+  const [w, h] = BAL.bed[stage], p = new Px(w, h), c = (w - 1) / 2, k = w / 50, v = h / 16;
+  switch (id) {
+    case 'bed':
+      p.blob(c, 9 * v, c - 1.5, 5.6 * v, ['plum', 'red', 'orange']).blob(c, 7 * v, c - 6.5 * k, 3 * v, ['orange', 'yellow', 'white']);
+      for (let x = 6; x < w - 4; x += 8) p.set(x, Math.round(12 * v), 'yellow').set(x + 1, Math.round(12 * v), 'yellow');
+      return p.outline();
+    case 'bed-leaf':
+      p.blob(c, 10 * v, c - 1.5, 5.4 * v, ['plum', 'red', 'orange']).blob(c, 7.5 * v, c - 6.5 * k, 3.2 * v, ['teal', 'green', 'lime']);
+      for (let x = 4; x < w - 4; x += 5) p.line(x, h - 3 - (x % 3), x + 4, h - 7 + (x % 4), x % 2 ? 'yellow' : 'plum');
+      p.outline();
+      for (const [x, y] of [[5, 5], [w - 8, 5], [12 * k, 3], [w - 1 - 14 * k, 3]]) p.poly([[x - 3, y + 2], [x, y - 2], [x + 4, y + 2]], 'green').set(x, y, 'lime');
+      return p;
+    case 'bed-cushion': {
+      p.blob(c, 9 * v, c - 0.5, 6.4 * v, ['navy', 'blue', 'sky']).blob(c, 6.5 * v, c - 7.5 * k, 2.6 * v, ['blue', 'sky', 'cyan']).outline().rect(Math.round(c) - 1, Math.round(6 * v), 3, 2, 'yellow');
+      const y = Math.round(8 * v), low = Math.round(11 * v);
+      return p.rect(0, y, 2, 3, 'yellow').rect(w - 2, y, 2, 3, 'yellow').line(8 * k, low, 14 * k, low + 2, 'yellow').line(w - 1 - 8 * k, low, w - 1 - 14 * k, low + 2, 'yellow');
+    }
+    case 'bed-cloud': {
+      const white: Ramp = ['silver', 'white', 'white'], puffs = Math.round(w / 11);
+      // Mais gomos na maior, em vez de gomos esticados.
+      for (let i = 0; i < puffs; i++) { const q = i / (puffs - 1), edge = i === 0 || i === puffs - 1; p.blob(9 + q * (w - 19), (edge ? 10 : 9 - (i % 2)) * v, edge ? 8 : 8.6, (edge ? 5 : 6) * v, white); }
+      return p.blob(c, 11 * v, c - 6 * k, 4 * v, white).rect(8, h - 2, w - 17, 1, 'silver').outline('slate');
+    }
+    default: throw new Error(`Caminha desconhecida: ${id}`);
+  }
 }
+/** `bed-leaf-adult` é o ninho do adulto; sem idade no fim, o do filhote. */
+const bedOf = (name: string): Px => { const [, id, stage] = /^(bed(?:-(?!teen|adult)\w+)?)(?:-(teen|adult))?$/.exec(name)!; return bed(id, (stage as Stage) ?? 'baby'); };
 /** Nuvem: clara para a neve, escura para a chuva. */
 function cloudArt(dark: boolean): Px {
   const p = new Px(72, 26), r: Ramp = dark ? ['ink', 'dusk', 'slate'] : ['silver', 'white', 'white'];
@@ -146,6 +171,7 @@ function book(): Px {
   return p;
 }
 function home(id: string): Px {
+  if (id.startsWith('bed')) return bedOf(id);
   switch (id) {
     case 'tree': {
       const p = new Px(56, 64);
@@ -210,16 +236,6 @@ function home(id: string): Px {
       return p.rect(29, 0, 1, 4, 'ink').rect(30, 0, 5, 3, 'yellow');
     }
     case 'telescope': return new Px(30, 32).line(13, 17, 6, 31, 'orange').line(14, 17, 7, 31, 'red').line(15, 17, 22, 31, 'orange').line(16, 17, 23, 31, 'red').line(14, 17, 14, 31, 'plum').poly([[3, 17], [22, 4], [26, 10], [6, 21]], 'blue').poly([[5, 20], [25, 9], [26, 10], [6, 21]], 'navy').poly([[20, 5], [24, 2], [29, 9], [24, 12]], 'yellow').poly([[1, 18], [4, 16], [6, 20], [3, 22]], 'yellow').outline().line(8, 15, 18, 8, 'sky');
-    case 'bed-leaf': {
-      const p = new Px(50, 16);
-      p.blob(24.5, 10, 23, 5.4, ['plum', 'red', 'orange']).blob(24.5, 7.5, 18, 3.2, ['teal', 'green', 'lime']);
-      for (let x = 4; x < 46; x += 5) p.line(x, 13 - (x % 3), x + 4, 9 + (x % 4), x % 2 ? 'yellow' : 'plum');
-      p.outline();
-      for (const [x, y] of [[5, 5], [42, 5], [12, 3], [35, 3]]) p.poly([[x - 3, y + 2], [x, y - 2], [x + 4, y + 2]], 'green').set(x, y, 'lime');
-      return p;
-    }
-    case 'bed-cushion': return new Px(50, 16).blob(24.5, 9, 24, 6.4, ['navy', 'blue', 'sky']).blob(24.5, 6.5, 17, 2.6, ['blue', 'sky', 'cyan']).outline().rect(23, 6, 3, 2, 'yellow').rect(0, 8, 2, 3, 'yellow').rect(48, 8, 2, 3, 'yellow').line(8, 11, 14, 13, 'yellow').line(41, 11, 35, 13, 'yellow');
-    case 'bed-cloud': return new Px(50, 16).blob(9, 10, 8, 5, ['silver', 'white', 'white']).blob(40, 10, 8, 5, ['silver', 'white', 'white']).blob(18, 9, 9, 6, ['silver', 'white', 'white']).blob(31, 9, 9, 6, ['silver', 'white', 'white']).blob(24.5, 11, 18, 4, ['silver', 'white', 'white']).rect(8, 14, 33, 1, 'silver').outline('slate');
     default: throw new Error(`Item da casa desconhecido: ${id}`);
   }
 }
@@ -448,6 +464,7 @@ export function draw(id: string): Px {
   if (group === 'home') return home(name);
   if (group === 'treat') return treat(name);
   if (ARTS[group]) return ARTS[group].draw(id.slice(group.length + 1));
+  if (id.startsWith('thing/bed')) return bedOf(name);
   if (id.startsWith('thing/hoard-')) return hoard(Number(id.slice(12)));
   switch (id) {
     case 'thing/mouse-1': return mouse(0);
@@ -481,7 +498,6 @@ export function draw(id: string): Px {
     case 'thing/candle': return new Px(10, 7).rect(1, 5, 8, 1, 'orange').rect(3, 2, 4, 3, 'yellow').outline();
     case 'thing/pond': return pond(false);
     case 'thing/pond-ice': return pond(true);
-    case 'thing/bed': return bed();
     case 'bg/sky-day': return sky(['sky', 'sky', 'cyan', 'white']);
     case 'bg/sky-pale': return sky(['slate', 'silver', 'silver', 'white']);
     case 'bg/sky-lead': return sky(['dusk', 'dusk', 'slate', 'slate', 'silver']);

@@ -11,9 +11,9 @@ export const snap = (x: number, z: number): { x: number; z: number } => ({ x: Ma
 /** Largura e fundo do que está apoiado no chão, menores que o desenho: o que passa por cima não atrapalha. */
 const baseOf = (id: string): readonly [number, number] => itemById(id)?.base ?? [16, 8];
 
-/** O que não sai do lugar: a moradia com a caminha, o tesouro, o ovo e a fogueira. Nada se põe em cima. */
+/** O que não sai do lugar: a moradia, a caminha e o tesouro (já com o espaço do adulto), o ovo e a fogueira. Nada se põe em cima. */
 const fixed = (p: Pet): [x: number, z: number, w: number, d: number][] => [
-  [33, 26, 66, 28], [p.hoardX, LANE.hoard, 40, 10], [p.eggX, LANE.egg, 26, 8], [p.fireX, LANE.fire, 28, 10],
+  [33, 26, 66, 28], [BAL.bed.left + BAL.bed.adult[0] / 2, LANE.bed, BAL.bed.adult[0], 8], [(BAL.hoardAt.baby + BAL.hoardAt.adult) / 2, LANE.hoard, BAL.hoardAt.adult - BAL.hoardAt.baby + 40, 10], [p.eggX, LANE.egg, 26, 8], [p.fireX, LANE.fire, 28, 10],
 ];
 const over = (x: number, z: number, w: number, d: number, x2: number, z2: number, w2: number, d2: number) => Math.abs(x - x2) < (w + w2) / 2 && Math.abs(z - z2) < (d + d2) / 2;
 
@@ -27,7 +27,7 @@ export function fits(p: Pet, id: string, x: number, z: number, self?: Placed): b
     // Em terra, sem entrar na água e sem fechar o caminho por onde ele vai beber.
     const right = p.shore - (z - d / 2 < LANE.drink + 5 && !it.loose ? 44 : 4);
     if (x - w / 2 < 0 || x + w / 2 > right) return false;
-    if (fixed(p).some(([x2, z2, w2, d2], i) => (i === 0 || !it.loose) && over(x, z, w, d, x2, z2, w2, d2))) return false;
+    if (fixed(p).some(([x2, z2, w2, d2], i) => (i <= 1 || !it.loose) && over(x, z, w, d, x2, z2, w2, d2))) return false;
   }
   return !p.yard.some((o) => o !== self && (it.loose || itemById(o.id)?.loose ? o.id === id : true) && over(x, z, w, d, o.x, o.z, ...baseOf(o.id)));
 }

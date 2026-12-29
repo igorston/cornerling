@@ -12,6 +12,7 @@ export const capybara: Species = {
     teen: { reach: 27, mouth: 15, tall: 29, stretch: 27 },
     adult: { reach: 33, mouth: 18, tall: 35, stretch: 33 },
   },
+  nap: 0.28,
   force: { baby: 1, teen: 1.2, adult: 1.5 },
   variants: {
     capybara: { name: 'Capivara', breath: null, might: 0, needsDry: false, power: null, night: null, meal: null, feels, swap: {} },

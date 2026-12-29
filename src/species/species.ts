@@ -70,6 +70,8 @@ export interface Species {
   stages: Record<Stage, string>;
   /** Medidas de cada idade, em pixels: onde fica a boca em relação aos pés, a altura, e até onde a boca vai com o pescoço esticado, para beber (`stretch`). */
   build: Record<Stage, { reach: number; mouth: number; tall: number; stretch: number }>;
+  /** Deitado, quanto o meio do corpo fica à frente das patas, como fração de `reach`: é o que o centraliza na caminha. */
+  nap: number;
   /** Tamanho do sopro em cada idade. */
   force: Record<Stage, number>;
   variants: Record<string, Variant>;

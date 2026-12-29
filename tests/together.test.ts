@@ -6,6 +6,7 @@ import { pack, Save, unpack, type Store } from '../src/core/save';
 import { imagined, isWet, SEEN, seenOf, SKIES, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
+import { fits } from '../src/core/yard';
 import { isNook, ITEMS } from '../src/core/shop';
 import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
@@ -686,7 +687,7 @@ describe('outras espécies', () => {
   /** Uma espécie mínima, que só existe aqui. */
   const blob: Species = {
     id: 'blob', name: 'Bolota', about: 'Rola.', stages: { baby: 'gota', teen: 'poça', adult: 'lago' },
-    build: { baby: { reach: 8, mouth: 8, tall: 16, stretch: 9 }, teen: { reach: 10, mouth: 10, tall: 20, stretch: 11 }, adult: { reach: 12, mouth: 12, tall: 24, stretch: 13 } },
+    build: { baby: { reach: 8, mouth: 8, tall: 16, stretch: 9 }, teen: { reach: 10, mouth: 10, tall: 20, stretch: 11 }, adult: { reach: 12, mouth: 12, tall: 24, stretch: 13 } }, nap: 0,
     variants: { azul: { name: 'Azul', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'glow', meal: 'freeze', feels: Object.fromEntries(CLIMATES.map((c) => [c, { like: 0, steps: [['look', 2]] }])) as unknown as Variant['feels'], swap: {} } }, tempers: { zen: { name: 'zen', face: 'head', food: 1, energy: 1, fun: 1, patience: 1, likes: {}, swing: 1, cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } } },
     force: { baby: 1, teen: 1, adult: 1 }, first: { element: 'azul', temper: 'zen' }, sizes: [1],
     moves: 'fly', holds: true, swims: false, family: 'egg', diet: 'hunt', food: 'thing/meat-raw', dens: [{ name: 'Gota', light: null }, { name: 'Poça', light: null }, { name: 'Lago', light: null }], say: {}, places: ['no lago'],
@@ -871,6 +872,22 @@ describe('quintal em três dimensões', () => {
         seen.add(poses.filter((k) => k !== 'walk' && k !== 'run').join());
       }
       expect(seen.size, sp.id).toBe(7);
+    }
+  });
+  it('a caminha cresce com ele: ele se deita no meio, e nada novo é posto em cima dela nem do tesouro', () => {
+    for (const sp of SPECIES) {
+      let last = 0;
+      for (const stage of ['baby', 'teen', 'adult'] as const) {
+        const p = yard(sp), [w] = BAL.bed[stage];
+        p.life.stage = stage; p.x = 150; p.z = 8; p.begin('sleep');
+        until(p, () => p.asleep, 40);
+        expect(Math.abs(p.x + p.reach * sp.nap - (BAL.bed.left + w / 2)), `${sp.id} ${stage}`).toBeLessThan(2.5);
+        expect(w).toBeGreaterThan(last);
+        // O tesouro começa onde a caminha termina, com pouca sobreposição.
+        expect(p.hoardX - 20).toBeGreaterThan(BAL.bed.left + w - 8);
+        last = w;
+        for (const id of ['rock', 'lantern', 'toadstool']) { expect(fits(p, id, 72, 20)).toBe(false); expect(fits(p, id, 96, 16)).toBe(false); }
+      }
     }
   });
   it('bebe em goles: baixa a cabeça, ergue para engolir e bebe de novo', () => {

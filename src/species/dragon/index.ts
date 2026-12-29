@@ -11,6 +11,7 @@ export const dragon: Species = {
     teen: { reach: 20, mouth: 33, tall: 56, stretch: 32 },
     adult: { reach: 24, mouth: 39, tall: 64, stretch: 39 },
   },
+  nap: 0,
   force: { baby: 1, teen: 1.4, adult: 2 },
   variants: {
     normal: { name: 'Normal', breath: 'flame', might: 1, needsDry: false, power: 'sun', night: 'fire', meal: 'roast', feels: feels.normal, swap: {} },

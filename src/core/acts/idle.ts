@@ -63,7 +63,7 @@ export function dig(p: Pet, dt: number): void {
   if (p.t > 3.6) p.finish('look');
 }
 export function tidy(p: Pet, dt: number): void {
-  if (p.step === 0) return p.settle(p.bedX + 26, -1, dt);
+  if (p.step === 0) return p.settle(p.bedX + BAL.bed[p.life.stage][0] / 2 + 1, -1, dt);
   p.hold('tidy', 3.4, 'sit');
 }
 /** Se olha na água da lagoa. */

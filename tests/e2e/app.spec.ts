@@ -1040,3 +1040,21 @@ test('clima e cuidados: o ícone do tempo está sempre à vista, e a Ficha diz d
   expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map((v) => v.id)).toEqual([]);
   expect([errors, requests]).toEqual([[], []]);
 });
+
+test('a caminha cresce com ele: em toda idade, o corpo deitado cabe nela', async ({ page }) => {
+  for (const kind of ['dragon', 'capybara']) {
+    await page.goto(`${FILE}?debug=1&pet=${kind}`);
+    await ready(page);
+    for (const stage of ['baby', 'teen', 'adult']) for (const bed of ['', 'bed-leaf', 'bed-cushion', 'bed-cloud']) {
+      const out = await pet(page, (p, s, o) => {
+        (window as any).__speed(0); p.update = () => {}; p.decor = o.bed ? { bed: o.bed } : {}; p.life = { ...p.life, stage: o.stage, size: 1 };
+        Object.assign(p, { act: 'sleep', step: 1, pose: 'sleep', facing: 1, x: p.bedX, y: 0, z: 20, tz: 20 });
+        for (let i = 0; i < 90; i++) s.update(0.05);
+        // O corpo inteiro; do dragão, o rabo e o focinho podem passar da beirada.
+        const nest = s.sprites.get('bed').getBounds(), parts = p.sp.id === 'dragon' ? ['body', 'legF', 'legB'] : ['body', 'legF', 'legB', 'head'];
+        return Math.max(...parts.map((n) => { const q = s.rig.spots[n].getBounds(); return Math.max(nest.x - q.x, q.x + q.width - nest.x - nest.width); }));
+      }, { stage, bed });
+      expect(out, `${kind} ${stage} ${bed}: sobra para fora`).toBeLessThanOrEqual(0);
+    }
+  }
+});
