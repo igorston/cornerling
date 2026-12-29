@@ -1,4 +1,5 @@
 import { Px, type Color } from '../../art/px';
+import { bricks, leaves, rim, soften, speckle } from '../../art/texture';
 import { DEN, denArt, doorway } from '../den';
 
 /** A moradia do dragão: toca de pedra, gruta com cristais e torre com tesouro. */
@@ -32,7 +33,8 @@ function tower(): Px {
   return p;
 }
 /** `path`: `den-1` a `den-3`, e `-front` para a beirada. */
-export function den(path: string): Px {
+export const den = (path: string): Px => rim(soften(path.startsWith('den-3') ? bricks(raw(path), ['slate', 'silver'], null, 12, 6) : leaves(speckle(raw(path), ['slate', 'silver', 'dusk']))));
+function raw(path: string): Px {
   const n = Number(path[4]), h = DEN.tall[n - 1];
   if (path.endsWith('-front')) {
     const p = new Px(DEN.w, h);

@@ -64,7 +64,8 @@ export function tidy(p: Pet, dt: number): void {
 }
 /** Se olha na água da lagoa. */
 export function mirror(p: Pet, dt: number): void {
-  if (p.step === 0) return p.settle(p.shore - p.reach + 2, 1, dt);
+  // A margem se inclina com a distância: a cabeça fica sobre a água.
+  if (p.step === 0) return p.settle(p.shore + BAL.world.lane.mirror * 0.3 - p.reach + 4, 1, dt);
   p.pose = p.t < 2.2 ? 'tidy' : 'proud';
   if (p.t > 4.6) p.finish();
 }

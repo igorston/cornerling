@@ -6,7 +6,7 @@ import { keyOf, type Placed } from '../core/yard';
 import { Camera } from './Camera';
 import { DEN } from '../species/den';
 import { BAL } from '../data/balance';
-import { RIGS, type Rig } from '../species/rigs';
+import { RIGS, type Rig, type View } from '../species/rigs';
 import { Jet } from './Jet';
 import { artDef } from './manifest';
 import { light, Sky } from './Sky';
@@ -14,6 +14,8 @@ import { snowTex, tex } from './textures';
 
 /** Altura do chão com a barra escondida. */
 const FLOOR = 13;
+/** Quanto o reflexo na água se achata: é o que o faz caber entre ele e a beira da frente. */
+const SQUASH = 0.6;
 /** O capim do horizonte, no alto do gramado. */
 const FRINGE = 9;
 /** Altura da cena em pixels do jogo; a ampliação se ajusta a ela. */
@@ -47,6 +49,14 @@ export class Scene {
   private flat = new Container();
   private meadow = new TilingSprite({ texture: tex('bg/meadow') });
   private pond = new Graphics();
+  private sand = new Graphics();
+  /** Brilhos da água, e o reflexo de quem está na margem, recortado pela água. */
+  private glints = new Graphics();
+  private glass = new Container();
+  private glassMask = new Graphics();
+  private twin: Rig;
+  /** O barquinho na água. */
+  private hull = new Sprite();
   private pondIs = '';
   private wave = new Graphics();
   private spray = new Graphics();
@@ -103,6 +113,7 @@ export class Scene {
     this.rig = new Kind(calm);
     this.chick = new Kind(calm);
     this.mate = new Kind(calm);
+    this.twin = new Kind(calm);
     this.guests = [new Kind(calm), new Kind(calm)];
     this.sky = new Sky(pet);
     this.jet = new Jet(this.front);
@@ -114,11 +125,20 @@ export class Scene {
     low.addChild(this.casts, this.pools, this.shade, floor);
     low.mask = floor;
     this.world.addChild(this.flat, this.grid, this.water, this.ripple, low, this.yard, this.glow, this.veil, this.front, this.reading);
-    this.flat.addChild(this.pond);
+    // Virado de cabeça para baixo em torno do chão, e meio transparente.
+    const pane = new Container();
+    pane.addChild(this.hull, this.glass, this.glassMask);
+    this.hull.alpha = 0.3;
+    this.hull.visible = false;
+    pane.mask = this.glassMask;
+    this.glass.addChild(this.twin.root);
+    this.glass.scale.y = -SQUASH;
+    this.glass.alpha = 0.52;
+    this.flat.addChild(this.sand, this.pond, pane, this.glints);
     this.yard.addChild(this.wave, this.spray, this.peeks, this.gnat, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
   }
-  set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, this.mate, ...this.guests]) r.calm = v; }
+  set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, this.mate, this.twin, ...this.guests]) r.calm = v; }
   get calm(): boolean { return this.isCalm; }
 
   /** Ajusta a cena à caixa visível, com pixels sempre de tamanho inteiro na tela. */
@@ -481,7 +501,8 @@ export class Scene {
       r.position.set(Math.round(x0 + (aim - x0) * ease), Math.round(-(y0 + z + ease * 52) + (parent === this.horizon ? this.world.y : 0)));
       if (k !== 1) r.scale.set(r.scale.x * k, r.scale.y * k);
     };
-    this.rig.update({ way: f > 0 && !p.flies ? 1 : p.way, gaze: p.gaze, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting }, dt);
+    const view: View = { way: f > 0 && !p.flies ? 1 : p.way, gaze: p.gaze, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting };
+    this.rig.update(view, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
     away(root, p.x, p.y, p.z, this.camera.x + this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
     // Na lagoa, afunda aos poucos conforme entra, e sobe ao sair.
@@ -489,6 +510,7 @@ export class Scene {
     this.sink += (deep - this.sink) * Math.min(1, dt * 6);
     if (this.sink > 0.3) root.y += Math.round(this.sink);
     root.y -= Math.round(this.float);
+    this.mirrored(view, dt);
     this.sipping(dt);
     // O bichinho: um corpo escuro e uma asa clara, do tamanho de dois pixels.
     const gnat = p.gnat;
@@ -651,25 +673,43 @@ export class Scene {
   }
   /** Quem está mais ao fundo é desenhado antes. */
   private order(z: number, over = 0): number { return -Math.round(z) * 10 + over; }
-  /** A lagoa vista de cima, em perspectiva, e em corte na frente. Só redesenha quando congela ou descongela. */
+  /** Onde a água começa em cada fileira: a margem se inclina com a distância e é um pouco irregular. */
+  private edge(z: number): number { return this.pet.shore + Math.round(z * 0.3 + Math.sin(z * 1.3) * 1.2); }
+  /** A lagoa vista de cima, em perspectiva, e em corte na frente. O fixo só se redesenha quando congela ou descongela. */
   private lake(boat: { x: number; z: number } | null): void {
-    const p = this.pet, g = this.pond, x0 = p.shore, is = `${p.iced} ${x0}`, wide = 400;
+    const p = this.pet, x0 = p.shore, is = `${p.iced} ${x0}`, wide = 400, edge = (z: number) => this.edge(z);
     if (is !== this.pondIs) {
       this.pondIs = is;
-      g.clear();
-      const edge = (z: number) => x0 + Math.round(z * 0.3 + Math.sin(z * 1.3) * 1.2);
+      const g = this.pond.clear(), s = this.sand.clear(), glass = this.glassMask.clear(), dot = (x: number, z: number) => ((x * 7 + z * 13) % 4) / 4;
       for (let z = 0; z <= DEEP; z++) {
-        const x = edge(z);
-        g.rect(x - 2, -z, 3, 1).fill(0x333c57);
-        g.rect(x + 1, -z, wide, 1).fill(p.iced ? (z % 7 < 2 ? 0xf4f4f4 : 0x73eff7) : z > DEEP - 3 ? 0x29366f : z > DEEP / 2 ? 0x3b5dc9 : z % 9 === 0 ? 0x73eff7 : 0x41a6f6);
+        const x = edge(z), far = z / DEEP;
+        glass.rect(x + 1, -z, wide, 1).fill(0xffffff);
+        // A areia: seca e clara junto à grama, molhada e escura junto à água.
+        for (let i = -7; i <= 0; i++) if (i > -5 || dot(x + i, z) < 0.5) s.rect(x + i, -z, 1, 1).fill(i > -2 ? 0xc48a57 : dot(x + i, z * 3) < 0.25 ? 0xef9f5c : 0xffcd75);
+        if (p.iced) { g.rect(x + 1, -z, wide, 1).fill(z % 7 < 2 ? 0xf4f4f4 : 0x73eff7); continue; }
+        // Rasa na beira, funda no meio, e mais escura ao longe: cada faixa se desfaz em pontos na seguinte.
+        g.rect(x + 1, -z, wide, 1).fill(far > 0.93 ? 0x29366f : far > 0.62 ? 0x3b5dc9 : 0x3e7ae0);
+        for (const [to, color] of [[26, 0x41a6f6], [9, 0x5accf6], [3, 0x9cf0f6]] as const) {
+          const long = Math.round(to * (1 - far * 0.55));
+          g.rect(x + 1, -z, long, 1).fill(color);
+          for (let i = 0; i < 5; i++) if (dot(x + i * 3, z) < 0.5) g.rect(x + 1 + long + i, -z, 1, 1).fill(color);
+        }
       }
-      // Reflexos curtos, em vez de linhas inteiras.
-      if (!p.iced) for (let z = 0; z <= DEEP - 3; z++) { g.rect(edge(z) + 1, -z, wide, 1).fill(z > DEEP / 2 ? 0x3b5dc9 : 0x41a6f6); for (let k = 0; k < 9; k++) if ((z * 5 + k * 3) % 11 === 0) g.rect(edge(z) + 6 + k * 34 + ((z * 13) % 20), -z, 6, 1).fill(z > DEEP / 2 ? 0x41a6f6 : 0x73eff7); }
-      // O corte: a margem desce, e a água escurece com a profundidade.
-      for (let y = 1; y < 40; y++) { const x = x0 + Math.min(22, Math.round(y * 1.5)); g.rect(x - 2, y, wide, 1).fill(0x333c57).rect(x, y, wide, 1).fill(p.iced && y < 3 ? 0x41a6f6 : y < 5 ? 0x3b5dc9 : 0x29366f); }
+      // Pedrinhas na areia.
+      for (const [z, off, w] of [[4, -4, 2], [15, -6, 3], [22, -3, 2], [31, -5, 2], [37, -4, 3]]) s.rect(edge(z) + off, -z - 1, w, 2).fill(0x566c86).rect(edge(z) + off, -z - 1, w, 1).fill(0x94b0c2);
+      // O corte: a areia desce com a margem, e a água escurece com a profundidade.
+      for (let y = 1; y < 40; y++) { const x = x0 + Math.min(22, Math.round(y * 1.5)); g.rect(x, y, wide, 1).fill(p.iced && y < 3 ? 0x41a6f6 : y < 3 ? 0x3e7ae0 : y < 6 ? 0x3b5dc9 : y < 10 ? 0x324a9c : 0x29366f); s.rect(x - 5, y, 5, 1).fill(y < 2 ? 0xffcd75 : 0xc48a57).rect(x - 1, y, 1, 1).fill(0x8a5a4a); }
     }
+    this.hull.visible = !!boat && !p.iced;
+    if (boat && !p.iced) { const a = artDef('home/boat'); this.hull.texture = tex('home/boat'); this.hull.anchor.set(a.ox, a.oy); this.hull.scale.y = -0.8; this.hull.tint = 0x7fa8e8; this.hull.position.set(Math.round(boat.x) + (this.calm ? 0 : Math.round(Math.sin(this.t * 1.1 + 1))), -Math.round(boat.z) + 1); }
+    // A água toma a cor da hora, e a areia some sob a neve.
+    this.pond.tint = this.sky.ground;
+    this.sand.tint = this.sky.ground;
+    this.sand.alpha = 1 - 0.8 * Math.min(1, p.pack);
+    this.shine();
     // A água na frente do casco e do corpo de quem toma banho.
-    const w = this.wave.clear(), blue = p.iced ? 0x73eff7 : 0x3b5dc9;
+    const w = this.wave.clear(), blue = p.iced ? 0x73eff7 : 0x3e7ae0;
+    this.wave.tint = this.sky.ground;
     if (this.sink > 0.3) { const y = -Math.round(p.z), s = Math.round(this.sink); w.zIndex = this.order(p.z, 5); w.rect(Math.max(x0 + 4, Math.round(p.x - 40)), y + 1, 90, s + 3).fill({ color: blue, alpha: 0.9 }).rect(Math.max(x0 + 4, Math.round(p.x - 40)), y, 90, 1).fill({ color: 0x73eff7, alpha: 0.7 }); }
     else if (boat !== null) { w.zIndex = this.order(boat.z, 5); w.rect(boat.x - 17, -boat.z + 1, 34, 3).fill(blue).rect(boat.x - 15, -boat.z, 30, 1).fill(0x73eff7); }
   }
@@ -724,6 +764,37 @@ export class Scene {
     for (let i = 0; i <= 8; i++) { const q = Math.PI + (i / 8) * Math.PI; pts.push(bx + Math.cos(q) * w, by + Math.sin(q) * 2); }
     for (let i = 0; i <= 8; i++) { const q = (i / 8) * Math.PI; pts.push(bx + tx + Math.cos(q) * w * 0.62, by + ty + Math.sin(q) * 3); }
     g.poly(pts).fill({ color: r.color, alpha: r.alpha * k * Math.max(0.4, 1 - y / 80) });
+  }
+  /** O que vive na água: a espuma na beira, os reflexos que andam, a trilha de luz do sol ou da lua. Em passos lentos, nunca piscando. */
+  private shine(): void {
+    const p = this.pet, g = this.glints.clear(), t = this.calm ? 0 : this.t, x0 = p.shore;
+    if (p.iced) return;
+    // A espuma vai e volta um pixel, devagar.
+    for (let z = 1; z <= DEEP - 2; z += 1) { const lap = Math.sin(t * 0.7 + z * 0.35); if ((z * 5) % 7 < 4) g.rect(this.edge(z) + 1 + Math.round(lap), -z, 2, 1).fill({ color: 0xf4f4f4, alpha: 0.55 }); }
+    for (let i = 0; i < 15; i++) {
+      const z = 2 + ((i * 17) % (DEEP - 6)), long = z > DEEP * 0.6 ? 4 : 7, x = this.edge(z) + 12 + ((i * 29 + Math.floor(t * (0.5 + (i % 3) * 0.2))) % 130), k = 0.5 + 0.5 * Math.sin(t * 0.5 + i * 1.9);
+      g.rect(x, -z, long, 1).fill({ color: 0x9cf0f6, alpha: 0.2 + 0.4 * k });
+    }
+    // A trilha: riscos embaixo do astro, mais largos perto de nós.
+    const star = this.sky.star;
+    if (star && star.k > 0.05) for (let z = 3; z < DEEP - 1; z += 3) {
+      const x = Math.round(star.x + this.sky.cam + Math.sin(t * 0.6 + z) * 1.6), w = Math.round(3 + (1 - z / DEEP) * 9);
+      if (x - w / 2 > this.edge(z) + 3) g.rect(x - (w >> 1), -z, w, 1).fill({ color: star.color, alpha: star.k * (0.35 + 0.25 * Math.sin(t * 0.8 + z * 1.7)) });
+    }
+    // Chovendo, cada gota abre um anel.
+    if (this.sky.amount.rain > 0.1) for (let i = 0; i < 9 * this.sky.amount.rain; i++) { const q = (t * 0.9 + i * 0.37) % 1, z = 2 + ((i * 23) % (DEEP - 6)); const x = x0 + 22 + ((i * 41) % 120), w = Math.round(1 + q * 5); g.rect(x - w, -z, 2, 1).rect(x + w - 1, -z, 2, 1).rect(x - (w >> 1), -z - 1, w, 1).fill({ color: 0xf4f4f4, alpha: (1 - q) * 0.45 }); }
+  }
+  /** Quem está na margem se vê na água: a própria montagem, virada para baixo, só onde há água. Longe dela, não custa nada. */
+  private mirrored(view: View, dt: number): void {
+    const p = this.pet, near = p.x > p.shore - 70 && p.y < 30 && !p.iced && !p.wading && p.farness === 0 && this.rig.root.visible;
+    this.glass.visible = near;
+    if (!near) return;
+    const r = this.twin.root;
+    this.twin.update({ ...view, bite: view.bite ?? null }, dt);
+    // Ondula em passos de um pixel.
+    r.position.set(this.rig.root.x + (this.calm ? 0 : Math.round(Math.sin(this.t * 1.1))), this.rig.root.y);
+    this.glass.position.y = -Math.round(p.z) * (1 + SQUASH) + 1;
+    r.tint = 0xb4d0ff;
   }
   private show(key: string, id: string, at: At | null, flip = 1, el = '', layer: Layer = 'thing'): Sprite | null {
     let s = this.sprites.get(key);

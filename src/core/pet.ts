@@ -257,7 +257,9 @@ export class Pet {
       case 'shade': return (this.aim?.z ?? this.z) - 4;
       case 'perch': return (this.aim?.z ?? this.z) - 1;
       case 'stargaze': return (this.aim?.z ?? this.z) - 2;
-      case 'drink': case 'bathe': case 'mirror': return lane.drink;
+      case 'drink': case 'bathe': return lane.drink;
+      // Mais ao fundo há mais água à frente dele: é onde se vê inteiro.
+      case 'mirror': return lane.mirror;
       case 'come': return this.called;
       case 'walk': case 'glide': return 2 + this.rnd() * (deep - 4);
       default: return this.z;

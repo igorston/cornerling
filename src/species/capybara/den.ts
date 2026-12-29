@@ -1,4 +1,5 @@
 import { Px, type Color } from '../../art/px';
+import { rim, soften, wood } from '../../art/texture';
 import { DEN, denArt, doorway } from '../den';
 
 /** A moradia da capivara: abrigo de junco, cabana de palha e palafita com varanda. */
@@ -15,7 +16,8 @@ function thatch(p: Px, pts: [number, number][], tones: [Color, Color, Color] = [
 }
 const post = (p: Px, x: number, y: number, h: number): Px => p.rect(x, y, 3, h, 'plum').rect(x, y, 1, h, 'red');
 /** `path`: `den-1` a `den-3`, e `-front` para a beirada. */
-export function den(path: string): Px {
+export const den = (path: string): Px => rim(soften(wood(raw(path), ['orange', 'yellow', 'red'], !path.startsWith('den-3'))));
+function raw(path: string): Px {
   const n = Number(path[4]), h = DEN.tall[n - 1], p = new Px(DEN.w, h);
   if (path.endsWith('-front')) {
     if (n === 2) return thatch(p, [[0, h - 30], [7, h - 32], [8, h], [0, h]]).rect(0, h - 12, 8, 2, 'plum').outline();

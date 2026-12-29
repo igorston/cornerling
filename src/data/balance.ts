@@ -94,7 +94,7 @@ export const BAL = {
 
   /** O quintal: largura e profundidade, em pixels, e a fileira de cada coisa (0 na frente, `deep` no fundo). Maior que a janelinha; quem mostra um pedaço é a câmera. */
   /** `most`: objetos na cena ao mesmo tempo, para não pesar nem poluir. `again`: quanto custa uma cópia, em relação à primeira. */
-  world: { w: 420, deep: 40, grid: { x: 8, z: 4 }, most: 16, again: 0.6, lane: { den: 25, bed: 21, hoard: 15, egg: 12, fire: 12, drink: 9 }, tufts: [30, 7, 34], near: 110, inward: 0.35 },
+  world: { w: 420, deep: 40, grid: { x: 8, z: 4 }, most: 16, again: 0.6, lane: { den: 25, bed: 21, hoard: 15, egg: 12, fire: 12, drink: 9, mirror: 23 }, tufts: [30, 7, 34], near: 110, inward: 0.35 },
   /** Largura e altura da caminha em cada idade: o corpo deitado cabe nela. `left` é onde ela começa. */
   bed: { left: 3, baby: [50, 16], teen: [60, 18], adult: [74, 21] },
   /** Onde fica o tesouro em cada idade: logo depois da caminha. */

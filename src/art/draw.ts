@@ -2,6 +2,7 @@ import { ARTS } from '../species/arts';
 import { BAL } from '../data/balance';
 import type { Stage } from '../species/species';
 import { Px, type Color, type Ramp } from './px';
+import { bricks, leaves, rim, soften, speckle, tiles, wood } from './texture';
 
 /** Desenho por código de cada arte. Um PNG em assets/ com o mesmo nome entra no lugar. */
 function mouse(f: 0 | 1): Px {
@@ -177,8 +178,29 @@ function book(): Px {
   for (const [x, y] of [[13, 9], [12, 11], [14, 11], [13, 13], [11, 13], [12, 15]]) p.set(x, y, 'yellow');
   return p;
 }
+/** A matéria de cada objeto. O desenho e a base continuam os mesmos. */
+const MATTER: Record<string, (p: Px) => Px> = {
+  tree: (p) => leaves(wood(p, ['plum', 'red'], true)),
+  fence: (p) => wood(p, ['white', 'silver'], true),
+  rock: (p) => leaves(speckle(p, ['slate', 'silver', 'dusk'])),
+  boat: (p) => wood(p, ['red', 'orange', 'plum']),
+  swing: (p) => wood(p, ['red', 'orange', 'yellow']),
+  'swing-frame': (p) => wood(p, ['red', 'orange']),
+  seat: (p) => wood(p, ['yellow']),
+  fountain: (p) => speckle(p, ['silver', 'slate']),
+  // Pedra nas torres, telha nos telhados.
+  castle: (p) => tiles(bricks(p, ['silver', 'slate', 'white'], [0, 18, 60, 44]), ['red', 'plum'], [0, 0, 60, 29]),
+  'windmill-pole': (p) => wood(p, ['silver', 'slate'], true),
+  windmill: (p) => wood(p, ['silver', 'slate'], true),
+  telescope: (p) => wood(p, ['orange', 'red'], true),
+};
 function home(id: string): Px {
-  if (id.startsWith('bed')) return bedOf(id);
+  if (id.startsWith('bed')) return rim(soften(bedOf(id)));
+  const p = raw(id);
+  return rim(soften(MATTER[id] ? MATTER[id](p) : p));
+}
+/** O desenho de cada objeto, ainda liso. */
+function raw(id: string): Px {
   switch (id) {
     case 'tree': {
       const p = new Px(56, 64);
@@ -189,7 +211,7 @@ function home(id: string): Px {
       return p;
     }
     // Na vitrine, inteiro; na cena, o mastro e as pás, que giram.
-    case 'windmill': { const p = new Px(25, 60), put = (s: Px, x0: number, y0: number) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.get(x, y); if (c) p.set(x + x0, y + y0, c); } }; put(home('windmill-pole'), 3, 8); put(home('blades'), 0, 1); return p; }
+    case 'windmill': { const p = new Px(25, 60), put = (s: Px, x0: number, y0: number) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.get(x, y); if (c) p.set(x + x0, y + y0, c); } }; put(raw('windmill-pole'), 3, 8); put(raw('blades'), 0, 1); return p; }
     case 'windmill-pole': return new Px(18, 52).poly([[7, 51], [8, 3], [10, 3], [11.5, 51]], 'silver').poly([[9.5, 51], [9.5, 3], [10, 3], [11.5, 51]], 'slate').outline();
     case 'blades': {
       const p = new Px(25, 25), c = 12;
@@ -220,7 +242,7 @@ function home(id: string): Px {
     }
     case 'boat': return new Px(36, 30).rect(17, 1, 1, 20, 'plum').poly([[19, 3], [31, 17], [19, 17]], 'white').poly([[25, 10], [31, 17], [25, 17]], 'silver').poly([[16, 6], [16, 17], [7, 17]], 'orange').poly([[2, 20], [34, 20], [29, 28], [7, 28]], 'red').rect(3, 20, 31, 2, 'orange').rect(8, 26, 21, 2, 'plum').outline();
     // Na vitrine, inteiro; na cena, a armação e o assento são peças separadas.
-    case 'swing': { const p = home('swing-frame'), s = home('seat'); for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.get(x, y); if (c) p.set(x + 16, y + 4, c); } return p; }
+    case 'swing': { const p = raw('swing-frame'), s = raw('seat'); for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.get(x, y); if (c) p.set(x + 16, y + 4, c); } return p; }
     case 'swing-frame': {
       const p = new Px(48, 48);
       p.line(8, 47, 14, 3, 'red').line(9, 47, 15, 3, 'plum').line(20, 47, 15, 3, 'red').line(28, 47, 33, 3, 'red').line(39, 47, 33, 3, 'red').line(40, 47, 34, 3, 'plum').rect(10, 2, 29, 2, 'orange').outline();
@@ -507,8 +529,8 @@ export function draw(id: string): Px {
   if (group === 'home') return home(name);
   if (group === 'treat') return treat(name);
   if (ARTS[group]) return ARTS[group].draw(id.slice(group.length + 1));
-  if (id.startsWith('thing/bed')) return bedOf(name);
-  if (id.startsWith('thing/hoard-')) return hoard(Number(id.slice(12)));
+  if (id.startsWith('thing/bed')) return rim(soften(bedOf(name)));
+  if (id.startsWith('thing/hoard-')) return rim(hoard(Number(id.slice(12))));
   switch (id) {
     case 'thing/mouse-1': return mouse(0);
     case 'thing/mouse-2': return mouse(1);

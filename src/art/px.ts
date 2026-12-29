@@ -4,21 +4,28 @@ export const PAL = {
   navy: 0x29366f, blue: 0x3b5dc9, sky: 0x41a6f6, cyan: 0x73eff7, white: 0xf4f4f4, silver: 0x94b0c2, slate: 0x566c86, dusk: 0x333c57,
 } as const;
 export type Color = keyof typeof PAL;
+/** Um meio-tom: a mistura de duas cores da paleta, em partes iguais. Quem troca as cores troca as duas e refaz a mistura. */
+export type Tone = Color | `${Color}+${Color}`;
+export const mid = (a: Color, b: Color): Tone => (a === b ? a : a < b ? `${a}+${b}` : `${b}+${a}`);
+export function rgbOf(t: Tone, swap: Partial<Record<Color, Color>> = {}): number {
+  const [a, b = a] = (t.split('+') as Color[]).map((c) => PAL[swap[c] ?? c]);
+  return a === b ? a : [16, 8, 0].reduce((sum, k) => sum | ((((a >> k) & 255) + ((b >> k) & 255)) >> 1) << k, 0);
+}
 /** Sombra, base e luz. */
 export type Ramp = readonly [Color, Color, Color];
 type P = readonly [number, number];
 
 /** Uma grade de pixels com formas simples. Luz do alto, à direita. */
 export class Px {
-  readonly d: (Color | null)[];
+  readonly d: (Tone | null)[];
   constructor(readonly w: number, readonly h: number) { this.d = new Array(w * h).fill(null); }
-  get(x: number, y: number): Color | null { return x < 0 || y < 0 || x >= this.w || y >= this.h ? null : this.d[y * this.w + x]; }
-  set(x: number, y: number, c: Color | null): this {
+  get(x: number, y: number): Tone | null { return x < 0 || y < 0 || x >= this.w || y >= this.h ? null : this.d[y * this.w + x]; }
+  set(x: number, y: number, c: Tone | null): this {
     x = Math.round(x); y = Math.round(y);
     if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c;
     return this;
   }
-  rect(x: number, y: number, w: number, h: number, c: Color | null): this {
+  rect(x: number, y: number, w: number, h: number, c: Tone | null): this {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c);
     return this;
   }
@@ -32,7 +39,7 @@ export class Px {
     }
     return this;
   }
-  poly(pts: P[], c: Color): this {
+  poly(pts: P[], c: Tone): this {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       let inside = false;
       for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -43,7 +50,7 @@ export class Px {
     }
     return this;
   }
-  line(x0: number, y0: number, x1: number, y1: number, c: Color): this {
+  line(x0: number, y0: number, x1: number, y1: number, c: Tone): this {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
     for (let i = 0; i <= n; i++) this.set(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, c);
     return this;
@@ -68,7 +75,7 @@ export class Px {
   }
   rgba(): Uint8ClampedArray<ArrayBuffer> {
     const out = new Uint8ClampedArray(this.w * this.h * 4);
-    this.d.forEach((c, i) => { if (c) { const v = PAL[c]; out.set([v >> 16, (v >> 8) & 255, v & 255, 255], i * 4); } });
+    this.d.forEach((c, i) => { if (c) { const v = rgbOf(c); out.set([v >> 16, (v >> 8) & 255, v & 255, 255], i * 4); } });
     return out;
   }
 }

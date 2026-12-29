@@ -87,6 +87,8 @@ export class Sky {
   /** Sombras de agora, e a luz que banha os bichos. */
   rays: Rays = { dx: 0, dy: 0.2, alpha: 0, color: 0x1a1c2c };
   ambient = 0xffffff;
+  /** O astro que brilha agora, na vista: onde, com que cor e quanto. A lagoa o reflete. */
+  star: { x: number; color: number; k: number } | null = null;
   private now: Look = look({});
   amount: Record<Amount, number> = { sunny: 0, haze: 0, snow: 0, rain: 0, wind: 0, fog: 0, petals: 0, rainbow: 0 };
   /** Desenho do raio de agora; o momento e o lugar quem decide é o Pet. */
@@ -192,10 +194,13 @@ export class Sky {
   /** O sol e a lua do dia comum, no caminho deles; o sol grande do calor e do poder, ou a lua cheia; e a aurora do cristal de gelo. */
   private bodies(sun: { side: number; up: number }, moon: { side: number; up: number }, clear: number, night: number, dusk: number): void {
     const g = this.lamp.clear(), plain = clear * (1 - this.amount.sunny);
+    this.star = this.amount.sunny > 0.3 ? { x: this.sunX, color: night > 0.5 ? 0xf4f4f4 : 0xffcd75, k: this.amount.sunny } : null;
     for (const [b, lune] of [[sun, false], [moon, true]] as const) {
       const k = plain * soft(b.up * 5);
       if (k < 0.02) continue;
-      const x = Math.round(this.w * (0.5 + 0.43 * b.side)), y = Math.round(46 - 35 * b.up), low = !lune && b.up < 0.45;
+      const px = this.w * (0.5 + 0.43 * b.side);
+      this.star ??= { x: px, color: lune ? 0xf4f4f4 : b.up < 0.45 ? 0xffb070 : 0xfff0c0, k };
+      const x = Math.round(px), y = Math.round(46 - 35 * b.up), low = !lune && b.up < 0.45;
       for (const [r, a] of [[17, 0.07], [11, 0.1], [8, 0.14]]) g.circle(x, y, r).fill({ color: lune ? 0x94b0c2 : 0xffcd75, alpha: a * k });
       g.circle(x, y, 5).fill({ color: lune ? 0xf4f4f4 : low ? 0xef7d57 : 0xffcd75, alpha: k });
       if (lune) g.circle(x - 2, y - 1, 1.3).circle(x + 1.5, y + 2, 1).fill({ color: 0x94b0c2, alpha: k }); else g.circle(x, y, 3.4).fill({ color: low ? 0xffcd75 : 0xf4f4f4, alpha: k });

@@ -2,7 +2,7 @@ import { Texture } from 'pixi.js';
 import { SPECIES } from '../species';
 import { draw } from './draw';
 import { ART, type ArtDef } from './manifest';
-import { PAL, type Color } from './px';
+import { mid, PAL, rgbOf, type Color } from './px';
 
 /** PNGs que existirem em assets/ substituem o desenho por código. Vão embutidos no HTML final. */
 const files = import.meta.glob('/assets/**/*.png', { eager: true, query: '?inline', import: 'default' }) as Record<string, string>;
@@ -38,7 +38,9 @@ const COVERS: Record<string, Partial<Record<Color, Color>>> = { 'book-blue': { r
 const swapOf = (key: string) => { const [sp, v] = key.split(':'); if (sp === 'cover') return COVERS[v] ?? {}; return SPECIES.find((s) => s.id === sp)?.variants[v]?.swap ?? {}; };
 /** Troca as cores da paleta pelas da variação. */
 function recolor(from: HTMLCanvasElement, el: string): HTMLCanvasElement {
-  const swap = new Map<number, number>(Object.entries(swapOf(el)).map(([a, b]) => [PAL[a as Color], PAL[b as Color]]));
+  // Cada cor e cada meio-tom da paleta, com o que vira nesta variação.
+  const to_ = swapOf(el), names = Object.keys(PAL) as Color[];
+  const swap = new Map<number, number>(names.flatMap((a, i) => names.slice(i).map((b): [number, number] => [rgbOf(mid(a, b)), rgbOf(mid(a, b), to_)])));
   const c = document.createElement('canvas');
   c.width = from.width;
   c.height = from.height;
