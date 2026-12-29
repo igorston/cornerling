@@ -38,6 +38,7 @@ export function glide(p: Pet, dt: number): void {
   const top = clamp(p.headroom - p.build.tall - 11, 3, 14);
   if (p.step === 0 && p.go(p.target, BAL.speed.glide, dt)) p.step = 1;
   p.fly(p.step ? 0 : top, 16, dt);
+  if (p.y > 2) p.stamp('moments:fly');
   if (p.step && p.y <= 0) p.finish();
 }
 export function land(p: Pet, dt: number): void {
@@ -84,7 +85,7 @@ export function bathe(p: Pet, dt: number): void {
   if (p.step === 0) return p.settle(out, 1, dt);
   if (p.step === 1) {
     p.pose = 'walk';
-    if (p.go(deep, BAL.speed.slowWalk, dt)) { p.step = 2; p.t = 0; p.wait = 12 + p.rnd() * 14; p.facing = -1; }
+    if (p.go(deep, BAL.speed.slowWalk, dt)) { p.step = 2; p.t = 0; p.wait = 12 + p.rnd() * 14; p.facing = -1; p.stamp('moments:bath'); }
     return;
   }
   if (p.step === 2) {
@@ -120,6 +121,7 @@ export function hoard(p: Pet, dt: number): void {
 export function shade(p: Pet, dt: number): void {
   if (!p.aim) return p.finish();
   if (p.step === 0) return p.settle(p.aim.x - 8, 1, dt);
+  p.stamp('toys:tree');
   p.hold('sit', 18);
 }
 /** Entra na moradia e espera o clima que ele detesta passar, olhando para fora de vez em quando. */
@@ -134,6 +136,7 @@ export function shelter(p: Pet, dt: number): void {
 export function stargaze(p: Pet, dt: number): void {
   if (!p.starry || !p.aim) return p.finish();
   if (p.step === 0) return p.settle(Math.max(16, p.aim.x - p.reach - 9), 1, dt);
+  p.stamp('toys:telescope');
   p.pose = p.t < 9 ? 'look' : p.t < 17 ? 'gaze' : 'sit';
   if (p.t > 22) p.finish();
 }
@@ -141,7 +144,7 @@ export function stargaze(p: Pet, dt: number): void {
 export function perch(p: Pet, dt: number): void {
   if (!p.aim) return p.finish();
   if (p.step === 0) return p.settle(p.aim.x, -1, dt);
-  if (p.step === 1) { p.pose = p.flies ? 'glide' : 'hop'; if (p.fly(9, 24, dt)) { p.step = 2; p.t = 0; } return; }
+  if (p.step === 1) { p.pose = p.flies ? 'glide' : 'hop'; if (p.fly(9, 24, dt)) { p.stamp('toys:rock'); p.step = 2; p.t = 0; } return; }
   p.pose = p.t < 5 ? 'proud' : 'sit';
   if (p.t > 16) p.leave();
 }

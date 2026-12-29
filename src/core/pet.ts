@@ -8,6 +8,7 @@ import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
 import { playOf, toysOf } from './acts/toys';
 import { hoardSize, isTreat, isYard, itemById, type Decor, type Worn } from './shop';
+import { isStamp, stampsOf, type Page } from './stamps';
 import { fits, freeSpot, usual, type Placed } from './yard';
 import { climateOf, isWet, type Sky } from './sky';
 import { updateVisits, type Visitor } from './visit';
@@ -30,7 +31,7 @@ export interface Body { x: number; y: number; z: number; vx: number; vy: number;
 /** Fatos que a interface narra para leitores de tela. */
 export type Event =
   | 'scorch' | 'healed' | 'grew' | 'egg' | 'ready' | 'hatched' | 'left' | Night | 'weather' | 'pause' | 'coin'
-  | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'focusOff' | 'focusLong' | 'suitor' | 'paired';
+  | 'stamp' | 'page' | 'rainbow' | 'visit' | 'gift' | 'focusOn' | 'focusDone' | 'focusOff' | 'focusLong' | 'suitor' | 'paired';
 /** Ele lê ao seu lado. `end` é 0 quando não há hora para acabar. */
 /** Para onde ele sopra agora. A cena sabe onde fica a boca; `to` é o alvo, se houver um. */
 export interface JetState { aim: 'front' | 'ground' | 'bar'; power: number; to: { x: number; y: number } | null; }
@@ -75,6 +76,9 @@ export class Pet {
   egg: Egg | null = null;
   album: Relative[] = [];
   cards: Postcard[] = [];
+  /** Figurinhas do álbum e quando cada uma veio; e até quando você já as viu. */
+  stamps: Record<string, number> = {};
+  stampsSeen = 0;
   house: string[] = [];
   worn: Worn = {};
   /** O cantinho: moradia, caminha e capa do livro. */
@@ -451,6 +455,7 @@ export class Pet {
     if (stays) this.visitors = this.visitors.filter((o) => o !== v);
     else { v.suitor = undefined; v.left = 0; }
     this.events.push('paired');
+    this.stamp('moments:nest');
   }
 
   owns(id: string): boolean { return this.house.includes(id); }
@@ -466,6 +471,7 @@ export class Pet {
     this.coins -= this.priceOf(id);
     this.house.push(id);
     if (isYard(it)) this.place(id); else this.use(id);
+    if (id === 'den-3') this.stamp('moments:den');
     // Vê o tesouro diminuir, desconfia, e depois se orgulha da novidade.
     this.react = { kind: 'glare', t: 2.5 };
     this.prideT = 60;
@@ -556,7 +562,35 @@ export class Pet {
     q.focus += due;
     this.coins += due;
     this.events.push(due ? 'focusDone' : 'focusOff');
+    if (done) this.stamp('moments:focus');
     if (this.act === 'read' || this.act === 'nag') this.finish(done ? 'cheer' : 'rest');
+  }
+  /** Cola uma figurinha, se for nova. Completar uma página rende moedas, uma vez. */
+  stamp(id: string): void {
+    if (id in this.stamps || !isStamp(this.sp, id)) return;
+    this.stamps[id] = this.now;
+    const page = stampsOf(this.sp, id.slice(0, id.indexOf(':')) as Page, this.forever, this.stamps);
+    const done = page.every((s) => s in this.stamps);
+    if (done) this.coins += BAL.stamps.page;
+    this.events.push(done ? 'page' : 'stamp');
+  }
+  /** Conheceu alguém: o elemento e o temperamento dele. */
+  meet(who: { element: string; temper?: string }): void { this.stamp(`ways:element-${who.element}`); if (who.temper) this.stamp(`ways:temper-${who.temper}`); }
+  /** Quem já jogava ganha as figurinhas do que já viveu, sem aviso. */
+  private remember(): void {
+    const l = this.life, had = this.album.length > 0;
+    if (!this.unborn) {
+      this.meet(l);
+      this.stamp('moments:born');
+      if (l.stage !== 'baby') this.stamp('moments:teen');
+      if (l.stage === 'adult') this.stamp('moments:adult');
+    }
+    for (const r of this.album) { this.meet(r); if (r.mate) this.meet({ element: r.mate.element }); }
+    if (had) for (const m of ['teen', 'adult', 'egg', 'nest', 'goodbye']) this.stamp(`moments:${m}`);
+    for (const c of this.cards) this.stamp(`places:${c.place % this.sp.places.length}`);
+    if (this.owns('den-3')) this.stamp('moments:den');
+    this.events = this.events.filter((e) => e !== 'stamp' && e !== 'page');
+    this.stampsSeen = this.now;
   }
   /** As contas de moedas do dia, que recomeçam à meia-noite. */
   private today(): Pet['purse'] {
@@ -609,6 +643,9 @@ export class Pet {
     if (this.bug) this.bug.t += dt;
     if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
     const c = this.climate;
+    if (c && !this.asleep) this.stamp(`sky:${c}`);
+    if (this.rainbowT > 0) this.stamp('sky:rainbow');
+    if (this.hoard >= 5) this.stamp('moments:treasure');
     // Dentro de casa, o clima ruim não incomoda, e o incômodo passa.
     const bad = !!c && this.variant.feels[c].like < 0;
     this.irked = bad && !this.indoors ? this.irked + dt : Math.max(0, this.irked - dt * (bad ? BAL.den.ease[this.den - 1] : 2));
@@ -707,7 +744,7 @@ export class Pet {
   private advance(present: boolean): void {
     const days = ageDays(this.life, this.now), stage = stageAt(days);
     if (stage !== this.life.stage) {
-      if (!present) this.life.stage = stage;
+      if (!present) { this.life.stage = stage; this.stamp(`moments:${stage}`); }
       else if (!this.must.includes('grow') && this.act !== 'grow') this.must.push('grow');
     }
     if (this.forever && this.egg && this.act !== 'farewell' && !this.must.includes('farewell')) this.cancelEgg();
@@ -718,7 +755,7 @@ export class Pet {
     if (this.eggReady && !this.wasReady) { this.wasReady = true; this.events.push('ready'); }
     if (this.album.length && this.cardAt && this.now > this.cardAt) {
       const every = BAL.postcardDays * DAY, n = Math.min(3, 1 + Math.floor((this.now - this.cardAt) / every));
-      for (let i = 0; i < n; i++) this.cards.unshift({ gen: pick(this.album, this.rnd).gen, place: Math.floor(this.rnd() * 1000), at: this.now });
+      for (let i = 0; i < n; i++) { const place = Math.floor(this.rnd() * 1000); this.cards.unshift({ gen: pick(this.album, this.rnd).gen, place, at: this.now }); this.stamp(`places:${place % this.sp.places.length}`); }
       this.cards.length = Math.min(this.cards.length, 12);
       this.cardAt = this.now + every;
     }
@@ -727,6 +764,7 @@ export class Pet {
     this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0, mate: null };
     this.wasReady = false;
     this.events.push('egg');
+    this.stamp('moments:egg');
   }
 
   /** No modo "para sempre", o ovo que havia deixa de existir. */
@@ -1233,6 +1271,8 @@ export class Pet {
     if (d.act === 'held') this.begin(this.y > 0 ? 'land' : 'rest');
     else if (d.act in RUN) { this.act = d.act; if (typeof d.pose === 'string') this.pose = d.pose as Pose; }
     else this.begin('rest');
+    this.stamps = Object.fromEntries(Object.entries(d.stamps ?? {}).filter(([id, at]) => isStamp(sp, id) && Number.isFinite(at))) as Record<string, number>;
+    if (!d.stamps) this.remember();
     this.wasReady = this.eggReady;
     // No ovo só fica quem tem ovo.
     if (this.unborn && !this.egg) this.unborn = false;
@@ -1249,9 +1289,9 @@ export class Pet {
 const SIMPLE = [
   'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
   'wait', 'target', 'unborn', 'z', 'tz', 'readAt', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
-  'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'house', 'purse', 'drops', 'tufts', 'tuft',
+  'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'stampsSeen', 'house', 'purse', 'drops', 'tufts', 'tuft',
 ];
-const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'yard', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
+const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'yard', 'stamps', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;

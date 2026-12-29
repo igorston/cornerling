@@ -4,6 +4,7 @@ import type { Req, Verdict } from '../core/requests';
 import type { Sky } from '../core/sky';
 import type { Sex } from '../core/life';
 import type { Climate } from '../species/species';
+import type { Moment, Page } from '../core/stamps';
 import type { Step } from '../core/steps';
 import type { Slot, Spot } from '../core/shop';
 import type { Season } from './calendar';
@@ -53,6 +54,7 @@ export const TXT = {
     scorch: '{Ele|Ela} perdeu a paciência e estragou a barra. Os botões vão se recuperar aos poucos.', healed: 'A barra se recuperou.', grew: '{Ele|Ela} cresceu!',
     egg: 'Há um ovo na cena.', ready: 'O ovo está pronto para abrir. Use o botão Abrir o ovo.', hatched: 'O filhote nasceu!', left: '{O adulto|A adulta} partiu rumo ao horizonte. Dê um nome ao filhote na Ficha.',
     fire: '{Ele|Ela} acendeu uma fogueira.', crystal: '{Ele|Ela} ergueu um cristal de gelo que brilha.', glow: '{Ele|Ela} fez nascer cogumelos que brilham.', weather: '{Ele|Ela} mudou o tempo.', pause: '{Ele|Ela} se espreguiça e vai beber água.', coin: '{Ele|Ela} juntou todas as moedas.',
+    stamp: 'Figurinha nova no álbum.', page: 'Página do álbum completa! {Ele|Ela} ganhou moedas.',
     rainbow: 'Apareceu um arco-íris.', visit: 'Chegou uma visita.', gift: 'A visita deixou uma moeda.', focusOn: '{Ele|Ela} abriu um livro e começou a ler.', focusDone: 'O foco terminou. {Ele|Ela} ganhou moedas pela leitura.', focusLong: '{Ele|Ela} está lendo há muito tempo e olha para você: talvez seja hora de encerrar o foco.', focusOff: '{Ele|Ela} fechou o livro.',
     suitor: 'Chegou alguém de fora para {conhecê-lo|conhecê-la}. Use o botão Apresentar.', paired: 'Os dois formaram um casal.',
   } as Record<Event, string>,
@@ -90,6 +92,17 @@ export const TXT = {
   loadBad: 'Este arquivo não é uma cópia válida.',
   loadDone: 'Cópia restaurada.',
   unborn: 'Um ovo, pronto para abrir. Use o botão Abrir o ovo.',
+  stamps: {
+    family: 'Família', pages: { ways: 'Jeitos', sky: 'Céu', moments: 'Momentos', places: 'Cartões', toys: 'Brincadeiras' } as Record<Page, string>,
+    next: 'Próxima página', back: 'Página anterior', total: (n: number, all: number) => `${n} de ${all} figurinhas`, fresh: 'nova', missing: 'falta encontrar', secret: '???', on: (day: string) => `Desde ${day}.`, full: 'Página completa!',
+    rainbow: 'arco-íris',
+    hints: { element: 'Nasce assim, ou chega de visita.', temper: 'É de nascença, ou vem de visita.', places: 'Vem nos cartões de quem partiu.', toys: 'Deixe no quintal.', sky: 'Espere um dia assim.', spring: 'Só com o poder das asas.', rainbow: 'Às vezes, depois da chuva.' },
+    moments: {
+      born: ['Nasceu', 'Abra o ovo.'], teen: ['Cresceu', 'Com 2 dias de vida.'], adult: ['Adulto', 'Com 7 dias de vida.'], held: ['No colo', 'Arraste para pegar.'], fly: ['Voou', 'Ele voa quando quer.'], bath: ['Na lagoa', 'Toma banho em dias secos.'],
+      hunt: ['O ratinho', 'Caça quando tem fome.'], graze: ['Capim fresco', 'Pasta quando tem fome.'], visit: ['Uma visita', 'Chega sem avisar.'], focus: ['Lemos juntos', 'Fique 15 min no foco.'], light: ['Luz da noite', 'Prepara ao anoitecer.'], ritual: ['Ritual das asas', 'Muda o tempo sozinho.'],
+      treasure: ['Tesouro grande', 'Junte 160 moedas.'], den: ['Casa dos sonhos', 'Moradia no nível 3.'], egg: ['O ovo', 'O adulto bota um.'], nest: ['O ninho', 'Apresente o par.'], goodbye: ['Até logo', 'O adulto parte um dia.'],
+    } as Record<Moment, [name: string, hint: string]>,
+  },
   arrange: {
     title: 'Arrumar a casa', how: (n: number, most: number) => `Arraste, ou use as setas. ${n} de ${most}.`, pick: 'Escolha o que colocar.', none: 'Compre algo para o quintal, na Lojinha.', shelf: 'Guardados', put: 'Colocar', store: 'Guardar', done: 'Pronto',
     now: (x: number, z: number) => `Coluna ${x}, fileira ${z}.`,

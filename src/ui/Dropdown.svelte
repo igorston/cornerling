@@ -20,7 +20,7 @@
 
 <div class="menu frame" role="menu" aria-label={TXT.menu} tabindex="-1" bind:this={list} onkeydown={keys}>
   {#each SCREENS as s (s)}
-    <button type="button" role="menuitem" tabindex="-1" data-go={s} onclick={() => choose(s)} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl(`icon/${ICONS[s]}`)} alt="" />{TXT.screens[s]}</button>
+    <button type="button" role="menuitem" tabindex="-1" data-go={s} onclick={() => choose(s)} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl(`icon/${ICONS[s]}`)} alt="" />{TXT.screens[s]}{#if s === 'album' && ui.fresh}<i class="new">{ui.fresh}<span class="sr"> {TXT.stamps.fresh}</span></i>{/if}</button>
   {/each}
   <button type="button" role="menuitem" tabindex="-1" onclick={arrange} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl('icon/arrange')} alt="" />{TXT.arrange.title}</button>
 </div>
@@ -33,6 +33,7 @@
   button:focus { background: #3b5dc9; outline: none; }
   button:focus::before { opacity: 1; }
   button:focus-visible { outline: 2px solid #ffcd75; outline-offset: -2px; }
+  .new { margin-left: auto; padding: 0 3px 0 5px; font: 16px/16px var(--pix); color: #1a1c2c; background: #ffcd75; }
   img { width: var(--px); height: var(--px); image-rendering: pixelated; }
   @media (forced-colors: active) { button:focus { outline: 3px solid Highlight; outline-offset: -3px; } }
 </style>

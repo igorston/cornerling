@@ -42,6 +42,8 @@ export const BAL = {
   /** Moedas: só com tédio e sem atenção há este tempo. */
   /** Brincar com as coisas da casa: vontade, diversão, goles da fonte, e as medidas do balanço (altura do eixo e corda). */
   toy: { pull: 2.2, fun: 6, sip: 8, swing: { pivot: 43, rope: 27 } },
+  /** Álbum: moedas ao completar uma página. */
+  stamps: { page: 15 },
   /** Missões do começo: moedas por missão, e a mais na última. */
   steps: { each: 2, all: 10 },
   /** Moradia: ajuda, sem anular o clima ruim. Lá dentro, o clima que ele detesta para de incomodar, e o incômodo some `ease` vezes mais rápido que o tempo, por nível. `stay` é quanto fica abrigado, em segundos, e `pull`, a vontade de entrar. */

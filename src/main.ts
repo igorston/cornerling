@@ -109,6 +109,7 @@ async function start(): Promise<void> {
     ui.focusFor = pet.focus ? pet.focusFor : null;
     ui.canFloat = floating.supported;
     ui.wide = scene.zoom < 0;
+    ui.fresh = Object.values(pet.stamps).filter((at) => at > pet.stampsSeen).length;
     if (ui.title === 'menu') ui.saveLine = pet.unborn ? TXT.title[pet.sp.family === 'pair' ? 'nest' : 'egg'] : fit([pet.life.name || pet.sp.name, pet.sp.stages[pet.life.stage], TXT.gen(pet.life.gen)].join(', '), pet.life.sex);
     ui.open = !ui.title && !ui.arrange && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);
     // Uma dica por vez, só com a barra aberta, e cada uma uma única vez.
@@ -247,7 +248,7 @@ async function start(): Promise<void> {
     app.render();
     // Na janela estreita, a vista desliza até o objeto na mão, e os botões vão junto.
     if (ui.arrange && scene.camera.moving) ui.frame++;
-    for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['left', 'grew', 'egg', 'paired', 'focusDone', 'hatched'].includes(e)) ui.rev++; if (e === 'hatched' && ui.title === 'egg') bornT = 3; persist(); }
+    for (const e of pet.events.splice(0)) { say(own(e, TXT.events[e])); if (['stamp', 'page', 'left', 'grew', 'egg', 'paired', 'focusDone', 'hatched'].includes(e)) ui.rev++; if (e === 'hatched' && ui.title === 'egg') bornT = 3; persist(); }
     // O filhote aparece, comemora, e só então vem a apresentação dele.
     if (bornT > 0 && (bornT -= dt) <= 0 && ui.title === 'egg') ui.title = 'born';
     touch = Math.max(0, touch - dt);

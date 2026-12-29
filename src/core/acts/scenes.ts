@@ -60,6 +60,7 @@ export function ritual(p: Pet): void {
     p.prideT = 20;
     p.add('energy', -4);
     p.events.push('weather');
+    p.stamp('moments:ritual');
   }
   if (t > 7) p.finish();
 }
@@ -80,6 +81,7 @@ export function campfire(p: Pet, dt: number): void {
     p.lit = night;
     p.fire = BAL.campfireFor;
     p.events.push(p.lit);
+    p.stamp('moments:light');
     p.burst('spark', 3);
     p.finish('cozy');
   }

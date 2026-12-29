@@ -71,6 +71,7 @@ export function toy(p: Pet, dt: number): void {
 function played(p: Pet): void {
   p.add('fun', BAL.toy.fun);
   if (p.toy === 'fountain') p.add('water', BAL.toy.sip);
+  p.stamp(`toys:${p.toy}`);
   p.finish();
 }
 /** O filhote cabe no assento: sobe com o balanço parado, vai e volta, e espera parar para descer. */
@@ -90,5 +91,5 @@ function ride(p: Pet, dt: number): void {
   p.x = x - Math.sin(p.swing) * rope;
   p.y = pivot - Math.cos(p.swing) * rope;
   if (p.t > 4 && p.t - dt <= 4) p.burst('heart', 1);
-  if (p.t > 12 && p.sway < 0.03) { p.sway = 0; p.add('fun', BAL.toy.fun); p.leave(); }
+  if (p.t > 12 && p.sway < 0.03) { p.sway = 0; p.add('fun', BAL.toy.fun); p.stamp('toys:swing'); p.leave(); }
 }

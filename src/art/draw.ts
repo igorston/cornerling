@@ -259,6 +259,29 @@ function item(id: string): Px {
     default: throw new Error(`Enfeite desconhecido: ${id}`);
   }
 }
+/** Paisagens em miniatura do álbum: um céu, um chão, e o que faz daquele tempo o que ele é. */
+function stamp(id: string): Px {
+  const p = new Px(26, 20), land = (c: Color, top: Color) => p.rect(0, 14, 26, 6, c).rect(0, 14, 26, 1, top), sky = (a: Color, b: Color) => { p.rect(0, 0, 26, 14, a); for (let y = 7; y < 14; y++) for (let x = 0; x < 26; x++) if ((x + y) % 2 || y > 10) p.set(x, y, b); return p; };
+  const cloud = (x: number, y: number, r: Ramp) => p.blob(x, y, 5, 2.6, r).blob(x + 5, y + 1, 4, 2.2, r), dark: Ramp = ['dusk', 'slate', 'silver'], light: Ramp = ['silver', 'white', 'white'];
+  switch (id) {
+    case 'sky-sun': sky('sky', 'cyan').blob(18, 6, 3.6, 3.6, ['yellow', 'yellow', 'white']); land('green', 'lime'); break;
+    case 'sky-heat': sky('orange', 'yellow').blob(13, 6, 4.6, 4.6, ['yellow', 'white', 'white']); land('orange', 'yellow'); for (const x of [3, 12, 20]) p.rect(x, 11, 4, 1, 'white'); break;
+    case 'sky-cold': sky('silver', 'white'); land('teal', 'cyan'); p.poly([[2, 14], [9, 5], [16, 14]], 'slate').poly([[6, 9], [9, 5], [12, 9]], 'white').poly([[12, 14], [19, 7], [26, 14]], 'silver'); break;
+    case 'sky-rain': sky('slate', 'silver'); cloud(9, 4, dark); land('teal', 'green'); for (const [x, y] of [[5, 8], [10, 10], [15, 8], [20, 10], [8, 12], [18, 12]]) p.rect(x, y, 1, 2, 'cyan'); break;
+    case 'sky-storm': sky('ink', 'navy'); cloud(9, 4, ['ink', 'dusk', 'slate']); land('ink', 'teal'); p.line(15, 6, 12, 10, 'yellow').line(12, 10, 15, 10, 'yellow').line(15, 10, 12, 14, 'yellow'); break;
+    case 'sky-snow': sky('silver', 'white'); cloud(9, 4, light); land('white', 'white'); for (const [x, y] of [[4, 9], [9, 11], [14, 9], [19, 12], [22, 8], [12, 7]]) p.rect(x, y, 2, 2, 'sky').set(x, y, 'white'); break;
+    case 'sky-wind': sky('sky', 'cyan'); land('green', 'lime'); for (const [x, y, w] of [[3, 4, 12], [9, 7, 13], [2, 10, 9]] as const) p.rect(x, y, w, 1, 'white').set(x + w, y - 1, 'white'); p.rect(18, 4, 2, 1, 'orange').rect(6, 12, 2, 1, 'lime'); break;
+    case 'sky-fog': sky('silver', 'white'); land('slate', 'silver'); for (const [x, y, w] of [[0, 6, 18], [6, 9, 20], [0, 12, 15], [10, 15, 16]] as const) p.rect(x, y, w, 2, 'white'); break;
+    case 'sky-spring': sky('cyan', 'yellow'); land('green', 'lime'); for (const [x, c] of [[4, 'orange'], [10, 'red'], [16, 'yellow'], [22, 'orange']] as [number, Color][]) p.rect(x, 13, 1, 4, 'teal').rect(x - 1, 11, 3, 3, c).set(x, 12, 'white'); break;
+    case 'sky-rainbow': sky('sky', 'cyan'); land('green', 'lime'); (['red', 'orange', 'yellow', 'green', 'blue'] as Color[]).forEach((c, i) => { for (let a = 0; a <= 40; a++) { const q = (a / 40) * Math.PI, r = 11 - i; const y = 14 - Math.sin(q) * r; if (y < 14) p.set(13 + Math.cos(q) * r, y, c); } }); break;
+    case 'ritual': sky('navy', 'plum'); land('dusk', 'slate'); p.poly([[13, 1], [15, 7], [21, 9], [15, 11], [13, 17], [11, 11], [5, 9], [11, 7]], 'yellow').blob(13, 9, 2, 2, ['white', 'white', 'white']); break;
+    case 'goodbye': sky('orange', 'yellow').blob(13, 13, 5, 5, ['yellow', 'white', 'white']); land('plum', 'red'); p.line(5, 4, 7, 6, 'ink').line(7, 6, 9, 4, 'ink').line(17, 3, 18, 4, 'ink').line(18, 4, 19, 3, 'ink'); break;
+    // Um postal: paisagem, selo e o carimbo.
+    case 'card': p.rect(0, 0, 26, 20, 'white').rect(2, 2, 14, 12, 'sky').poly([[2, 14], [7, 6], [12, 14]], 'teal').poly([[8, 14], [12, 9], [16, 14]], 'green').blob(13, 4.5, 1.6, 1.6, ['yellow', 'yellow', 'white']).rect(19, 2, 5, 6, 'red').rect(20, 3, 3, 4, 'yellow').rect(18, 11, 6, 1, 'silver').rect(18, 14, 6, 1, 'silver').rect(2, 16, 10, 1, 'silver'); break;
+    default: throw new Error(`Figurinha desconhecida: ${id}`);
+  }
+  return p;
+}
 /** Manchas que cobrem um botão estragado e somem aos poucos. */
 function hurt(id: string): Px {
   const p = new Px(16, 16), noise = (x: number, y: number) => ((x * 73 + y * 151 + x * y * 17) % 97) / 97;
@@ -367,6 +390,7 @@ export function draw(id: string): Px {
   if (group === 'fx') return fx(name);
   if (group === 'item') return item(name);
   if (group === 'hurt') return hurt(name);
+  if (group === 'stamp') return stamp(name);
   if (group === 'home') return home(name);
   if (group === 'treat') return treat(name);
   if (ARTS[group]) return ARTS[group].draw(id.slice(group.length + 1));

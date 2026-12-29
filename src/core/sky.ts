@@ -28,7 +28,8 @@ export function imagined(d: Date): Sky {
   // No inverno, uma neve de vez em quando.
   if (wet && season === 2 && other < 0.3) return 'snow';
   if (wet) return r < 0.28 ? (season === 0 && hour >= 14 ? 'storm' : 'rain') : r < 0.5 ? 'drizzle' : r < 0.75 ? 'cloudy' : 'clear';
-  if (season === 2 && hour < 9 && r < 0.35) return 'fog';
+  // Até as 10 h, para quem começa o dia às 9 também ver.
+  if (season === 2 && hour < 10 && r < 0.35) return 'fog';
   // Dias inteiros mais quentes ou mais frios, conforme a estação.
   if (season === 0 && other < 0.45 && hour >= 11 && hour < 17) return 'hot';
   if (season === 2 && other < 0.45 && (hour < 11 || hour >= 17)) return 'cold';

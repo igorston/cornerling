@@ -6,7 +6,9 @@ import { RUN } from '../src/core/acts';
 import { Pet, type Act } from '../src/core/pet';
 import { Patience, REQS } from '../src/core/requests';
 import { isTreat, isYard, itemById, ITEMS } from '../src/core/shop';
+import { isStamp, pagesOf, stampsOf, type Moment } from '../src/core/stamps';
 import { complete, nextStep, STEPS } from '../src/core/steps';
+import { startVisit } from '../src/core/visit';
 import { fits, next } from '../src/core/yard';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
@@ -572,6 +574,77 @@ describe('quintal', () => {
       expect(p.pose, stage).toBe('bow');
       expect(Math.sign(o.x - p.x), stage).toBe(p.facing);
     }
+  });
+});
+
+describe('álbum', () => {
+  it('cada espécie tem só o que consegue ter, com nome, dica e arte', () => {
+    for (const sp of SPECIES) {
+      const all = pagesOf(sp, false, {}).flatMap((g) => stampsOf(sp, g, false, {}));
+      expect(new Set(all).size).toBe(all.length);
+      for (const id of all) expect(isStamp(sp, id), id).toBe(true);
+      expect(all.includes('moments:fly')).toBe(sp.moves === 'fly');
+      expect(all.includes('moments:ritual')).toBe(Object.values(sp.variants).some((v) => v.power));
+      expect(all.includes('sky:spring')).toBe(Object.values(sp.variants).some((v) => v.power === 'bloom'));
+      expect(all.filter((i) => i.startsWith('ways:element')).length).toBe(Object.keys(sp.variants).length > 1 ? Object.keys(sp.variants).length : 0);
+      for (const id of all.filter((i) => i.startsWith('sky:'))) expect(() => draw(`stamp/sky-${id.slice(4)}`)).not.toThrow();
+      for (const id of all.filter((i) => i.startsWith('moments:'))) expect(TXT.stamps.moments[id.slice(8) as Moment].length).toBe(2);
+      for (const t of Object.values(sp.tempers)) expect(() => draw(`${sp.id}/teen/${t.face}`)).not.toThrow();
+    }
+    expect([isStamp(dragon, 'sky:nada'), isStamp(dragon, 'nada'), isStamp(capybara, 'moments:fly')]).toEqual([false, false, false]);
+  });
+  it('em "para sempre", nada depende de outras gerações, e o que já se tem continua', () => {
+    const list = (have: Record<string, number>) => pagesOf(dragon, true, have).flatMap((g) => stampsOf(dragon, g, true, have));
+    for (const id of ['moments:egg', 'moments:goodbye', 'sky:spring', 'places:0']) { expect(list({})).not.toContain(id); expect(list({ [id]: 1 })).toContain(id); }
+    expect(pagesOf(dragon, true, {})).not.toContain('places');
+  });
+  it('a figurinha vem uma vez, e completar a página rende moedas uma vez', () => {
+    const p = make(), page = stampsOf(p.sp, 'toys', false, {});
+    for (const id of page) { p.stamp(id); p.stamp(id); }
+    expect(p.coins).toBe(BAL.stamps.page);
+    expect(p.events.filter((e) => e === 'stamp').length).toBe(page.length - 1);
+    expect(p.events.filter((e) => e === 'page').length).toBe(1);
+  });
+  it('o que ele vive vira figurinha', () => {
+    const p = make(90, 4, BAL.world.w);
+    Object.assign(p, { traveler: true, coinWait: 1e9 });
+    p.sky = 'rain';
+    run(p, 1);
+    expect(p.stamps).toHaveProperty('sky:rain');
+    // No colo, ele acompanha a mão, e não anda.
+    p.grab(100, 10);
+    for (let i = 0; i < 20; i++) p.update(0.05);
+    p.drop();
+    expect(p.stamps).toHaveProperty('moments:held');
+    until(p, () => p.y === 0, 5);
+    p.furnish(['fountain']);
+    p.sky = 'clear';
+    p.playWith('fountain');
+    until(p, () => 'toys:fountain' in p.stamps, 90);
+    expect(p.stamps).toHaveProperty('toys:fountain');
+  });
+  it('quem já jogava recebe o que já viveu, sem aviso nem moeda, e tudo volta do salvamento', () => {
+    const p = make(), old = JSON.parse(JSON.stringify(p.save()));
+    delete old.stamps;
+    p.coins = 0;
+    p.load({ ...old, coins: 7, house: ['den-1', 'den-2', 'den-3'], album: [{ name: 'A', element: 'ice', temper: 'hot', gen: 1, bornAt: 0, leftAt: 1 }], cards: [{ gen: 1, place: 3, at: 5 }], life: { ...old.life, gen: 2, element: 'fire', temper: 'calm', stage: 'baby' } });
+    for (const id of ['ways:element-ice', 'ways:element-fire', 'ways:temper-hot', 'ways:temper-calm', 'moments:adult', 'moments:goodbye', 'moments:den', 'places:3']) expect(p.stamps, id).toHaveProperty(id);
+    expect([p.events.includes('stamp'), p.coins]).toEqual([false, 7]);
+    const q = make();
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    expect([q.stamps, q.stampsSeen]).toEqual([p.stamps, p.stampsSeen]);
+    q.load({ ...JSON.parse(JSON.stringify(p.save())), stamps: { 'sky:sun': 5, 'sky:nada': 6, 'toys:rug': 'x' } });
+    expect(q.stamps).toEqual({ 'sky:sun': 5 });
+  });
+  it('em "para sempre", os viajantes continuam vindo, e a coleção de jeitos anda', () => {
+    let visits = 0;
+    const p = make(85, 6);
+    p.forever = true;
+    p.life.bornAt = T0 - 30 * DAY;
+    p.rnd = Math.random;
+    for (let i = 0; i < 40; i++) { p.traveler = true; startVisit(p); visits += p.visitors.length; p.visitors = []; }
+    expect(visits).toBe(40);
+    expect(Object.keys(p.stamps).filter((i) => i.startsWith('ways:')).length).toBeGreaterThan(6);
   });
 });
 

@@ -5,6 +5,7 @@ import { clamp, type Pet } from '../pet';
 
 export function held(p: Pet, dt: number): void {
   p.pose = 'held';
+  p.stamp('moments:held');
   const h = p.hand, k = Math.min(1, dt * 14), max = Math.max(6, p.headroom - p.build.tall + 2), dx = clamp(h.x, 16, p.width - 16) - p.x;
   if (Math.abs(dx) > 6) p.facing = dx > 0 ? 1 : -1;
   p.x += dx * k;

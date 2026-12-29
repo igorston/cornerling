@@ -18,6 +18,7 @@ export function grow(p: Pet, dt: number): void {
     p.life.stage = stageAt(ageDays(p.life, p.now));
     p.prideT = 120;
     p.events.push('grew');
+    p.stamp(`moments:${p.life.stage}`);
   }
   if (p.t > 4) p.finish();
 }
@@ -66,6 +67,8 @@ export function hatch(p: Pet, dt: number): void {
     p.y = 0;
     p.egg = null;
     p.unborn = false;
+    p.meet(p.life);
+    p.stamp('moments:born');
     p.needs = { ...BAL.start };
     p.events.push('hatched');
     for (let i = 0; i < 8; i++) p.emit('spark', p.x + (i - 4) * 3, 10 + (i % 3) * 5);
@@ -126,5 +129,8 @@ function nextGeneration(p: Pet, e: Egg): void {
   p.powerWait = BAL.powerAgain / 4;
   p.worn = {};
   p.events.push('left');
+  p.meet(p.life);
+  p.stamp('moments:born');
+  p.stamp('moments:goodbye');
   p.begin('look');
 }

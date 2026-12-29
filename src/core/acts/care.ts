@@ -42,6 +42,7 @@ export function hunt(p: Pet, dt: number): void {
   // Nos primeiros botes o ratinho escapa, dando meia-volta por baixo dele.
   if (p.count < 2 && p.t < 7) { p.count++; m.vx = -Math.sign(m.vx || 1) * BAL.speed.mouse * 2.4; return; }
   p.mouse = null;
+  p.stamp('moments:hunt');
   p.step = 1;
   p.t = 0;
   p.burst('spark', 4);
@@ -59,7 +60,7 @@ export function graze(p: Pet, dt: number): void {
   p.pose = 'drink';
   p.tufts[i] = Math.max(0.1, p.tufts[i] - dt * 0.25);
   p.every(0.5, dt, () => p.emit('crumb', x, 4));
-  if (p.t > 4) { p.tufts[i] = 0.1; p.tuft = -1; p.reward('food', 0, 'sit'); }
+  if (p.t > 4) { p.stamp('moments:graze'); p.tufts[i] = 0.1; p.tuft = -1; p.reward('food', 0, 'sit'); }
 }
 export function meat(p: Pet, dt: number): void {
   const m = p.meat;

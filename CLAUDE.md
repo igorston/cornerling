@@ -40,6 +40,7 @@
 - **O ritmo de quadros segue o movimento** (`window/rhythm.ts`), porque cada quadro acorda o navegador e a placa de vídeo: 30 correndo, voando, no colo ou andando com a câmera; 15 andando (um pixel por quadro, a 15 px/s); 10 parado; 6 dormindo. Só divisores de 60. `node scripts/cost.mjs` mede o consumo no uso real.
 - **Nada que se compra para a casa é só enfeite:** todo item tem o que fazer com ele, em `acts/toys.ts` (gestos em sequência) ou em ação própria. Há um teste para todas as idades e espécies.
 - **Nada salta:** troca de ação passa por `leave()`/`finish()`, nunca por `begin()` direto no meio de outra. Os testes conferem a continuidade de posição.
+- **Álbum** (`core/stamps.ts`, `Album.svelte`): figurinhas do que a pessoa já viu desta espécie, em páginas que saem dos dados da própria espécie. Ninguém tem figurinha impossível: em "para sempre", ficam de fora as que dependem de outras gerações. Coisa nova entra com `pet.stamp('página:nome')` onde ela acontece; completar uma página rende moedas uma vez. Sem prazo, sem repetidas e sem aviso na tela: só uma marca discreta no menu. `npx tsx scripts/stamps.ts` simula quanto tempo leva e lista o que nunca aparece.
 - **Moeda no chão vem antes de qualquer pedido.**
 - **Cuidar rende mais do que ignorar** (`BAL.coins`): as moedas do chão caem de tempos em tempos, com ou sem cuidado; um cuidado de que ele precisava rende moedas, até um limite por dia; insistir não rende. Os limites do dia ficam em `pet.purse`. Há um teste que compara, nas duas espécies.
 - **O que se compra é para sempre** (`pet.house`), e as moedas passam para o filhote: nada se perde na partida, nem nos ciclos. O adulto parte vestido como estava e volta assim nas visitas (`Relative.worn`). Só petisco acaba.
@@ -64,6 +65,7 @@
 | `src/core/mood.ts` | Humor, pose de cada um, e sinais de necessidade leve (`hintOf`) |
 | `src/core/life.ts`, `visit.ts` | Idade, sexo, ovo ou ninho com a parceira, herança de um ou de dois, álbum; visitas e a pretendente |
 | `src/core/shop.ts` | Enfeites, objetos do quintal, moradia, caminha, capa do livro, petiscos e tamanho do tesouro |
+| `src/core/stamps.ts` | As figurinhas do álbum: o que cada espécie pode ter, por página |
 | `src/core/yard.ts` | A grade do quintal: o que cabe onde, o lugar livre mais próximo e a conversão dos antigos lugares marcados |
 | `src/core/sky.ts` | Tempo imaginário, sorteado pela data |
 | `src/core/save.ts` | Versão 3: um estado por espécie, duas cópias com verificação, trava entre abas |
@@ -99,7 +101,7 @@ Pontos que não são óbvios:
 ## Como fazer
 
 - **Nova ação:** função em `src/core/acts/`, registro em `acts/index.ts`, peso em `decide()`, pose em `Rig.ts`, teste. Se ele puder largá-la para atender você, entre em `CASUAL`.
-- **Novo pet:** pasta em `src/species/`, com dados, arte e montagem, e uma linha em cada registro. A montagem desenha todas as poses de `Pose`, nem que seja com uma parecida. A arte inclui `<id>/egg` e `<id>/egg-cracked` (ovo ou ninho) e as cabeças `head` e `head-happy`, que o álbum usa. Acrescente a espécie ao teste de isolamento e rode `npm run balance`. A opção de trocar aparece sozinha em Opções.
+- **Novo pet:** pasta em `src/species/`, com dados, arte e montagem, e uma linha em cada registro. A montagem desenha todas as poses de `Pose`, nem que seja com uma parecida. A arte inclui `<id>/egg` e `<id>/egg-cracked` (ovo ou ninho) e as cabeças `head` e `head-happy`, que o álbum usa. Cada temperamento diz a cabeça que o mostra no álbum (`face`). Acrescente a espécie ao teste de isolamento e rode `npm run balance`. A opção de trocar aparece sozinha em Opções.
 - **Novo item da lojinha:** `src/core/shop.ts`, desenho em `item()`, `home()` ou `treat()` de `draw.ts`, `manifest.ts` e nome em `strings.ts`; se for do quintal, `base` (o que toca o chão) e `at` (lugar de costume) em `shop.ts`, e a brincadeira em `toys.ts`. Capas de livro são só cores, em `COVERS` (`textures.ts`).
 - **Nova biblioteca de produção:** rode `node scripts/third-party.mjs`.
 - **Imagens do README:** `npx tsx scripts/readme-art.ts`. Poses lado a lado, para achar peça desalinhada: `node scripts/poses.mjs saida.png` (com `capybara` como segundo argumento, a capivara; `ONLY=sit,eat BIG=1` mostra só algumas, maiores). Batida de asa, quadro a quadro: `node scripts/flight.mjs saida.png`.

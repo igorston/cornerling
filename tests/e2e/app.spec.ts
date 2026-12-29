@@ -694,6 +694,46 @@ test('arrumar a casa: com o mouse e só com o teclado, e continua igual ao reabr
   expect(errors).toEqual([]);
 });
 
+test('álbum: na janelinha, cada página cabe sem rolar, e as novas ficam marcadas até você ver', async ({ page }) => {
+  const { errors } = await boot(page);
+  const pip = await float(page);
+  await pet(page, (p) => { p.life.name = 'Brasa'; for (const s of ['sky:sun', 'sky:rainbow', 'moments:held', 'toys:swing', 'places:2']) p.stamp(s); });
+  await page.evaluate(() => { (window as any).__prefs.seen = ['drag', 'focus']; });
+  await pip.mouse.move(200, 60);
+  await pip.waitForTimeout(400);
+  await pip.getByRole('button', { name: 'Menu' }).click();
+  await pip.getByRole('menuitem', { name: /^Álbum\s*\d+\s*nova/ }).click();
+  for (const name of ['Família', 'Jeitos', 'Céu', 'Momentos', 'Cartões', 'Brincadeiras']) {
+    await expect(pip.getByRole('heading', { name: new RegExp(`^${name}`) })).toBeVisible();
+    if (name !== 'Família') {
+      const [grid, body] = await Promise.all(['.grid', '.sheet .body'].map((s) => pip.locator(s).evaluate((e) => e.scrollHeight - e.clientHeight)));
+      expect([name, Math.max(0, grid - 1), Math.max(0, body - 1)]).toEqual([name, 0, 0]);
+    }
+    await pip.screenshot({ path: shot(`90-album-${name}`) });
+    await pip.getByRole('button', { name: 'Próxima página' }).click();
+  }
+  // Deu a volta. Na página do céu, a nova está marcada, e a que falta diz como encontrar.
+  await pip.getByRole('button', { name: 'Próxima página' }).click();
+  await pip.getByRole('button', { name: 'Próxima página' }).click();
+  await expect(pip.getByRole('radio', { name: 'Arco-íris, nova' })).toBeVisible();
+  await pip.getByRole('radio', { name: /^Sol/ }).focus();
+  await pip.keyboard.press('ArrowRight');
+  await expect(pip.locator('.detail')).toContainText('???');
+  await pip.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => (window as any).__ui.fresh)).toBe(0);
+  // Acessibilidade em cada página, com a tela na aba.
+  await page.evaluate(() => (window as any).__floating.win.close());
+  await page.waitForTimeout(400);
+  await page.evaluate(() => { (window as any).__ui.screen = 'album'; });
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(150);
+    const { violations } = await new AxeBuilder({ page }).include('.sheet').analyze();
+    expect(violations.map((v) => `${i}: ${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
+    await page.getByRole('button', { name: 'Próxima página' }).click();
+  }
+  expect(errors).toEqual([]);
+});
+
 test('raios: brilho sutil, sem salto de um quadro para o outro', async ({ page }) => {
   const { errors } = await boot(page);
   const light = await page.evaluate(() => {

@@ -32,20 +32,25 @@ function arrive(p: Pet, who: { name: string; element: string; size: number; sex?
 export function startSuitor(p: Pet): void {
   const t = { ...anyTraits(p.sp, p.rnd), sex: opposite(p.life.sex) };
   arrive(p, { name: '', element: t.element, size: t.size, sex: t.sex }, 0).suitor = t;
+  p.meet(t);
   p.events.push('suitor');
 }
 export function startVisit(p: Pet): boolean {
   if (p.album.length) {
     const a = pick(p.album, p.rnd);
+    p.meet(a);
     arrive(p, { name: a.name, element: a.element, size: 0.82 }, 0).worn = a.worn;
     const other = p.album.filter((r) => r.gen !== a.gen);
     if (p.album.length >= BAL.visits.pairFrom && p.rnd() < BAL.visits.pairChance) { const b = pick(other, p.rnd); arrive(p, { name: b.name, element: b.element, size: 0.82 }, 1).worn = b.worn; }
   } else {
-    // Ainda sem família: um viajante aparece uma única vez.
+    // Ainda sem família: um viajante aparece uma vez; para quem escolheu "para sempre", de vez em quando.
     p.traveler = true;
-    arrive(p, { name: '', element: anyTraits(p.sp, p.rnd).element, size: 0.82 }, 0);
+    const t = anyTraits(p.sp, p.rnd);
+    p.meet(t);
+    arrive(p, { name: '', element: t.element, size: 0.82 }, 0);
   }
   p.events.push('visit');
+  p.stamp('moments:visit');
   return true;
 }
 
@@ -60,7 +65,8 @@ export function updateVisits(p: Pet, dt: number): void {
   const free = !p.focus && !p.asleep && !p.eggReady && p.act !== 'farewell' && p.hour >= 7 && p.hour < 21;
   if (!p.visitors.length && free) {
     if (p.courting) return startSuitor(p);
-    if (p.album.length ? p.rnd() < (visitRate(p.album.length) * dt) / (9 * 3600) : !p.traveler && ageDays(p.life, p.now) >= BAL.visits.travelerDay) startVisit(p);
+    const often = p.album.length ? visitRate(p.album.length) : p.forever && p.traveler ? BAL.visits.base : 0;
+    if (often ? p.rnd() < (often * dt) / (9 * 3600) : !p.traveler && ageDays(p.life, p.now) >= BAL.visits.travelerDay) startVisit(p);
     return;
   }
   for (const v of p.visitors) {

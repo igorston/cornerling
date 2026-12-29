@@ -51,7 +51,10 @@ export interface Variant {
 }
 /** Multiplicadores: queda das necessidades, paciência, e o que prefere fazer à toa. */
 export interface Temper {
-  name: string; food: number; energy: number; fun: number; patience: number; likes: Record<string, number>;
+  name: string;
+  /** A cabeça que mostra este jeito no álbum, como `head-happy`. */
+  face: string;
+  food: number; energy: number; fun: number; patience: number; likes: Record<string, number>;
   /** Rapidez com que o humor sobe e desce (1 = normal). */
   swing: number;
   /** Peso de cada necessidade no humor, e o quanto petiscos e moedas alegram (1 = normal). */

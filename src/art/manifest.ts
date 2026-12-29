@@ -115,6 +115,7 @@ export const ART: ArtDef[] = [
   icon('spirit', 'round yellow smiling face', 'Humor bom'),
   icon('spirit-mid', 'round yellow face with a straight mouth', 'Humor médio'),
   icon('spirit-low', 'round grey sad face with a small tear', 'Humor baixo'),
+  ...['sky-sun', 'sky-heat', 'sky-cold', 'sky-rain', 'sky-storm', 'sky-snow', 'sky-wind', 'sky-fog', 'sky-spring', 'sky-rainbow', 'ritual', 'goodbye', 'card'].map((id) => code(`stamp/${id}`, 26, 20, 'figurinha do álbum')),
   code('icon/card', 16, 16, 'Ficha'), code('icon/shop', 16, 16, 'Lojinha'), code('icon/album', 16, 16, 'Álbum'), code('icon/settings', 16, 16, 'Ajustes'), code('icon/close', 16, 16, 'Fechar'), code('icon/arrange', 16, 16, 'Arrumar a casa'), code('icon/zoom-in', 16, 16, 'Ver de perto'), code('icon/zoom-out', 16, 16, 'Ver o quintal inteiro'),
   code('icon/menu', 16, 16, 'Menu'), code('icon/alert', 16, 16, 'Aviso'),
 

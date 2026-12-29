@@ -54,6 +54,8 @@ export const ui = $state({
   /** Quem está salvo, em uma linha, abaixo de Continuar. */
   saveLine: '',
   canFloat: false,
+  /** Figurinhas que você ainda não viu no álbum. */
+  fresh: 0,
   /** Arrumando a casa? E um contador que muda quando a vista se mexe, para os botões acompanharem. */
   arrange: false,
   /** O objeto na mão não cabe onde está. */
