@@ -1,6 +1,6 @@
 <script lang="ts">
   import { artUrl } from '../art/textures';
-  import { ageDays } from '../core/life';
+  import { ageDays, coat } from '../core/life';
   import { CLIMATES } from '../species/species';
   import { fit, TXT } from '../data/strings';
   import { BAL } from '../data/balance';
@@ -15,11 +15,12 @@
   const facts = $derived([
     // Quem só tem uma variação não precisa dizer qual.
     ...(Object.keys(pet.sp.variants).length > 1 ? [pet.variant.name] : []),
+    ...(life.rare ? [TXT.rares[life.rare]] : []),
     ...(life.sex ? [TXT.sexes[life.sex]] : []),
     pet.temper.name, pet.sp.stages[life.stage], TXT.gen(life.gen), TXT.age(ageDays(life, pet.now)),
   ].map((x) => fit(x, life.sex)));
   const climates = (like: number) => CLIMATES.filter((c) => pet.variant.feels[c].like === like).map((c) => TXT.card.climates[c]).join(', ');
-  const portrait = $derived(ui.rev < 0 ? '' : pet.unborn ? artUrl(`${pet.sp.id}/egg`, `${pet.sp.id}:${life.element}`) : artUrl(`${pet.sp.id}/${life.stage}/${s < 35 ? 'head' : 'head-happy'}`, `${pet.sp.id}:${life.element}`));
+  const portrait = $derived(ui.rev < 0 ? '' : pet.unborn ? artUrl(`${pet.sp.id}/egg`, `${pet.sp.id}:${life.element}`) : artUrl(`${pet.sp.id}/${life.stage}/${s < 35 ? 'head' : 'head-happy'}`, coat(pet.sp, life)));
   function rename(e: Event) { act.pet.life.name = (e.currentTarget as HTMLInputElement).value.trim().slice(0, 16); act.changed(); }
 </script>
 

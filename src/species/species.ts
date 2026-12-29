@@ -1,4 +1,4 @@
-import type { Color } from '../art/px';
+import type { Swap } from '../art/px';
 import type { Taste } from '../core/acts/touch';
 import type { Event, Pose } from '../core/pet';
 
@@ -48,7 +48,11 @@ export interface Variant {
   meal: Meal | null;
   feels: Record<Climate, Reaction>;
   /** Trocas de cor em relação à variação básica; valem também para imagens de IA, que usam a mesma paleta. */
-  swap: Partial<Record<Color, Color>>;
+  swap: Swap;
+  /** Marcas naturais por cima das cores, que a espécie sabe pintar (`mark`, em `arts.ts`); lista vazia para nenhuma. */
+  marks: readonly string[];
+  /** As cores de quando nasce raro: albino, ou brilhante. */
+  rares: Record<'albino' | 'shiny', Swap>;
 }
 /** Multiplicadores: queda das necessidades, paciência, e o que prefere fazer à toa. */
 export interface Temper {

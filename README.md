@@ -47,7 +47,9 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 <img src="docs/img/idades.png" alt="As três idades do dragão: filhote, jovem e adulto.">
 
-**A capivara é uma capivara comum.** Não sopra nem muda o tempo: anda, pasta o capim que cresce pelo chão, come melancia do chão, toma banho na lagoa, rola na lama quando chove e treme na neve. Cada uma tem o seu temperamento e o seu tamanho, e nasce macho ou fêmea.
+**A capivara é uma capivara comum**, de pelagem castanha, dourada, escura, acinzentada ou malhada, que passa de pai para filho. Não sopra nem muda o tempo: anda, pasta o capim que cresce pelo chão, come melancia do chão, toma banho na lagoa, rola na lama quando chove e treme na neve. Cada uma tem o seu temperamento e o seu tamanho, e nasce macho ou fêmea.
+
+**Alguns nascem raros.** De vez em quando vem um albino, de olhos rosados, ou um brilhante, de cor fora do comum, nas duas espécies. Com um raro entre pais e avós, a chance é maior.
 
 **Deixa descendentes, se você quiser.** O dragão adulto bota um ovo, que só abre quando você clicar. A capivara adulta recebe a visita de alguém de fora; se você os apresentar, nasce um filhote, com um clique, depois de algumas horas no ninho. Depois o adulto parte para o horizonte (a capivara vai com o par), manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas. E elas brincam: passeiam juntos, jogam a bolinha um para o outro, bebem na lagoa, olham as montanhas, cochilam e acenam ao partir. Prefere ficar com o mesmo pet? Em Opções, escolha **Vida: Para sempre**, e ele fica adulto ao seu lado, sem partir.
 

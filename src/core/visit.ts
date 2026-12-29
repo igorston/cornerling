@@ -1,13 +1,13 @@
 import { BAL } from '../data/balance';
 import type { Stage } from '../species/species';
-import { ageDays, anyTraits, opposite, pick, type Sex, type Relative, type Traits } from './life';
+import { ageDays, anyTraits, opposite, pick, type Rare, type Sex, type Relative, type Traits } from './life';
 import { planFor, type Together } from './acts/company';
 import { openLane, route, type Spot2 } from './path';
 import type { Pet, Pose } from './pet';
 
 /** Parentes que já partiram e voltam por alguns minutos. */
 export interface Visitor {
-  life: { name: string; stage: Stage; element: string; size: number; sex?: Sex };
+  life: { name: string; stage: Stage; element: string; size: number; sex?: Sex; rare?: Rare };
   /** Pretendente de fora: os traços dela, para formar o casal. */
   suitor?: Traits;
   /** Quem partiu volta com o que vestia. */
@@ -29,7 +29,7 @@ export interface Visitor {
 /** Visitas por dia de 9 h: crescem de forma exponencial com a família, até um teto. */
 export const visitRate = (relatives: number): number => (relatives ? Math.min(BAL.visits.max, BAL.visits.base * BAL.visits.grow ** (relatives - 1)) : 0);
 
-function arrive(p: Pet, who: { name: string; element: string; size: number; sex?: Sex }, n: number): Visitor {
+function arrive(p: Pet, who: { name: string; element: string; size: number; sex?: Sex; rare?: Rare }, n: number): Visitor {
   // Quem anda chega pela esquerda, sem atravessar a lagoa. Para do lado em que há mais espaço.
   const side = p.x > p.middle ? -1 : 1, from = p.flies ? side : -1, gap = p.reach + 30 + n * 40;
   let at = Math.min(p.shore - 22, Math.max(24, p.x + side * gap));
@@ -43,7 +43,7 @@ function arrive(p: Pet, who: { name: string; element: string; size: number; sex?
 /** Chega uma pretendente de fora, do sexo oposto. Fica até a pessoa apresentar os dois, ou até o fim do dia. */
 export function startSuitor(p: Pet): void {
   const t = { ...anyTraits(p.sp, p.rnd), sex: opposite(p.life.sex) };
-  arrive(p, { name: '', element: t.element, size: t.size, sex: t.sex }, 0).suitor = t;
+  arrive(p, { name: '', element: t.element, size: t.size, sex: t.sex, rare: t.rare }, 0).suitor = t;
   p.meet(t);
   p.events.push('suitor');
 }
@@ -51,15 +51,15 @@ export function startVisit(p: Pet): boolean {
   if (p.album.length) {
     const a = pick(p.album, p.rnd);
     p.meet(a);
-    arrive(p, { name: a.name, element: a.element, size: 0.82 }, 0).worn = a.worn;
+    arrive(p, { name: a.name, element: a.element, rare: a.rare, size: 0.82 }, 0).worn = a.worn;
     const other = p.album.filter((r) => r.gen !== a.gen);
-    if (p.album.length >= BAL.visits.pairFrom && p.rnd() < BAL.visits.pairChance) { const b = pick(other, p.rnd); arrive(p, { name: b.name, element: b.element, size: 0.82 }, 1).worn = b.worn; }
+    if (p.album.length >= BAL.visits.pairFrom && p.rnd() < BAL.visits.pairChance) { const b = pick(other, p.rnd); arrive(p, { name: b.name, element: b.element, rare: b.rare, size: 0.82 }, 1).worn = b.worn; }
   } else {
     // Ainda sem família: um viajante aparece uma vez; para quem escolheu "para sempre", de vez em quando.
     p.traveler = true;
     const t = anyTraits(p.sp, p.rnd);
     p.meet(t);
-    arrive(p, { name: '', element: t.element, size: 0.82 }, 0);
+    arrive(p, { name: '', element: t.element, rare: t.rare, size: 0.82 }, 0);
   }
   p.events.push('visit');
   p.stamp('moments:visit');

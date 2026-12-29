@@ -1235,3 +1235,30 @@ test('toque: clicar, afagar sem apertar e arremessar a bolinha com o mouse', asy
   expect(v).toEqual([false, true, true, true]);
   expect(errors).toEqual([]);
 });
+
+test('raros: a Ficha conta, e a centelha do brilhante surge e some devagar', async ({ page }) => {
+  await page.goto(`${FILE}?debug=1&pet=capybara`);
+  await ready(page);
+  await page.evaluate(() => { const w = window as any, p = w.__pet; w.__speed(0); w.__sky('clear'); p.update = () => {}; p.sky = 'clear'; Object.assign(p, { traveler: true, act: 'rest', pose: 'sit', x: 200, z: 9, y: 0 }); p.life = { ...p.life, name: 'Lia', stage: 'adult', size: 1, element: 'patched', rare: null }; });
+  /** A luz do corpo dele a cada décimo de segundo, por 12 s, e quantas cores o desenho tem. */
+  const look = (rare: string | null) => page.evaluate((rare) => {
+    const w = window as any, s = w.__scene, p = w.__pet; p.life.rare = rare; s.hour = p.hour = 12; s.t = 0; s.sky.first = true; s.camera.reset();
+    for (let i = 0; i < 20; i++) s.update(0.1);
+    const at = [...s.gleams.values()], out: number[] = [];
+    for (let i = 0; i < 120; i++) { s.update(0.1); const g = [...s.gleams.values()][0] as any; out.push(g?.visible ? Math.max(...g.context.instructions.map((x: any) => x.data.style?.alpha ?? 0)) : 0); }
+    return { out, had: at.length };
+  }, rare);
+  const none = await look(null), shiny = await look('shiny');
+  expect(Math.max(...none.out)).toBe(0);
+  expect(Math.max(...shiny.out)).toBeGreaterThan(0.9);
+  // Nunca pisca: sobe e desce aos poucos, e fica apagada quase o tempo todo.
+  for (let i = 1; i < shiny.out.length; i++) expect(Math.abs(shiny.out[i] - shiny.out[i - 1])).toBeLessThan(0.2);
+  expect(shiny.out.filter((a) => a > 0).length / shiny.out.length).toBeLessThan(0.4);
+  await page.evaluate(() => { const s = (window as any).__scene; s.calm = true; });
+  expect(Math.max(...(await look('shiny')).out)).toBe(0);
+  await look('albino');
+  await page.evaluate(() => { const w = window as any; w.__pet.life.sex = 'f'; w.__ui.screen = 'pet'; });
+  await expect(page.getByRole('dialog', { name: 'Ficha' })).toContainText('Malhada');
+  await expect(page.getByRole('dialog', { name: 'Ficha' })).toContainText('albina');
+  await page.screenshot({ path: shot('44-albina') });
+});

@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import { itemArt } from '../art/manifest';
   import { artUrl } from '../art/textures';
-  import type { Sex } from '../core/life';
+  import { coat, type Rare, type Sex } from '../core/life';
   import { itemById } from '../core/shop';
   import { pagesOf, stampsOf, type Moment, type Page } from '../core/stamps';
   import type { Climate } from '../species/species';
@@ -10,14 +10,14 @@
   import { prefs, ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
-  const T = TXT.stamps, sp = act.pet.sp, mine = `${sp.id}:${act.pet.life.element}`;
+  const T = TXT.stamps, sp = act.pet.sp, mine = coat(sp, act.pet.life);
   const pet = $derived((ui.rev, act.pet));
   const day = (ms: number) => new Date(ms).toLocaleDateString('pt-BR');
   const who = (gen: number) => pet.album.find((r) => r.gen === gen)?.name || TXT.gen(gen);
   const sexOf = (gen: number) => pet.album.find((r) => r.gen === gen)?.sex ?? null;
   /** Variação (se houver mais de uma), sexo (se houver) e temperamento. */
-  const about = (element: string, temper: string, sex: Sex) =>
-    fit([...(Object.keys(sp.variants).length > 1 ? [sp.variants[element].name] : []), ...(sex ? [TXT.sexes[sex]] : []), sp.tempers[temper].name].join(', '), sex);
+  const about = (element: string, temper: string, sex: Sex, rare: Rare = null) =>
+    fit([...(Object.keys(sp.variants).length > 1 ? [sp.variants[element].name] : []), ...(rare ? [TXT.rares[rare]] : []), ...(sex ? [TXT.sexes[sex]] : []), sp.tempers[temper].name].join(', '), sex);
 
   // As que chegaram desde a última visita ao álbum levam a marca de nova, até sair daqui.
   const seenAt = act.pet.stampsSeen;
@@ -41,6 +41,7 @@
     const [kind, rest] = [id.slice(0, id.indexOf(':')) as Page, id.slice(id.indexOf(':') + 1)];
     if (kind === 'ways') {
       const [what, key] = [rest.slice(0, rest.indexOf('-')), rest.slice(rest.indexOf('-') + 1)];
+      if (what === 'rare') return { name: big(fit(TXT.rares[key as 'albino' | 'shiny'], act.pet.life.sex)), hint: T.hints.rare, art: artUrl(`${sp.id}/baby/head-happy`, coat(sp, { element: sp.first.element, rare: key as 'albino' | 'shiny' })) };
       return what === 'element' ? { name: sp.variants[key].name, hint: T.hints.element, art: artUrl(`${sp.id}/baby/head`, `${sp.id}:${key}`) }
         : { name: big(fit(sp.tempers[key].name, act.pet.life.sex)), hint: T.hints.temper, art: artUrl(`${sp.id}/teen/${sp.tempers[key].face}`, mine) };
     }
@@ -53,7 +54,7 @@
       born: `${sp.id}/egg-cracked`, teen: `${sp.id}/teen/head-happy`, adult: `${sp.id}/adult/head-happy`, held: 'icon/pet', fly: 'thing/cloud-light', bath: 'icon/water', hunt: 'thing/mouse-1', graze: 'thing/grass', visit: `${sp.id}/adult/head`, play: 'thing/ball', nap: `${sp.id}/adult/head-closed`,
       focus: 'thing/book', light: night, ritual: 'stamp/ritual', treasure: 'thing/hoard-5', den: `${sp.id}/den-3`, egg: `${sp.id}/egg`, nest: `${sp.id}/egg`, goodbye: 'stamp/goodbye',
     };
-    return { name: fit(T.moments[m][0], act.pet.life.sex), hint: T.moments[m][1], art: artUrl(art[m], art[m].startsWith(`${sp.id}/`) && !art[m].includes('/den') ? mine : '') };
+    return { name: fit(T.moments[m][0], act.pet.life.sex), hint: T.moments[m][1], art: artUrl(art[m], art[m].startsWith(`${sp.id}/`) && !art[m].includes('/den') ? (art[m].includes('/egg') ? `${sp.id}:${act.pet.life.element}` : mine) : '') };
   }
   const now = $derived((ui.rev, x ? { ...look(x), id: x, got: have(x) } : null));
 
@@ -85,8 +86,8 @@
       {#if pet.album.length}
         <ul class="kin">
           {#each pet.album as r (r.gen)}
-            <li class="frame"><img src={artUrl(`${sp.id}/adult/head-happy`, `${sp.id}:${r.element}`)} alt="" />
-              <span><b>{r.name || TXT.noName}</b>{TXT.gen(r.gen)}. {about(r.element, r.temper, r.sex)}. {day(r.bornAt)} a {day(r.leftAt)}</span></li>
+            <li class="frame"><img src={artUrl(`${sp.id}/adult/head-happy`, coat(sp, r))} alt="" />
+              <span><b>{r.name || TXT.noName}</b>{TXT.gen(r.gen)}. {about(r.element, r.temper, r.sex, r.rare)}. {day(r.bornAt)} a {day(r.leftAt)}</span></li>
           {/each}
         </ul>
       {:else}<p>{TXT.lone}</p>{/if}

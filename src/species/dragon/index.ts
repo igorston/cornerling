@@ -1,5 +1,9 @@
+import type { Swap } from '../../art/px';
 import type { Species } from '../species';
 import * as feels from './feels';
+
+/** Escamas sem cor, para os albinos: só a crista e as asas guardam um pouco do elemento. */
+const PALE: Swap = { teal: 'silver', green: 'silver+white', lime: 'white', yellow: 'white+yellow' };
 
 export const dragon: Species = {
   id: 'dragon',
@@ -14,22 +18,27 @@ export const dragon: Species = {
   nap: 0,
   force: { baby: 1, teen: 1.4, adult: 2 },
   variants: {
-    normal: { name: 'Normal', breath: 'flame', might: 1, needsDry: false, power: 'sun', night: 'fire', meal: 'roast', feels: feels.normal, swap: {} },
+    normal: { name: 'Normal', breath: 'flame', might: 1, needsDry: false, power: 'sun', night: 'fire', meal: 'roast', feels: feels.normal, swap: {}, marks: [],
+      rares: { albino: { ...PALE, orange: 'orange+white', red: 'orange' }, shiny: { teal: 'navy+plum', green: 'blue+plum', lime: 'red+sky', orange: 'yellow', red: 'orange' } } },
     fire: {
       name: 'Fogo', breath: 'flame', might: 1.35, needsDry: true, power: 'heat', night: 'fire', meal: 'roast', feels: feels.fire,
-      swap: { teal: 'plum', green: 'red', lime: 'orange', orange: 'yellow', red: 'orange' },
+      swap: { teal: 'plum', green: 'red', lime: 'orange', orange: 'yellow', red: 'orange' }, marks: [],
+      rares: { albino: { ...PALE, orange: 'red+white', red: 'red' }, shiny: { teal: 'ink', green: 'dusk+ink', lime: 'dusk+red', orange: 'orange', red: 'red', yellow: 'orange+yellow' } },
     },
     ice: {
       name: 'Gelo', breath: 'frost', might: 1, needsDry: false, power: 'snow', night: 'crystal', meal: 'freeze', feels: feels.ice,
-      swap: { teal: 'blue', green: 'sky', lime: 'cyan', orange: 'silver', red: 'slate', yellow: 'white' },
+      swap: { teal: 'blue', green: 'sky', lime: 'cyan', orange: 'silver', red: 'slate', yellow: 'white' }, marks: [],
+      rares: { albino: { ...PALE, orange: 'cyan+white', red: 'sky' }, shiny: { teal: 'teal', green: 'cyan+green', lime: 'cyan+white', orange: 'lime+white', red: 'green', yellow: 'white' } },
     },
     earth: {
       name: 'Terra', breath: 'dust', might: 1, needsDry: false, power: 'bloom', night: 'glow', meal: 'herbs', feels: feels.earth,
-      swap: { teal: 'dusk', green: 'slate', lime: 'silver', orange: 'green', red: 'teal' },
+      swap: { teal: 'dusk', green: 'slate', lime: 'silver', orange: 'green', red: 'teal' }, marks: [],
+      rares: { albino: { ...PALE, orange: 'green+white', red: 'green' }, shiny: { teal: 'plum', green: 'orange+red', lime: 'orange+yellow', orange: 'cyan', red: 'teal' } },
     },
     thunder: {
       name: 'Trovão', breath: 'zap', might: 1, needsDry: false, power: 'rain', night: 'fire', meal: 'toast', feels: feels.thunder,
-      swap: { teal: 'orange', green: 'yellow', lime: 'white', orange: 'blue', red: 'navy', yellow: 'silver' },
+      swap: { teal: 'orange', green: 'yellow', lime: 'white', orange: 'blue', red: 'navy', yellow: 'silver' }, marks: [],
+      rares: { albino: { ...PALE, orange: 'blue+white', red: 'blue' }, shiny: { teal: 'ink+navy', green: 'navy', lime: 'blue', orange: 'yellow', red: 'orange' } },
     },
   },
   tempers: {

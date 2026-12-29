@@ -1,7 +1,7 @@
 import { Px, type Color, type Ramp } from '../../art/px';
 import type { Stage } from '../species';
 
-/** Peças da capivara em cada idade, de perfil e virada para a direita. Uma só pelagem: marrom-avermelhada. */
+/** Peças da capivara em cada idade, de perfil e virada para a direita. Na pelagem castanha; as outras saem dela por troca de cores e pelas marcas (`marks.ts`). */
 const FUR: Ramp = ['red', 'orange', 'yellow'];
 const DARK: Ramp = ['plum', 'red', 'orange'];
 

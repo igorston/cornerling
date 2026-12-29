@@ -1,7 +1,14 @@
-import type { Species } from '../species';
+import type { Species, Variant } from '../species';
 import { capybara as feels } from './feels';
+import type { Mark } from './marks';
 
-/** A capivara: anda, pasta, precisa de par para ter filhote e não tem poderes. Uma só pelagem. */
+/** O que toda pelagem tem em comum: a capivara não sopra, não muda o tempo e não acende nada. */
+const plain: Omit<Variant, 'name' | 'swap' | 'marks'> = {
+  breath: null, might: 0, needsDry: false, power: null, night: null, meal: null, feels,
+  rares: { albino: { orange: 'white', red: 'orange+white', yellow: 'white', plum: 'red+white' }, shiny: { orange: 'silver+sky', red: 'blue+slate', yellow: 'cyan+white', plum: 'navy' } },
+};
+
+/** A capivara: anda, pasta, precisa de par para ter filhote e não tem poderes. Cinco pelagens naturais. */
 export const capybara: Species = {
   id: 'capybara',
   name: 'Capivara',
@@ -15,7 +22,12 @@ export const capybara: Species = {
   nap: 0.28,
   force: { baby: 1, teen: 1.2, adult: 1.5 },
   variants: {
-    capybara: { name: 'Capivara', breath: null, might: 0, needsDry: false, power: null, night: null, meal: null, feels, swap: {} },
+    // A primeira pelagem guarda o nome antigo, para nenhum pet salvo mudar.
+    capybara: { ...plain, name: 'Castanha', swap: {}, marks: [] },
+    golden: { ...plain, name: 'Dourada', swap: { red: 'orange', orange: 'orange+yellow', yellow: 'white+yellow', plum: 'red' }, marks: ['muzzle'] satisfies Mark[] },
+    dark: { ...plain, name: 'Escura', swap: { orange: 'ink+orange', red: 'ink+red', yellow: 'dusk+yellow', plum: 'ink' }, marks: ['paws'] satisfies Mark[] },
+    grey: { ...plain, name: 'Acinzentada', swap: { orange: 'orange+slate', red: 'ink+orange', yellow: 'silver+yellow', plum: 'dusk' }, marks: ['stripe'] satisfies Mark[] },
+    patched: { ...plain, name: 'Malhada', swap: {}, marks: ['patches', 'muzzle'] satisfies Mark[] },
   },
   tempers: {
     calm: { face: 'head', name: 'calm{o|a}', food: 1, energy: 1, fun: 0.85, patience: 1.3, likes: { sit: 1.8, look: 1.3, shade: 1.5 }, swing: 0.6, touch: { best: 'head', worst: null, after: 'gaze' }, idles: ['dream'], cares: { food: 1, water: 1, energy: 1, fun: 1, treats: 1 } },

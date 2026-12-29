@@ -26,7 +26,7 @@ function all(sp: Species): Record<Page, string[]> {
   };
   const pages: Record<Page, string[]> = {
     // Uma variação só não é coleção.
-    ways: [...(elements.length > 1 ? elements.map((e) => `ways:element-${e}`) : []), ...Object.keys(sp.tempers).map((t) => `ways:temper-${t}`)],
+    ways: [...(elements.length > 1 ? elements.map((e) => `ways:element-${e}`) : []), ...Object.keys(sp.tempers).map((t) => `ways:temper-${t}`), 'ways:rare-albino', 'ways:rare-shiny'],
     sky: [...new Set(skies)].filter((c) => c !== null).map((c) => `sky:${c}`).concat('sky:rainbow', 'sky:summer', 'sky:autumn', 'sky:winter', 'sky:blossom'),
     moments: MOMENTS.filter((m) => !skip[m]).map((m) => `moments:${m}`),
     places: sp.places.map((_, i) => `places:${i}`),
@@ -37,7 +37,8 @@ function all(sp: Species): Record<Page, string[]> {
 }
 /** As figurinhas de uma página. Em "para sempre", ficam de fora as que dependem de outras gerações, a não ser que já as tenha. */
 export function stampsOf(sp: Species, page: Page, forever: boolean, have: Record<string, number>): string[] {
-  return all(sp)[page].filter((id) => !forever || id in have || !(page === 'places' || CYCLES.has(id)));
+  // Os raros só aparecem para quem já viu um: ninguém fica com uma página que talvez nunca complete.
+  return all(sp)[page].filter((id) => !id.startsWith('ways:rare-') || id in have).filter((id) => !forever || id in have || !(page === 'places' || CYCLES.has(id)));
 }
 export const pagesOf = (sp: Species, forever: boolean, have: Record<string, number>): Page[] => PAGES.filter((p) => stampsOf(sp, p, forever, have).length);
 export const isStamp = (sp: Species, id: string): boolean => all(sp)[id.slice(0, id.indexOf(':')) as Page]?.includes(id) ?? false;

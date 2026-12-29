@@ -110,7 +110,7 @@ export const TXT = {
     family: 'Família', pages: { ways: 'Jeitos', sky: 'Céu', moments: 'Momentos', places: 'Cartões', toys: 'Brincadeiras' } as Record<Page, string>,
     next: 'Próxima página', back: 'Página anterior', total: (n: number, all: number) => `${n} de ${all} figurinhas`, fresh: 'nova', missing: 'falta encontrar', secret: '???', on: (day: string) => `Desde ${day}.`, full: 'Página completa!',
     rainbow: 'arco-íris',
-    hints: { element: 'Nasce assim, ou chega de visita.', temper: 'É de nascença, ou vem de visita.', places: 'Vem nos cartões de quem partiu.', toys: 'Deixe no quintal.', sky: 'Espere um dia assim.', spring: 'Só com o poder das asas.', rainbow: 'Às vezes, depois da chuva.' },
+    hints: { rare: 'Raridade de família.', element: 'Nasce assim, ou chega de visita.', temper: 'É de nascença, ou vem de visita.', places: 'Vem nos cartões de quem partiu.', toys: 'Deixe no quintal.', sky: 'Espere um dia assim.', spring: 'Só com o poder das asas.', rainbow: 'Às vezes, depois da chuva.' },
     seasons: { summer: ['Vaga-lumes', 'Fim de tarde de verão.'], autumn: ['Folhas secas', 'Um dia de outono.'], winter: ['Geada', 'Manhã cedo, no inverno.'], blossom: ['Flores do campo', 'Um dia de primavera.'] } as Record<string, [name: string, hint: string]>,
     moments: {
       born: ['Nasceu', 'Abra o ovo.'], teen: ['Cresceu', 'Com 2 dias de vida.'], adult: ['Adulto', 'Com 7 dias de vida.'], held: ['No colo', 'Arraste para pegar.'], fly: ['Voou', 'Ele voa quando quer.'], bath: ['Na lagoa', 'Toma banho em dias secos.'],
@@ -179,6 +179,7 @@ export const TXT = {
   season: { carnaval: 'Carnaval', pascoa: 'Páscoa', junina: 'Festa Junina', criancas: 'Dia das Crianças', natal: 'Natal', anonovo: 'Ano-Novo' } as Record<Season, string>,
 
   noName: 'Sem nome',
+  rares: { albino: 'albin{o|a}', shiny: 'brilhante' },
   sexes: { m: 'macho', f: 'fêmea' },
   gen: (n: number) => `${n}ª geração`,
   age: (days: number) => (days < 1 ? 'nasceu hoje' : days < 2 ? '1 dia' : `${Math.floor(days)} dias`),

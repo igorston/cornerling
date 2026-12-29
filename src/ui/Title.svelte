@@ -12,7 +12,7 @@
   let name = $state('');
   const life = $derived((ui.rev, act.pet.life));
   const born = $derived((ui.rev, ui.title, [
-    ...(Object.keys(act.pet.sp.variants).length > 1 ? [act.pet.variant.name] : []), ...(life.sex ? [TXT.sexes[life.sex]] : []), act.pet.temper.name,
+    ...(Object.keys(act.pet.sp.variants).length > 1 ? [act.pet.variant.name] : []), ...(life.rare ? [TXT.rares[life.rare]] : []), ...(life.sex ? [TXT.sexes[life.sex]] : []), act.pet.temper.name,
   ].map((s) => fit(s, life.sex))));
   const face = (sp: { id: string; first: { element: string } }) => artUrl(`${sp.id}/baby/head-happy`, `${sp.id}:${sp.first.element}`);
 

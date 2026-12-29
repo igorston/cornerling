@@ -11,6 +11,7 @@ import { complete, nextStep, STEPS } from '../src/core/steps';
 import { startVisit } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
 import { fits, next } from '../src/core/yard';
+import { anyTraits, inherit, inherit2, type Rare, type Traits } from '../src/core/life';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
 import { carnival, easter, season } from '../src/data/calendar';
@@ -782,5 +783,76 @@ describe('calendário', () => {
   it('épocas', () => {
     const s = (m: number, d: number) => season(new Date(2026, m - 1, d, 23, 59));
     expect([s(2, 17), s(4, 5), s(6, 24), s(10, 12), s(12, 17), s(12, 31), s(1, 1), s(8, 1)]).toEqual(['carnaval', 'pascoa', 'junina', 'criancas', 'natal', 'anonovo', 'anonovo', null]);
+  });
+});
+
+describe('raros e pelagens', () => {
+  const dice = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const share = (born: () => Traits) => { const n = { albino: 0, shiny: 0 }, all = 100_000; for (let i = 0; i < all; i++) { const r = born().rare; if (r) n[r]++; } return [n.albino / all, n.shiny / all]; };
+  it('em 100 mil nascimentos, a chance é a prevista, e maior com um raro na família', () => {
+    const rnd = dice(7), of = (rare: Rare): Traits => ({ element: 'capybara', temper: 'calm', size: 1, sex: 'm', rare });
+    for (const [a, s] of [share(() => anyTraits(dragon, rnd)), share(() => inherit(dragon, { ...of(null), element: 'fire' }, rnd)), share(() => inherit2(capybara, of(null), of(null), rnd, [null, null]))]) {
+      expect(a).toBeGreaterThan(0.0235); expect(a).toBeLessThan(0.0265);
+      expect(s).toBeGreaterThan(0.009); expect(s).toBeLessThan(0.011);
+    }
+    // De um dos dois, ou de um avô: 1 em 8, mais a chance de todo mundo.
+    for (const t of [() => inherit2(capybara, of('shiny'), of(null), rnd), () => inherit2(capybara, of(null), of('shiny'), rnd), () => inherit2(capybara, of(null), of(null), rnd, [null, 'shiny'])]) {
+      const [a, s] = share(t);
+      expect(s).toBeGreaterThan(0.128); expect(s).toBeLessThan(0.14);
+      expect(a).toBeLessThan(0.0265);
+    }
+  });
+  it('a pelagem passa de pai para filho, e todas aparecem', () => {
+    const rnd = dice(3), a: Traits = { element: 'dark', temper: 'calm', size: 1, sex: 'm', rare: null }, b: Traits = { ...a, element: 'golden', sex: 'f' };
+    for (let i = 0; i < 300; i++) expect(['dark', 'golden']).toContain(inherit2(capybara, a, b, rnd).element);
+    expect(new Set(Array.from({ length: 300 }, () => anyTraits(capybara, rnd).element)).size).toBe(5);
+  });
+  it('o raro vai do ovo ao pet, ao álbum e ao que se salva, e o avô conta', () => {
+    for (const sp of SPECIES) {
+      const p = make(80, 5); p.life.name = 'Ana';
+      const q = new Pet(420, dice(9), p.now, sp);
+      q.traveler = true;
+      q.life = { ...q.life, rare: 'albino', stage: 'adult', bornAt: q.now - 20 * DAY };
+      const mate = sp.family === 'pair' ? { ...anyTraits(sp, dice(4)), name: 'Bia', x: 90, here: true, sex: 'f' as const, rare: 'shiny' as const } : null;
+      q.egg = { ...anyTraits(sp, dice(4)), rare: 'shiny', x: 60, laidAt: q.now - 9 * DAY, bonusMin: 0, warmedAt: 0, mate };
+      const again = new Pet(420, dice(1), q.now, sp);
+      again.load(JSON.parse(JSON.stringify(q.save())));
+      expect([again.life.rare, again.egg?.rare, again.egg?.mate?.rare ?? null]).toEqual(['albino', 'shiny', mate?.rare ?? null]);
+      q.touchEgg();
+      until(q, () => q.life.gen === 2, 120);
+      expect([q.life.gen, q.life.rare, q.album[0].rare]).toEqual([2, 'shiny', 'albino']);
+      if (mate) expect(q.album[0].mate?.rare).toBe('shiny');
+      expect(q.stamps['ways:rare-shiny']).toBeDefined();
+    }
+  });
+  it('quem foi salvo antes de haver raros abre igual, sem raridade, e um valor estranho é ignorado', () => {
+    for (const sp of SPECIES) {
+      const p = new Pet(420, dice(2), T0, sp), old = JSON.parse(JSON.stringify(p.save()));
+      delete old.life.rare;
+      const q = new Pet(420, dice(3), T0, sp);
+      q.load(old);
+      expect(q.life).toEqual({ ...p.life, rare: null });
+      q.load({ ...old, life: { ...old.life, rare: 'dourado' } });
+      expect(q.life.rare).toBe(null);
+    }
+  });
+  it('figurinha de raro é extra: some para quem não tem, não falta para completar e não paga de novo', () => {
+    for (const sp of SPECIES) for (const forever of [false, true]) {
+      const p = new Pet(420, dice(2), T0, sp);
+      p.forever = forever;
+      const page = stampsOf(sp, 'ways', forever, {});
+      expect(page.some((i) => i.includes('rare'))).toBe(false);
+      p.stamps = {};
+      const before = p.coins;
+      for (const id of page) p.stamp(id);
+      expect(p.coins - before).toBe(BAL.stamps.page);
+      p.stamp('ways:rare-albino');
+      expect(p.coins - before).toBe(BAL.stamps.page);
+      expect(stampsOf(sp, 'ways', forever, p.stamps)).toContain('ways:rare-albino');
+      p.stamps = {}; p.stamp('ways:rare-shiny');
+      const mid = p.coins;
+      for (const id of page) p.stamp(id);
+      expect(p.coins - mid).toBe(BAL.stamps.page);
+    }
   });
 });

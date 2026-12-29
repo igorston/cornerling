@@ -1,4 +1,5 @@
 import { Container, Sprite } from 'pixi.js';
+import { coat } from '../../core/life';
 import { artDef } from '../../art/manifest';
 import { drape } from '../drape';
 import { pieceAt } from '../hit';
@@ -127,7 +128,7 @@ export class Rig {
       this.poseT = 0;
       for (const p of PARTS) this.from[p] = [...this.now[p]];
     }
-    const { w, face, drop: low, seen, tilt } = this.shape(v), back = seen !== 'side', { stage, element, size } = v.life, k = GROW[stage];
+    const { w, face, drop: low, seen, tilt } = this.shape(v), back = seen !== 'side', { stage, size } = v.life, k = GROW[stage];
     // A cabeça se volta aos poucos para o que ele observa, sem sair do lugar. O que está atrás, ele não vê.
     const g = seen === 'side' && v.gaze && v.gaze.ahead > 2 ? v.gaze : null, brow = -(BASE.head[1]) * k * size;
     const want = g ? Math.max(-0.5, Math.min(0.34, -Math.atan2(g.up - brow, Math.max(12, g.ahead)) * 0.62)) : 0;
@@ -154,10 +155,10 @@ export class Rig {
       // Enrolada, a asa se inclina o bastante para a ponta não atravessar o chão.
       spot.rotation = !back && form === 'wrap' && p.startsWith('wing') ? Math.max(cur[2], droop(stage, -cur[1])) : cur[2];
     }
-    const f = `dragon/${stage}`;
+    const f = `dragon/${stage}`, look = coat({ id: 'dragon' }, v.life);
     for (const p of PARTS) if (p !== 'neck') {
       const front = frontOf(face), id = p === 'head' ? (seen === 'front' ? `head-front${front && `-${front}`}` : back && face !== 'side' ? 'head-back' : face ? `head-${face}` : 'head') : p.startsWith('wing') ? `wing-${form}` : `${p.replace(/[BFR]$/, '')}${!back || p.startsWith('arm') ? '' : seen === 'back' || p === 'tail' ? '-back' : '-front'}`;
-      this.put(this.art[p], `${f}/${id}`, `dragon:${v.flush && p === 'head' ? 'fire' : element}`);
+      this.put(this.art[p], `${f}/${id}`, v.flush && p === 'head' ? 'dragon:fire' : look);
     }
     for (const slot of ['hat', 'eyes', 'neck'] as Slot[]) {
       const s = this.extras[slot], id = v.worn[slot];

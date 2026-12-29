@@ -31,6 +31,8 @@ export const BAL = {
   stress: { repeat: 14, refuse: 18, overPet: 11, flipSleep: 14, shake: 16, calmPerSec: 0.42, huff: 25, angry: 50, after: 30 },
   /** Cliques iguais mais próximos que isto contam como um só. */
   doubleClick: 0.35,
+  /** Raros, a cada nascimento: albino 1 em 40, brilhante 1 em 100. Com um pai ou avô raro, 1 em 8. */
+  rare: { albino: 1 / 40, shiny: 1 / 100, kin: 1 / 8 },
   /** Afeto a partir do qual ele já conhece a sua mão, e a partir do qual confia nela. */
   bond: [35, 70],
   /** Carinhos seguidos que fazem bem, e em quanto tempo cada um "passa". */

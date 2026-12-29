@@ -6,8 +6,10 @@ export const PAL = {
 export type Color = keyof typeof PAL;
 /** Um meio-tom: a mistura de duas cores da paleta, em partes iguais. Quem troca as cores troca as duas e refaz a mistura. */
 export type Tone = Color | `${Color}+${Color}`;
+/** O que cada cor da paleta vira: outra cor, ou um meio-tom. */
+export type Swap = Partial<Record<Color, Tone>>;
 export const mid = (a: Color, b: Color): Tone => (a === b ? a : a < b ? `${a}+${b}` : `${b}+${a}`);
-export function rgbOf(t: Tone, swap: Partial<Record<Color, Tone>> = {}): number {
+export function rgbOf(t: Tone, swap: Swap = {}): number {
   const [a, b = a] = (t.split('+') as Color[]).map((c): number => { const to = swap[c]; return to ? (to.includes('+') ? rgbOf(to) : PAL[to as Color]) : PAL[c]; });
   return a === b ? a : [16, 8, 0].reduce((sum, k) => sum | ((((a >> k) & 255) + ((b >> k) & 255)) >> 1) << k, 0);
 }

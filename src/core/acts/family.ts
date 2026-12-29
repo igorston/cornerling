@@ -61,7 +61,7 @@ export function hatch(p: Pet, dt: number): void {
     p.step = 1;
     p.t = 0;
     if (e) {
-      p.life = { name: '', element: e.element, temper: e.temper, size: e.size, sex: e.sex, gen: 1, bornAt: p.now, stage: 'baby' };
+      p.life = { name: '', element: e.element, temper: e.temper, size: e.size, sex: e.sex, rare: e.rare, gen: 1, bornAt: p.now, stage: 'baby' };
       p.x = e.x;
     }
     p.y = 0;
@@ -108,8 +108,8 @@ export function farewell(p: Pet, dt: number): void {
 /** O adulto parte vestido como estava. Tudo o que foi comprado, e as moedas, ficam para o filhote. */
 function nextGeneration(p: Pet, e: Egg): void {
   const l = p.life;
-  p.album.unshift({ name: l.name, element: l.element, temper: l.temper, sex: l.sex, gen: l.gen, bornAt: l.bornAt, leftAt: p.now, ...(Object.keys(p.worn).length ? { worn: { ...p.worn } } : {}), ...(e.mate ? { mate: { name: e.mate.name, element: e.mate.element } } : {}) });
-  p.life = { name: '', element: e.element, temper: e.temper, size: e.size, sex: e.sex, gen: l.gen + 1, bornAt: p.now, stage: 'baby' };
+  p.album.unshift({ name: l.name, element: l.element, temper: l.temper, sex: l.sex, rare: l.rare, gen: l.gen, bornAt: l.bornAt, leftAt: p.now, ...(Object.keys(p.worn).length ? { worn: { ...p.worn } } : {}), ...(e.mate ? { mate: { name: e.mate.name, element: e.mate.element, rare: e.mate.rare } } : {}) });
+  p.life = { name: '', element: e.element, temper: e.temper, size: e.size, sex: e.sex, rare: e.rare, gen: l.gen + 1, bornAt: p.now, stage: 'baby' };
   if (!p.cardAt) p.cardAt = p.now + BAL.postcardDays * DAY;
   p.x = e.x;
   p.y = 0;

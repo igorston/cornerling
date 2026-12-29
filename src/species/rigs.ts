@@ -1,5 +1,6 @@
 import type { Container } from 'pixi.js';
 import type { Act, Pose } from '../core/pet';
+import type { Rare } from '../core/life';
 import type { Mood } from '../core/mood';
 import type { Worn } from '../core/shop';
 import type { Part } from '../core/acts/touch';
@@ -11,7 +12,7 @@ import type { Stage } from './species';
 export interface View {
   pose: Pose; facing: 1 | -1; mood: Mood; act: Act; worn: Worn;
   react: { kind: 'glare' | 'angry' | 'wag' } | null;
-  life: { stage: Stage; element: string; size: number };
+  life: { stage: Stage; element: string; size: number; rare?: Rare };
   /** Quanto andou desde o último quadro, em pixels: é o que move as patas. */
   gone?: number;
   /** Andando: 1 vai para o fundo, de costas para nós; -1 vem para a frente; 0 vai de lado. */

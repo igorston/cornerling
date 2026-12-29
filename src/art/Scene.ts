@@ -9,6 +9,8 @@ import { BAL } from '../data/balance';
 import type { Part } from '../core/acts/touch';
 import { PILES, pileX } from '../core/acts/season';
 import { turned, type seasonAt } from '../core/sky';
+import type { Rare } from '../core/life';
+import type { Stage } from '../species/species';
 import { RIGS, type Rig, type View } from '../species/rigs';
 import { Jet } from './Jet';
 import { artDef } from './manifest';
@@ -90,6 +92,7 @@ export class Scene {
   /** A parceira de quem precisa de par, no ninho e na despedida. */
   private mate: Rig;
   private guests: Rig[];
+  private gleams = new Map<Rig, Graphics>();
   private sprites = new Map<string, Sprite>();
   private bits: Bit[] = [];
   private t = 0;
@@ -543,14 +546,14 @@ export class Scene {
       const pose = moving || (leaving && p.step === 2) ? 'walk' : leaving ? (p.step === 1 ? 'hop' : 'look') : 'lie';
       // No ninho, fica de frente para quem cuida dela; na despedida, olha para o horizonte.
       const facing = moving ? (goal! > m.x ? 1 : -1) : leaving ? 1 : -1;
-      this.mate.update({ way: leaving && p.step === 2 ? 1 : 0, pose, facing, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'adult', element: m.element, size: m.size }, expecting: m.sex === 'f' && !(leaving && p.step > 0) }, dt);
+      this.mate.update({ way: leaving && p.step === 2 ? 1 : 0, pose, facing, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'adult', element: m.element, size: m.size, rare: m.rare }, expecting: m.sex === 'f' && !(leaving && p.step > 0) }, dt);
       away(this.mate.root, m.x, 0, LANE.egg + 2, this.camera.x + this.w * 0.82 - 20, 1 - 0.86 * ease);
     }
 
     const born = p.act === 'farewell' && p.step > 0 && p.egg;
     this.chick.root.visible = !!born;
     if (born) {
-      this.chick.update({ pose: p.step === 1 ? 'hop' : 'look', facing: 1, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'baby', element: born.element, size: born.size } }, dt);
+      this.chick.update({ pose: p.step === 1 ? 'hop' : 'look', facing: 1, mood: 'happy', act: 'rest', worn: {}, react: null, life: { stage: 'baby', element: born.element, size: born.size, rare: born.rare } }, dt);
       this.chick.root.position.set(born.x, -LANE.egg);
       this.chick.root.zIndex = this.order(LANE.egg, 3);
     }
@@ -565,11 +568,15 @@ export class Scene {
     // Cada bicho recebe a luz da hora e a das lâmpadas por perto.
     root.tint = this.lit(this.sky.ambient, p.x, p.z);
     this.mate.root.tint = this.chick.root.tint = this.lit(this.sky.ambient, p.eggX, LANE.egg);
+    this.gleam(this.rig, p.life, 0);
+    if (m?.here) this.gleam(this.mate, m, 2.5);
+    if (born) this.gleam(this.chick, born, 6, 'baby');
     this.guests.forEach((g, i) => {
       const v = p.visitors[i];
       g.root.visible = !!v;
       if (!v) return;
       g.update({ way: v.way, gone: this.gone(g, v.x, v.z), pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: v.worn ?? {}, react: null, life: v.life }, dt);
+      this.gleam(g, v.life, 4 + i * 3);
       g.root.position.set(Math.round(v.x), -Math.round(v.y + v.z));
       g.root.zIndex = this.order(v.z, 2);
       g.root.tint = this.lit(this.sky.ambient, v.x, v.z);
@@ -577,6 +584,18 @@ export class Scene {
     });
   }
 
+  /** Quem nasceu brilhante solta uma centelha que surge e some devagar, a cada 10 s. Com menos movimento, fica só a cor. */
+  private gleam(rig: Rig, who: { rare?: Rare; size: number; stage?: Stage }, after: number, stage: Stage = who.stage ?? 'adult'): void {
+    let g = this.gleams.get(rig);
+    const on = who.rare === 'shiny' && !this.calm, t = (this.t + after) / 10, u = (t % 1) * 5;
+    if (!on) { if (g) g.visible = false; return; }
+    if (!g) { this.gleams.set(rig, (g = new Graphics())); rig.root.addChild(g); }
+    g.clear();
+    g.visible = u < 1;
+    if (u >= 1) return;
+    const n = Math.floor(t), k = Math.sin(u * Math.PI), tall = this.pet.sp.build[stage].tall * who.size, x = [-6, 5, -1, 8, -9][n % 5], y = -Math.round(tall * [0.45, 0.3, 0.6, 0.5, 0.25][n % 5]);
+    g.rect(x, y, 1, 1).fill({ color: 0xf4f4f4, alpha: k }).rect(x - 1, y, 3, 1).rect(x, y - 1, 1, 3).fill({ color: 0xffffff, alpha: k * 0.5 }).rect(x - 2, y, 5, 1).rect(x, y - 2, 1, 5).fill({ color: 0xffffff, alpha: k * 0.25 });
+  }
   private lights(night: number, dusk: number): void {
     const p = this.pet, g = this.glow.clear();
     const halo = (x: number, y: number, size: number, k: number, color = 0xffcd75) => { for (const [r, a] of [[48, 0.035], [40, 0.04], [32, 0.05], [24, 0.06], [15, 0.08]]) g.circle(x, y, r * size + Math.sin(this.t * 2) * 1.5).fill({ color, alpha: a * k }); };

@@ -3,7 +3,7 @@ import { SPECIES } from '../species';
 import { CLIMATES } from '../species/species';
 import type { Breath, Climate, Meal, Night, Species, Temper, Variant, Weather } from '../species/species';
 import { RUN, type Act } from './acts';
-import { ageDays, anySex, anyTraits, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Relative } from './life';
+import { ageDays, anySex, anyTraits, eggReadyAt, inherit, inherit2, pick, SEXES, stageAt, type Egg, type Life, type Postcard, type Rare, RARES, type Relative } from './life';
 import { moodOf, type Mood } from './mood';
 import { Patience, REQS, type Req, type Verdict } from './requests';
 import { answer, type Part } from './acts/touch';
@@ -250,7 +250,7 @@ export class Pet {
 
   constructor(public width = 210, public rnd: () => number = Math.random, now = Date.now(), public readonly sp: Species = SPECIES[0]) {
     this.now = now;
-    this.life = { name: '', ...sp.first, size: 1, gen: 1, bornAt: now, stage: 'baby', sex: anySex(sp, rnd) };
+    this.life = { name: '', ...sp.first, size: 1, gen: 1, bornAt: now, stage: 'baby', sex: anySex(sp, rnd), rare: null };
   }
 
   get build() { return this.sp.build[this.life.stage]; }
@@ -526,7 +526,7 @@ export class Pet {
   pair(v: Visitor): void {
     const t = v.suitor!, stays = this.life.sex === 'm';
     const mate = { ...t, name: v.life.name, x: v.x, here: stays };
-    this.egg = { ...inherit2(this.sp, this.life, mate, this.rnd), x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0, mate };
+    this.egg = { ...inherit2(this.sp, this.life, mate, this.rnd, this.elders), x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0, mate };
     this.wasReady = false;
     if (stays) this.visitors = this.visitors.filter((o) => o !== v);
     else { v.suitor = undefined; v.left = 0; }
@@ -646,12 +646,13 @@ export class Pet {
     if (id in this.stamps || !isStamp(this.sp, id)) return;
     this.stamps[id] = this.now;
     const page = stampsOf(this.sp, id.slice(0, id.indexOf(':')) as Page, this.forever, this.stamps);
-    const done = page.every((s) => s in this.stamps);
+    // Os raros são extras: não completam página, e por isso não a pagam de novo.
+    const done = !id.startsWith('ways:rare-') && page.every((s) => s in this.stamps);
     if (done) this.coins += BAL.stamps.page;
     this.events.push(done ? 'page' : 'stamp');
   }
   /** Conheceu alguém: o elemento e o temperamento dele. */
-  meet(who: { element: string; temper?: string }): void { this.stamp(`ways:element-${who.element}`); if (who.temper) this.stamp(`ways:temper-${who.temper}`); }
+  meet(who: { element: string; temper?: string; rare?: Rare }): void { this.stamp(`ways:element-${who.element}`); if (who.rare) this.stamp(`ways:rare-${who.rare}`); if (who.temper) this.stamp(`ways:temper-${who.temper}`); }
   /** Quem já jogava ganha as figurinhas do que já viveu, sem aviso. */
   private remember(): void {
     const l = this.life, had = this.album.length > 0;
@@ -661,7 +662,7 @@ export class Pet {
       if (l.stage !== 'baby') this.stamp('moments:teen');
       if (l.stage === 'adult') this.stamp('moments:adult');
     }
-    for (const r of this.album) { this.meet(r); if (r.mate) this.meet({ element: r.mate.element }); }
+    for (const r of this.album) { this.meet(r); if (r.mate) this.meet({ element: r.mate.element, rare: r.mate.rare }); }
     if (had) for (const m of ['teen', 'adult', 'egg', 'nest', 'goodbye']) this.stamp(`moments:${m}`);
     for (const c of this.cards) this.stamp(`places:${c.place % this.sp.places.length}`);
     if (this.owns('den-3')) this.stamp('moments:den');
@@ -856,7 +857,7 @@ export class Pet {
     }
   }
   layEgg(at: number): void {
-    this.egg = { ...inherit(this.sp, this.life, this.rnd), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0, mate: null };
+    this.egg = { ...inherit(this.sp, this.life, this.rnd, this.elders), x: this.eggX, laidAt: Math.min(at, this.now), bonusMin: 0, warmedAt: 0, mate: null };
     this.wasReady = false;
     this.events.push('egg');
     this.stamp('moments:egg');
@@ -1317,6 +1318,8 @@ export class Pet {
     this.jet = { aim, to, power: this.variant.might * (this.mega ? 1.7 : 1) };
   }
 
+  /** Os raros entre os avós do próximo filhote: quem veio antes dele, e o par, se houve. */
+  private get elders(): Rare[] { const a = this.album[0]; return [a?.rare ?? null, a?.mate?.rare ?? null]; }
   // ---------- salvamento ----------
 
   save(): Record<string, unknown> {
@@ -1341,6 +1344,7 @@ export class Pet {
     l.size = clamp(l.size, 0.9, 1.1);
     l.name = l.name.slice(0, 16);
     l.sex = this.sexOf(d.life?.sex);
+    l.rare = rareOf(d.life);
 
     const body = { x: 0, y: 0, z: 6, vx: 0, vy: 0 };
     this.z = clamp(this.z, 0, BAL.world.deep);
@@ -1354,17 +1358,17 @@ export class Pet {
     this.drops = this.drops.slice(0, 8).map((b) => like(body, b));
     const known = (r: any) => !!r && !!sp.variants[r.element] && !!sp.tempers[r.temper];
     this.album = this.album.filter(known).map((r: any) => {
-      const out: Relative = { ...like({ name: '', element: r.element, temper: r.temper, gen: 1, bornAt: 0, leftAt: 0 }, r), sex: this.sexOf(r.sex) };
-      if (r.mate && typeof r.mate.name === 'string' && sp.variants[r.mate.element]) out.mate = { name: r.mate.name, element: r.mate.element };
+      const out: Relative = { ...like({ name: '', element: r.element, temper: r.temper, gen: 1, bornAt: 0, leftAt: 0 }, r), sex: this.sexOf(r.sex), rare: rareOf(r) };
+      if (r.mate && typeof r.mate.name === 'string' && sp.variants[r.mate.element]) out.mate = { name: r.mate.name, element: r.mate.element, rare: rareOf(r.mate) };
       const worn = Object.entries(r.worn ?? {}).filter(([s, id]) => itemById(id as string)?.slot === s);
       if (worn.length) out.worn = Object.fromEntries(worn);
       return out;
     });
-    this.egg = known(d.egg) ? { ...like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0 }, d.egg), sex: this.sexOf(d.egg.sex), mate: null } : null;
+    this.egg = known(d.egg) ? { ...like({ element: d.egg.element, temper: d.egg.temper, size: 1, x: this.eggX, laidAt: this.now, bonusMin: 0, warmedAt: 0 }, d.egg), sex: this.sexOf(d.egg.sex), rare: rareOf(d.egg), mate: null } : null;
     // A parceira volta junto com o ninho, onde estava.
     if (this.egg && sp.family === 'pair' && known(d.egg.mate)) {
       const m = d.egg.mate;
-      this.egg.mate = { ...like({ element: m.element, temper: m.temper, size: 1, name: '', x: this.eggX, here: false }, m), sex: this.sexOf(m.sex) };
+      this.egg.mate = { ...like({ element: m.element, temper: m.temper, size: 1, name: '', x: this.eggX, here: false }, m), sex: this.sexOf(m.sex), rare: rareOf(m) };
     }
     // Na versão 2 o ovo ficava onde hoje está o tesouro.
     if (this.egg) this.egg.x = this.eggX;
@@ -1440,6 +1444,8 @@ const SIMPLE = [
 ];
 const SAVED = [...SIMPLE, 'facing', 'pose', 'act', 'queue', 'serving', 'mouse', 'ball', 'meat', 'bug', 'egg', 'worn', 'decor', 'yard', 'stamps', 'focus', 'weather', 'cloud', 'lit', 'mark', 'feeling', 'puffy', 'must', 'lastIdle'];
 /** Copia só valores do mesmo tipo do modelo; números precisam ser finitos. */
+/** O raro salvo, se for um que o jogo conhece. Quem nasceu antes de haver raros não é nenhum. */
+const rareOf = (o: any): Rare => (RARES.includes(o?.rare) ? o.rare : null);
 function like(model: any, v: any): any {
   if (typeof model === 'number') return Number.isFinite(v) ? v : model;
   if (Array.isArray(model)) return Array.isArray(v) ? v : model;

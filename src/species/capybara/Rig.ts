@@ -1,4 +1,5 @@
 import { Container, Sprite } from 'pixi.js';
+import { coat } from '../../core/life';
 import { artDef } from '../../art/manifest';
 import { drape } from '../drape';
 import { pieceAt } from '../hit';
@@ -106,12 +107,12 @@ export class Rig {
       this.spots[p].position.set(Math.round(cur[0]), Math.round(cur[1]));
       this.spots[p].rotation = cur[2];
     }
-    const f = `capybara/${stage}`;
+    const f = `capybara/${stage}`, look = coat({ id: 'capybara' }, v.life);
     const front = frontOf(face);
-    this.put(this.art.head, `${f}/${seen === 'back' ? 'head-back' : seen === 'front' ? `head-front${front && `-${front}`}` : face ? `head-${face}` : 'head'}`);
+    this.put(this.art.head, `${f}/${seen === 'back' ? 'head-back' : seen === 'front' ? `head-front${front && `-${front}`}` : face ? `head-${face}` : 'head'}`, look);
     this.art.head.tint = v.flush ? 0xff9a9a : 0xffffff;
-    this.put(this.art.body, `${f}/body${place ? `-${seen}` : ''}`);
-    for (const p of ['legBB', 'legFB', 'legB', 'legF'] as const) this.put(this.art[p], `${f}/leg`);
+    this.put(this.art.body, `${f}/body${place ? `-${seen}` : ''}`, look);
+    for (const p of ['legBB', 'legFB', 'legB', 'legF'] as const) this.put(this.art[p], `${f}/leg`, look);
     // Esperando filhote, a barriga cresce.
     this.spots.body.scale.set(v.expecting ? 1.05 : 1, v.expecting ? 1.14 : 1);
     for (const slot of ['hat', 'eyes', 'neck'] as Slot[]) {
@@ -180,11 +181,12 @@ export class Rig {
     const at = this.spots.head.toGlobal({ x: x - a.w * a.ox, y: y - a.h * a.oy });
     return this.root.parent!.toLocal(at);
   }
-  private put(s: Sprite, id: string): void {
-    if (this.shown.get(s) === id) return;
-    this.shown.set(s, id);
+  private put(s: Sprite, id: string, look = ''): void {
+    const key = `${id}@${look}`;
+    if (this.shown.get(s) === key) return;
+    this.shown.set(s, key);
     const a = artDef(id);
-    s.texture = tex(id, '');
+    s.texture = tex(id, look);
     s.anchor.set(a.ox, a.oy);
   }
 
