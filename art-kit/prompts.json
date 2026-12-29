@@ -5325,7 +5325,7 @@
  {
   "name": "thing/cloud-light",
   "kind": "thing",
-  "note": "nuvem de neve",
+  "note": "nuvem clara; a primeira é também a da neve",
   "width": 72,
   "height": 26,
   "render": [
@@ -5340,12 +5340,12 @@
    3,
    2,
    67,
-   23
+   21
   ],
   "background": "transparent",
   "outline": true,
   "seed": 21300,
-  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one fluffy white cloud, single isolated object, centered, plain flat magenta background",
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one fluffy white cloud with a flat shaded bottom, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/thing/cloud-light.png",
@@ -5356,7 +5356,7 @@
  {
   "name": "thing/cloud-dark",
   "kind": "thing",
-  "note": "nuvem de chuva",
+  "note": "nuvem escura; a primeira é também a da chuva",
   "width": 72,
   "height": 26,
   "render": [
@@ -5371,15 +5371,139 @@
    3,
    2,
    67,
-   23
+   21
   ],
   "background": "transparent",
   "outline": true,
   "seed": 21400,
-  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one dark grey storm cloud, single isolated object, centered, plain flat magenta background",
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one dark grey storm cloud with a flat darker bottom, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/thing/cloud-dark.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "thing/cloud-light-2",
+  "kind": "thing",
+  "note": "nuvem clara; a primeira é também a da neve",
+  "width": 54,
+  "height": 20,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ],
+  "box": [
+   2,
+   2,
+   51,
+   15
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 21500,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one fluffy white cloud with a flat shaded bottom, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/thing/cloud-light-2.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "thing/cloud-dark-2",
+  "kind": "thing",
+  "note": "nuvem escura; a primeira é também a da chuva",
+  "width": 54,
+  "height": 20,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ],
+  "box": [
+   2,
+   2,
+   51,
+   15
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 21600,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one dark grey storm cloud with a flat darker bottom, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/thing/cloud-dark-2.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "thing/cloud-light-3",
+  "kind": "thing",
+  "note": "nuvem clara; a primeira é também a da neve",
+  "width": 92,
+  "height": 24,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ],
+  "box": [
+   2,
+   1,
+   89,
+   20
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 21700,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one fluffy white cloud with a flat shaded bottom, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/thing/cloud-light-3.png",
+   "strength": 0.7,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "thing/cloud-dark-3",
+  "kind": "thing",
+  "note": "nuvem escura; a primeira é também a da chuva",
+  "width": 92,
+  "height": 24,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0.5,
+   0.5
+  ],
+  "box": [
+   2,
+   1,
+   89,
+   20
+  ],
+  "background": "transparent",
+  "outline": true,
+  "seed": 21800,
+  "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one dark grey storm cloud with a flat darker bottom, single isolated object, centered, plain flat magenta background",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/thing/cloud-dark-3.png",
    "strength": 0.7,
    "until": 0.7
   }
@@ -5406,7 +5530,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 21500,
+  "seed": 21900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, edge of a lake of clear blue water sunk into the ground, side cross-section: sloping bank at the left, deep water continuing to the right edge, flat water surface at the top edge, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5437,7 +5561,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 21600,
+  "seed": 22000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, thin sheet of light blue ice with white streaks over the edge of a lake, side cross-section, sloping bank at the left, flat top, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5468,7 +5592,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 21700,
+  "seed": 22100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, round red pet bed with a cream cushion, side view, low and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5499,7 +5623,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 21800,
+  "seed": 22200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, round red pet bed with a cream cushion, side view, low and wide, medium size, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5530,7 +5654,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 21900,
+  "seed": 22300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, round red pet bed with a cream cushion, side view, low and wide, extra large and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5561,7 +5685,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22000,
+  "seed": 22400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one slice of watermelon, red with black seeds and green rind, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5592,7 +5716,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22100,
+  "seed": 22500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small tuft of fresh green grass, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5623,7 +5747,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22200,
+  "seed": 22600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, small pile of two crossed wooden logs for a campfire, no fire, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5654,7 +5778,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22300,
+  "seed": 22700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, small pile of grey ashes of a burnt out campfire, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5685,7 +5809,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22400,
+  "seed": 22800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one campfire flame, red orange and yellow, no logs, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5716,7 +5840,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22500,
+  "seed": 22900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one campfire flame leaning right, red orange and yellow, no logs, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5747,7 +5871,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22600,
+  "seed": 23000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one campfire flame leaning left, red orange and yellow, no logs, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5778,7 +5902,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22700,
+  "seed": 23100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small orange flower with a green stem, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5809,7 +5933,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22800,
+  "seed": 23200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, a few scattered gold coins, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5840,7 +5964,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 22900,
+  "seed": 23300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, a small pile of gold coins, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5871,7 +5995,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23000,
+  "seed": 23400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, a pile of gold coins, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5902,7 +6026,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23100,
+  "seed": 23500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, a big pile of gold coins with a red gem, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5933,7 +6057,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23200,
+  "seed": 23600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, a huge treasure pile of gold coins with a red gem, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5964,7 +6088,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23300,
+  "seed": 23700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one tiny orange butterfly, wings open, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -5995,7 +6119,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23400,
+  "seed": 23800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one tiny orange butterfly, wings closed, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6026,7 +6150,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23500,
+  "seed": 23900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one open magic book in side view, tilted, red cover facing the viewer, white pages facing left, held up for a reader at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6057,7 +6181,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23600,
+  "seed": 24000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small brass candle holder, no candle, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6088,7 +6212,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23700,
+  "seed": 24100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one round leafy green tree with a short brown trunk, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6119,7 +6243,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23800,
+  "seed": 24200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one tall garden pinwheel with four colorful blades, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6150,7 +6274,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 23900,
+  "seed": 24300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one tall wooden pole for a pinwheel, no blades, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6181,7 +6305,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24000,
+  "seed": 24400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, four colorful pinwheel blades, front view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6212,7 +6336,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24100,
+  "seed": 24500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one grey boulder with green moss on top, flat top, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6243,7 +6367,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24200,
+  "seed": 24600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one garden lantern on a short pole, warm light, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6274,7 +6398,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24300,
+  "seed": 24700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red woven rug with yellow fringe, seen from the side, very flat, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6305,7 +6429,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24400,
+  "seed": 24800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, low white picket fence with small colorful flowers, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6336,7 +6460,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24500,
+  "seed": 24900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one giant red mushroom house with white dots and a small door, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6367,7 +6491,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24600,
+  "seed": 25000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, string of colorful party lights hanging between two wooden poles, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6398,7 +6522,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24700,
+  "seed": 25100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small red sailboat with white and orange sails, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6429,7 +6553,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24800,
+  "seed": 25200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, wooden swing set with one yellow seat, front view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6460,7 +6584,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 24900,
+  "seed": 25300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, wooden swing set frame without the seat, front view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6491,7 +6615,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25000,
+  "seed": 25400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one yellow swing seat hanging from two ropes, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6522,7 +6646,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25100,
+  "seed": 25500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small grey stone garden fountain with two basins, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6553,7 +6677,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25200,
+  "seed": 25600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small grey stone castle with three towers, red roofs and a yellow flag, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6584,7 +6708,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25300,
+  "seed": 25700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one blue and gold telescope on a wooden tripod pointing up to the right, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6615,7 +6739,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25400,
+  "seed": 25800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, round nest of leaves and twigs, side view, low and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6646,7 +6770,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25500,
+  "seed": 25900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, round nest of leaves and twigs, side view, low and wide, medium size, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6677,7 +6801,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25600,
+  "seed": 26000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, round nest of leaves and twigs, side view, low and wide, extra large and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6708,7 +6832,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25700,
+  "seed": 26100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, big round blue cushion with yellow tassels, side view, low and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6739,7 +6863,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25800,
+  "seed": 26200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, big round blue cushion with yellow tassels, side view, low and wide, medium size, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6770,7 +6894,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 25900,
+  "seed": 26300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, big round blue cushion with yellow tassels, side view, low and wide, extra large and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6801,7 +6925,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26000,
+  "seed": 26400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, fluffy white cloud bed, side view, low and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6832,7 +6956,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26100,
+  "seed": 26500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, fluffy white cloud bed, side view, low and wide, medium size, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6863,7 +6987,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26200,
+  "seed": 26600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, fluffy white cloud bed, side view, low and wide, extra large and wide, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6894,7 +7018,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26300,
+  "seed": 26700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red chili pepper, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6925,7 +7049,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26400,
+  "seed": 26800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one pink ice cream cone, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6956,7 +7080,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26500,
+  "seed": 26900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red mushroom with white dots, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -6987,7 +7111,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26600,
+  "seed": 27000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one round golden cheese bread, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7018,7 +7142,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26700,
+  "seed": 27100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one dark grey top hat with a red band, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7049,7 +7173,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26800,
+  "seed": 27200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red winter scarf with yellow stripes, wrapped, one end hanging at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7080,7 +7204,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 26900,
+  "seed": 27300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one pair of round glasses with light blue lenses, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7111,7 +7235,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27000,
+  "seed": 27400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red ribbon bow, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7142,7 +7266,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27100,
+  "seed": 27500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red beret, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7173,7 +7297,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27200,
+  "seed": 27600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one flower crown with orange, yellow, red and white flowers, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7204,7 +7328,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27300,
+  "seed": 27700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one blue bow tie with a yellow knot, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7235,7 +7359,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27400,
+  "seed": 27800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one pair of black sunglasses, side view, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7266,7 +7390,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27500,
+  "seed": 27900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red hero cape flowing to the left, yellow collar, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7297,7 +7421,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27600,
+  "seed": 28000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one purple carnival eye mask with green and yellow feathers at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7328,7 +7452,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27700,
+  "seed": 28100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, headband with two white bunny ears, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7359,7 +7483,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27800,
+  "seed": 28200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one yellow straw hat with a red ribbon, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7390,7 +7514,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 27900,
+  "seed": 28300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one colorful beanie with a propeller on top, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7421,7 +7545,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 28000,
+  "seed": 28400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one red santa hat with white trim, pompom at the left, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7452,7 +7576,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 28100,
+  "seed": 28500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one blue cone party hat with colored stripes and a yellow pompom, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7483,7 +7607,7 @@
   ],
   "background": "transparent",
   "outline": false,
-  "seed": 28200,
+  "seed": 28600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one simple red heart, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7514,7 +7638,7 @@
   ],
   "background": "transparent",
   "outline": false,
-  "seed": 28300,
+  "seed": 28700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one small round puff of white smoke, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7545,7 +7669,7 @@
   ],
   "background": "transparent",
   "outline": false,
-  "seed": 28400,
+  "seed": 28800,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, one white letter Z, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7576,7 +7700,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 28500,
+  "seed": 28900,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, roasted meat on a bone, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7607,7 +7731,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 28600,
+  "seed": 29000,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, one blue water drop, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7638,7 +7762,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 28700,
+  "seed": 29100,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, red ball with a yellow stripe, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7669,7 +7793,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 28800,
+  "seed": 29200,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, red heart, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7700,7 +7824,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 28900,
+  "seed": 29300,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, yellow crescent moon, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7731,7 +7855,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 29000,
+  "seed": 29400,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, open book with white pages, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7762,7 +7886,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 29100,
+  "seed": 29500,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, round yellow smiling face, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7793,7 +7917,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 29200,
+  "seed": 29600,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, round yellow face with a straight mouth, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7824,7 +7948,7 @@
   ],
   "background": "transparent",
   "outline": true,
-  "seed": 29300,
+  "seed": 29700,
   "prompt": "16-bit pixel art game sprite, SNES era, crisp large pixels, thick dark outline, two tone cel shading, saturated colors, light from the top right, side view facing right, simple game icon, round grey sad face with a small tear, single isolated object, centered, plain flat magenta background",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -7855,7 +7979,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 29400,
+  "seed": 29800,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, clear blue sky gradient, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -7881,7 +8005,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 29500,
+  "seed": 29900,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, pale white blue winter sky gradient, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -7907,7 +8031,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 29600,
+  "seed": 30000,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, dark lead grey stormy sky gradient, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -7933,7 +8057,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 29700,
+  "seed": 30100,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, very hot orange summer sky gradient, no clouds, no sun, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -7959,7 +8083,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 29800,
+  "seed": 30200,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, warm spring sky gradient from light blue to pale yellow, no clouds, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -7985,7 +8109,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 29900,
+  "seed": 30300,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
@@ -8011,14 +8135,14 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 30000,
+  "seed": 30400,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, dark blue night sky with small stars, empty, no moon, no ground, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic"
  },
  {
-  "name": "bg/hills",
+  "name": "bg/range",
   "kind": "bg",
-  "note": "montanhas; fundo transparente no alto",
+  "note": "serra distante, a camada que menos anda; fundo transparente no alto",
   "width": 256,
   "height": 48,
   "render": [
@@ -8037,11 +8161,104 @@
   ],
   "background": "transparent-top",
   "outline": false,
-  "seed": 30100,
-  "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, distant rolling hills, grey blue mountains behind green hills, seamless horizontally, plain empty sky above",
+  "seed": 30500,
+  "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, very distant pale mountain range fading into white mist at the bottom, seamless horizontally, plain empty sky above",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/bg/range.png",
+   "strength": 0.5,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "bg/hills",
+  "kind": "bg",
+  "note": "montanhas; fundo transparente no alto",
+  "width": 256,
+  "height": 48,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0,
+   0
+  ],
+  "box": [
+   0,
+   5,
+   256,
+   43
+  ],
+  "background": "transparent-top",
+  "outline": false,
+  "seed": 30600,
+  "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, grey blue mountains with lit and shaded slopes, seamless horizontally, plain empty sky above",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
    "image": "base/bg/hills.png",
+   "strength": 0.5,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "bg/woods",
+  "kind": "bg",
+  "note": "colinas com bosque; fundo transparente no alto",
+  "width": 256,
+  "height": 30,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0,
+   0
+  ],
+  "box": [
+   0,
+   4,
+   256,
+   26
+  ],
+  "background": "transparent-top",
+  "outline": false,
+  "seed": 30700,
+  "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, low green hills with groups of small pines and round trees, seamless horizontally, plain empty sky above",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/bg/woods.png",
+   "strength": 0.5,
+   "until": 0.7
+  }
+ },
+ {
+  "name": "bg/bushes",
+  "kind": "bg",
+  "note": "arbustos atrás do gramado; fundo transparente no alto",
+  "width": 256,
+  "height": 16,
+  "render": [
+   1536,
+   640
+  ],
+  "anchor": [
+   0,
+   0
+  ],
+  "box": [
+   0,
+   4,
+   256,
+   12
+  ],
+  "background": "transparent-top",
+  "outline": false,
+  "seed": 30800,
+  "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, a row of round dark green bushes, seamless horizontally, empty above",
+  "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
+  "control": {
+   "image": "base/bg/bushes.png",
    "strength": 0.5,
    "until": 0.7
   }
@@ -8068,7 +8285,7 @@
   ],
   "background": "transparent-top",
   "outline": false,
-  "seed": 30200,
+  "seed": 30900,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, green grass field seen from slightly above, soft patches of darker and lighter grass, small grass blades and tiny flowers, uneven tufts of tall grass along the top edge with transparent background above them, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {
@@ -8099,7 +8316,7 @@
   ],
   "background": "opaque",
   "outline": false,
-  "seed": 30300,
+  "seed": 31000,
   "prompt": "16-bit pixel art game background, SNES era, crisp large pixels, limited palette, side scrolling game, side view of a grass strip on top of dark purple soil, seamless horizontally",
   "negative": "text, letters, watermark, logo, signature, frame, border, multiple objects, sprite sheet, blurry, photo, 3d render, gradient background, shadow on background, realistic",
   "control": {

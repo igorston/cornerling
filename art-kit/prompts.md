@@ -198,8 +198,12 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/thing/shroom.png` | cogumelo de luz | 13x14 | 0.5, 1 | transparente | one glowing green mushroom with white dots and white stem |
 | `assets/thing/shroom-off.png` | cogumelo apagado | 13x14 | 0.5, 1 | transparente | one small dull grey mushroom |
 | `assets/thing/puddle.png` | poça do cristal derretido | 24x9 | 0.5, 1 | transparente | one small flat puddle of water, side view |
-| `assets/thing/cloud-light.png` | nuvem de neve | 72x26 | 0.5, 0.5 | transparente | one fluffy white cloud |
-| `assets/thing/cloud-dark.png` | nuvem de chuva | 72x26 | 0.5, 0.5 | transparente | one dark grey storm cloud |
+| `assets/thing/cloud-light.png` | nuvem clara; a primeira é também a da neve | 72x26 | 0.5, 0.5 | transparente | one fluffy white cloud with a flat shaded bottom |
+| `assets/thing/cloud-dark.png` | nuvem escura; a primeira é também a da chuva | 72x26 | 0.5, 0.5 | transparente | one dark grey storm cloud with a flat darker bottom |
+| `assets/thing/cloud-light-2.png` | nuvem clara; a primeira é também a da neve | 54x20 | 0.5, 0.5 | transparente | one fluffy white cloud with a flat shaded bottom |
+| `assets/thing/cloud-dark-2.png` | nuvem escura; a primeira é também a da chuva | 54x20 | 0.5, 0.5 | transparente | one dark grey storm cloud with a flat darker bottom |
+| `assets/thing/cloud-light-3.png` | nuvem clara; a primeira é também a da neve | 92x24 | 0.5, 0.5 | transparente | one fluffy white cloud with a flat shaded bottom |
+| `assets/thing/cloud-dark-3.png` | nuvem escura; a primeira é também a da chuva | 92x24 | 0.5, 0.5 | transparente | one dark grey storm cloud with a flat darker bottom |
 | `assets/thing/pond.png` | lagoa: só a margem esquerda; a direita segue para fora da tela, e a superfície fica rente ao chão | 80x14 | 0, 0 | transparente | edge of a lake of clear blue water sunk into the ground, side cross-section: sloping bank at the left, deep water continuing to the right edge, flat water surface at the top edge |
 | `assets/thing/pond-ice.png` | gelo por cima da lagoa | 80x14 | 0, 0 | transparente | thin sheet of light blue ice with white streaks over the edge of a lake, side cross-section, sloping bank at the left, flat top |
 | `assets/thing/bed.png` | caminha (filhote) | 50x16 | 0.5, 1 | transparente | round red pet bed with a cream cushion, side view, low and wide |
@@ -256,6 +260,9 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/bg/sky-warm.png` | céu de primavera | 256x112 | 0, 0 | opaco | warm spring sky gradient from light blue to pale yellow, no clouds, empty, no ground, seamless horizontally |
 | `assets/bg/sky-dusk.png` | céu do amanhecer e do entardecer | 256x112 | 0, 0 | opaco | sunset sky gradient from dark blue to orange and yellow, empty, no ground, seamless horizontally |
 | `assets/bg/sky-night.png` | céu da noite | 256x112 | 0, 0 | opaco | dark blue night sky with small stars, empty, no moon, no ground, seamless horizontally |
-| `assets/bg/hills.png` | montanhas; fundo transparente no alto | 256x48 | 0, 0 | transparente | distant rolling hills, grey blue mountains behind green hills, seamless horizontally, plain empty sky above |
+| `assets/bg/range.png` | serra distante, a camada que menos anda; fundo transparente no alto | 256x48 | 0, 0 | transparente | very distant pale mountain range fading into white mist at the bottom, seamless horizontally, plain empty sky above |
+| `assets/bg/hills.png` | montanhas; fundo transparente no alto | 256x48 | 0, 0 | transparente | grey blue mountains with lit and shaded slopes, seamless horizontally, plain empty sky above |
+| `assets/bg/woods.png` | colinas com bosque; fundo transparente no alto | 256x30 | 0, 0 | transparente | low green hills with groups of small pines and round trees, seamless horizontally, plain empty sky above |
+| `assets/bg/bushes.png` | arbustos atrás do gramado; fundo transparente no alto | 256x16 | 0, 0 | transparente | a row of round dark green bushes, seamless horizontally, empty above |
 | `assets/bg/meadow.png` | gramado; vai do fundo do quintal até a frente. Os 9 pixels do alto são o capim do horizonte, com fundo vazio | 256x52 | 0, 0 | transparente | green grass field seen from slightly above, soft patches of darker and lighter grass, small grass blades and tiny flowers, uneven tufts of tall grass along the top edge with transparent background above them, seamless horizontally |
 | `assets/bg/ground.png` | chão; a grama fica nos 4 pixels do alto | 128x20 | 0, 0 | opaco | side view of a grass strip on top of dark purple soil, seamless horizontally |

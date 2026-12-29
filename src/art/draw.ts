@@ -69,9 +69,16 @@ function bed(id: string, stage: Stage): Px {
 /** `bed-leaf-adult` é o ninho do adulto; sem idade no fim, o do filhote. */
 const bedOf = (name: string): Px => { const [, id, stage] = /^(bed(?:-(?!teen|adult)\w+)?)(?:-(teen|adult))?$/.exec(name)!; return bed(id, (stage as Stage) ?? 'baby'); };
 /** Nuvem: clara para a neve, escura para a chuva. */
-function cloudArt(dark: boolean): Px {
-  const p = new Px(72, 26), r: Ramp = dark ? ['ink', 'dusk', 'slate'] : ['silver', 'white', 'white'];
-  p.blob(16, 17, 14, 7, r).blob(55, 17, 15, 7, r).blob(28, 12, 14, 10.5, r).blob(45, 11, 13, 9.5, r).blob(36, 18, 24, 7, r);
+function cloudArt(dark: boolean, form = 1): Px {
+  const r: Ramp = dark ? ['ink', 'dusk', 'slate'] : ['silver', 'white', 'white'], [w, h, puffs] = ([
+    [72, 26, [[16, 17, 14, 7], [55, 17, 15, 7], [28, 12, 14, 10.5], [45, 11, 13, 9.5], [36, 18, 24, 7]]],
+    [54, 20, [[11, 13, 10, 5.6], [42, 14, 11, 5], [24, 9, 12, 8], [34, 12, 11, 6.5]]],
+    [92, 24, [[14, 17, 13, 5], [77, 17, 14, 5], [30, 13, 13, 8], [47, 10, 14, 9.6], [63, 13, 12, 7.6], [46, 17, 34, 6]]],
+  ] as [number, number, [number, number, number, number][]][])[form - 1], p = new Px(w, h);
+  for (const [x, y, rx, ry] of puffs) p.blob(x, y, rx, ry, r);
+  // A barriga: chata e na sombra, com a borda pontilhada, que é o que lhe dá volume.
+  const base = Math.max(...puffs.map(([, y, , ry]) => y + ry)) - 2.5, dim: Color = dark ? 'ink' : 'silver';
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!p.get(x, y)) continue; if (y > base) p.set(x, y, null); else if (y > base - 2.6 || (y > base - 4.6 && (x + y) % 2)) p.set(x, y, dim); }
   return p;
 }
 /** Cristal de gelo, em três etapas de crescimento. */
@@ -373,13 +380,49 @@ function sky(stops: Color[], stars = 0): Px {
   for (let i = 0; i < stars; i++) p.set((i * 89) % 256, (i * 37) % 70, i % 3 ? 'silver' : 'white');
   return p;
 }
-function hills(): Px {
-  const p = new Px(256, 48), w = (x: number, k: number) => Math.sin((x / 256) * Math.PI * 2 * k);
+/** O fundo, do mais longe para o mais perto. Tudo se repete a cada 256 pixels, na horizontal. */
+const wave = (x: number, k: number, off = 0): number => Math.sin(((x + off) / 256) * Math.PI * 2 * k);
+/** A serra distante: clara, chapada pela névoa, que a apaga embaixo. */
+function range(): Px {
+  const p = new Px(256, 48), bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   for (let x = 0; x < 256; x++) {
-    const a = Math.round(17 - w(x, 3) * 8 - w(x + 40, 5) * 5), b = Math.round(33 + w(x, 2) * 5 + w(x + 90, 7) * 2);
-    for (let y = a; y < 48; y++) p.set(x, y, y === a ? 'silver' : 'slate');
-    for (let y = b; y < 48; y++) p.set(x, y, y === b ? 'green' : 'teal');
+    const jag = Math.abs(((x * 5) % 64) / 32 - 1) * 4, top = Math.round(17 - wave(x, 2, 30) * 6 - wave(x, 5) * 4 - jag);
+    for (let y = top; y < 48; y++) p.set(x, y, y < top + 1 ? 'white' : (y - top) / 26 > (bayer[(y % 4) * 4 + (x % 4)] + 0.5) / 16 ? 'white' : 'silver');
   }
+  return p;
+}
+/** As montanhas: cada encosta tem um lado na luz e outro na sombra. */
+function hills(): Px {
+  const p = new Px(256, 48), h = (x: number) => 19 - wave(x, 3) * 8 - wave(x, 5, 40) * 5 - wave(x, 11, 7) * 1.4;
+  for (let x = 0; x < 256; x++) {
+    const a = Math.round(h(x)), down = h(x + 2) - h(x - 2);
+    for (let y = a; y < 48; y++) {
+      // Sulcos que descem da crista: a sombra mora do lado que desce para a direita.
+      const rib = Math.sin((x - (y - a) * 0.9) * 0.42 + wave(x, 2) * 2), deep = (y - a) / 24;
+      p.set(x, y, y === a ? 'silver' : down > 0.35 && rib > -0.2 - deep ? 'dusk' : down < -0.35 && rib > 0.72 && deep < 0.6 ? 'silver' : 'slate');
+    }
+  }
+  return p;
+}
+/** As colinas verdes, com um bosque: pinheiros e copas redondas, em grupos. */
+function woods(): Px {
+  const p = new Px(256, 30), h = (x: number) => 15 + wave(x, 2, 90) * 4 + wave(x, 7, 20) * 1.6;
+  for (let x = 0; x < 256; x++) { const b = Math.round(h(x)); for (let y = b; y < 30; y++) p.set(x, y, y === b ? 'green' : (x * 3 + y * 7) % 23 === 0 && y > b + 2 ? 'green' : 'teal'); }
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 37 + (i % 5) * 9) % 252 + 2, y = Math.round(h(x)) + 1 + ((i * 5) % 7);
+    // Clareiras: nem toda colina tem árvores.
+    if (wave(x, 3, 12) < -0.35) continue;
+    if (i % 3) { const t = 6 + (i % 4); for (let j = 0; j < t; j++) { const w = Math.floor(j / 2 + (j % 2 ? 0 : 0.5)); p.rect(x - w, y - t + j, w * 2 + 1, 1, 'teal'); if (w) p.set(x + w, y - t + j, 'green'); } p.set(x, y - t, 'green').rect(x, y, 1, 1, 'plum'); }
+    else p.blob(x, y - 3.4, 3.4, 3, ['teal', 'teal', 'green']).set(x + 1, y - 5, 'lime').rect(x, y, 1, 1, 'plum');
+  }
+  return p;
+}
+/** Arbustos, logo atrás do gramado: a camada que mais anda com a vista. */
+function bushes(): Px {
+  const p = new Px(256, 16);
+  for (let i = 0; i < 19; i++) { const x = (i * 53) % 256, r = 6 + (i % 4) * 2, k = 4.5 + (i % 3) * 1.6; for (const off of [-256, 0, 256]) p.blob(x + off, 15, r, k * 1.5, ['teal', 'teal', 'green']); }
+  for (let x = 0; x < 256; x++) if (p.get(x, 14)) p.set(x, 15, 'teal'); else p.rect(x, 13, 1, 3, 'teal');
+  for (let i = 0; i < 26; i++) { const x = (i * 71 + 13) % 256; let y = 0; while (y < 15 && !p.get(x, y)) y++; if (y < 13) p.set(x, y + 1, i % 4 ? 'lime' : 'yellow').set(x + 1, y + 2, 'green'); }
   return p;
 }
 /** O gramado visto de cima, em manchas claras e escuras, com folhas maiores na frente. No alto, o capim do fundo recorta o horizonte. Repete na horizontal. */
@@ -484,6 +527,10 @@ export function draw(id: string): Px {
     case 'thing/puddle': return new Px(24, 9).blob(11.5, 7, 9, 1.6, ['blue', 'sky', 'cyan']);
     case 'thing/cloud-light': return cloudArt(false);
     case 'thing/cloud-dark': return cloudArt(true);
+    case 'thing/cloud-light-2': return cloudArt(false, 2);
+    case 'thing/cloud-dark-2': return cloudArt(true, 2);
+    case 'thing/cloud-light-3': return cloudArt(false, 3);
+    case 'thing/cloud-dark-3': return cloudArt(true, 3);
     case 'thing/grass': return grass();
     case 'thing/melon': return melon();
     case 'thing/logs': return logs(false);
@@ -505,7 +552,10 @@ export function draw(id: string): Px {
     case 'bg/sky-warm': return sky(['sky', 'cyan', 'cyan', 'yellow', 'white']);
     case 'bg/sky-dusk': return sky(['navy', 'plum', 'red', 'orange', 'yellow']);
     case 'bg/sky-night': return sky(['ink', 'ink', 'navy', 'navy', 'blue'], 46);
+    case 'bg/range': return range();
     case 'bg/hills': return hills();
+    case 'bg/woods': return woods();
+    case 'bg/bushes': return bushes();
     case 'bg/meadow': return meadow();
     case 'bg/ground': return ground();
   }

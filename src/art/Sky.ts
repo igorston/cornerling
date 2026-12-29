@@ -49,6 +49,14 @@ export function light(h: number): { night: number; dusk: number } {
   const night = h >= 18.5 ? h - 18.5 : h < 5.5 ? 1 : h < 6.5 ? 6.5 - h : 0;
   return { night: Math.min(1, night), dusk: Math.min(1, 1.4 * Math.max(bell(6.4, 1.1), bell(18, 1.4))) };
 }
+const soft = (k: number): number => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
+/** Por onde vão o sol e a lua: `side` de -1 (nascendo, à esquerda) a 1 (se pondo, à direita), e `up`, a altura, de 0 a 1. */
+export function orbit(h: number): { sun: { side: number; up: number }; moon: { side: number; up: number } } {
+  const arc = (side: number) => ({ side, up: Math.abs(side) >= 1 ? 0 : Math.cos((side * Math.PI) / 2) });
+  return { sun: arc((h - 12.2) / 6.3), moon: arc(((h < 12 ? h + 24 : h) - 24.2) / 5.4) };
+}
+/** Para onde vai a sombra de cada pixel de altura, para o lado e para a frente (o sol e a lua estão atrás do quintal), e quanto ela escurece. */
+export interface Rays { dx: number; dy: number; alpha: number; color: number; }
 /** Tom das montanhas no verão, outono, inverno e primavera. */
 const TINTS = [[255, 255, 255], [255, 225, 190], [225, 232, 255], [240, 255, 225]];
 const rgb = (r: number, g: number, b: number) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(b));
@@ -64,14 +72,21 @@ export class Sky {
   private moods = ['bg/sky-pale', 'bg/sky-lead', 'bg/sky-warm', 'bg/sky-hot'].map((id) => new TilingSprite({ texture: tex(id) }));
   private power = new Container();
   private reveal = new Graphics();
-  private clouds = Array.from({ length: POOL }, () => ({ light: new Sprite(tex('thing/cloud-light')), dark: new Sprite(tex('thing/cloud-dark')), a: 0 }));
+  private clouds = Array.from({ length: POOL }, (_, i) => (((form) => ({ light: new Sprite(tex(`thing/cloud-light${form}`)), dark: new Sprite(tex(`thing/cloud-dark${form}`)), a: 0 }))(['', '-2', '-3'][i % 3])));
   /** Caminho já feito pelas nuvens, em larguras de tela. */
   private way = 0.1;
   private lamp = new Graphics();
   private far = new Graphics();
   private sunX = 0;
-  private land = new TilingSprite({ texture: tex('bg/hills') });
-  private caps = new TilingSprite({ texture: snowTex('bg/hills', 5) });
+  /** As camadas do fundo, da mais longe à mais perto: quanto cada uma anda com a vista, onde começa, e a neve em cima. */
+  private layers = ([['range', 0.08, 0, 0], ['hills', 0.18, 0, 5], ['woods', 0.36, 8, 2], ['bushes', 0.66, 18, 2]] as const).map(([id, pace, y, snow]) => {
+    const land = new TilingSprite({ texture: tex(`bg/${id}`) }), caps = snow ? new TilingSprite({ texture: snowTex(`bg/${id}`, snow) }) : null;
+    for (const s of [land, caps]) if (s) { s.y = y; s.height = land.texture.height; }
+    return { id, pace, land, caps };
+  });
+  /** Sombras de agora, e a luz que banha os bichos. */
+  rays: Rays = { dx: 0, dy: 0.2, alpha: 0, color: 0x1a1c2c };
+  ambient = 0xffffff;
   private now: Look = look({});
   amount: Record<Amount, number> = { sunny: 0, haze: 0, snow: 0, rain: 0, wind: 0, fog: 0, petals: 0, rainbow: 0 };
   /** Desenho do raio de agora; o momento e o lugar quem decide é o Pet. */
@@ -97,12 +112,12 @@ export class Sky {
       for (const s of [c.light, c.dark]) { s.anchor.set(0.5); this.back.addChild(s); }
     });
     this.back.addChild(this.far);
-    this.hills.addChild(this.land, this.caps);
+    for (const l of this.layers) { this.hills.addChild(l.land); if (l.caps) this.hills.addChild(l.caps); }
   }
   resize(w: number, h: number, floor: number): void {
     this.w = w;
     for (const s of [...this.plain, ...this.moods]) { s.width = w; s.height = h; const k = Math.max(1, Math.ceil((h - floor) / 100)); s.tileScale.set(k); s.tilePosition.y = Math.min(0, h - floor - 100 * k); }
-    for (const s of [this.land, this.caps]) { s.width = w; s.height = 48; }
+    for (const l of this.layers) { l.land.width = w; if (l.caps) l.caps.width = w; }
   }
   /** Escuridão do tempo, de 0 a 1: acende a lanterna mais cedo. */
   get gloom(): number { return this.now.lead; }
@@ -115,12 +130,13 @@ export class Sky {
     this.t += dt;
     this.blend(dt);
     const n = this.now;
-    this.plain[1].alpha = dusk;
+    // O crepúsculo entra por último: antes dele vem o céu dourado, para as duas cores não se misturarem em cinza.
+    this.plain[1].alpha = soft(dusk * 1.25 - 0.25);
     this.plain[2].alpha = night;
 
     // De noite e no crepúsculo, o céu do tempo fica com a luz da hora.
     const r = mix(mix(255, 255, dusk), 66, night), g = mix(mix(255, 196, dusk), 78, night), b = mix(mix(255, 176, dusk), 128, night);
-    [n.pale, n.lead, n.warm, n.hot].forEach((a, i) => { this.moods[i].alpha = Math.min(1, a) * (i >= 2 ? 1 - Math.max(night, dusk) * 0.8 : 1); this.moods[i].tint = rgb(r, g, b); });
+    [n.pale, n.lead, n.warm, n.hot].forEach((a, i) => { this.moods[i].alpha = Math.min(1, i === 2 ? Math.max(a, Math.max(0, 1 - n.lead - n.pale) * soft(1 - Math.abs(hour - 16.9) / 1.6) * 0.85, Math.max(0, 1 - n.lead - n.pale) * soft(1 - Math.abs(hour - 7.4) / 1.1) * 0.6) : a) * (i >= 2 ? 1 - Math.max(night, dusk) * 0.8 : 1); this.moods[i].tint = rgb(r, g, b); });
     // O tempo do poder se abre a partir da nuvem.
     const from = p.weather, wide = from ? from.age * (this.w / 4) + 12 : Infinity;
     if (from && wide < this.w * 2.6) {
@@ -133,17 +149,27 @@ export class Sky {
       this.power.mask = this.reveal;
     } else { this.power.mask = null; this.reveal.visible = false; }
 
-    this.lights(night, dusk);
+    const { sun, moon } = orbit(hour), late = Math.max(soft(1 - Math.abs(hour - 17) / 1.7), 0.7 * soft(1 - Math.abs(hour - 7.2) / 1.2)) * (1 - night), clear = Math.max(0, 1 - n.lead * 1.35 - n.pale * 0.45 - this.amount.fog * 0.4);
+    this.bodies(sun, moon, clear, night, dusk);
     this.drift(dt, night, dusk);
     const tone = (full: number, a: number, c: number, k: number) => (full - (full - a) * night - (full - c) * dusk * (1 - night)) * k;
+    // A sombra se deita para o lado oposto ao da luz, longa quando ela está baixa. Entre o sol e a lua, some.
+    const day = soft(sun.up * 4) * (0.12 + 0.88 * clear), lune = soft(moon.up * 3) * clear * 0.6, by = day > 0 ? sun : moon;
+    this.rays = { dx: -by.side * (day > 0 ? 1.15 : 0.8), dy: 0.22 + 0.1 * Math.abs(by.side), alpha: 0.28 * (day > 0 ? day : lune), color: day > 0 ? 0x1a1c2c : 0x29366f };
+    // A luz dourada, no começo e no fim do dia.
+    const gold = clear * late, warm = (r: number, g: number, b: number): [number, number, number] => [r, g * (1 - 0.05 * gold), b * (1 - 0.2 * gold)];
+    this.ambient = rgb(...warm(mix(mix(255, 255, dusk), 178, night) * (1 - n.lead * 0.1), mix(mix(255, 232, dusk), 190, night) * (1 - n.lead * 0.08), mix(mix(255, 216, dusk), 242, night) * (1 - n.lead * 0.04)));
     const [sr, sg, sb] = TINTS[seasonOf(month)], [lr, lg, lb] = n.land;
-    this.land.tint = rgb(tone(sr, 105, 235, lr), tone(sg, 110, 175, lg), tone(sb, 165, 175, lb));
-    this.ground = rgb(tone(255, 150, 255, lr), tone(255, 155, 215, lg), tone(255, 205, 205, lb));
-    this.caps.alpha = Math.min(1, p.pack * 1.4);
-    this.caps.tint = rgb(mix(255, 150, night), mix(255, 165, night), mix(255, 215, night));
+    const land = rgb(...warm(tone(sr, 105, 235, lr), tone(sg, 110, 175, lg), tone(sb, 165, 175, lb))), snow = rgb(mix(255, 150, night), mix(255, 165, night), mix(255, 215, night));
+    this.ground = rgb(...warm(tone(255, 150, 255, lr), tone(255, 155, 215, lg), tone(255, 205, 205, lb)));
+    for (const l of this.layers) {
+      // Quanto mais perto, mais a camada tem a cor do quintal; a serra deixa o céu aparecer através dela.
+      l.land.tint = l.id === 'bushes' ? this.ground : land;
+      l.land.alpha = l.id === 'range' ? 0.62 - 0.12 * night : 1;
+      l.land.tilePosition.x = -Math.round(this.cam * l.pace);
+      if (l.caps) { l.caps.alpha = Math.min(1, p.pack * 1.4); l.caps.tint = snow; l.caps.tilePosition.x = l.land.tilePosition.x; }
+    }
     this.hills.y = horizon - DEEP - 41;
-    // As montanhas andam menos que o quintal: é o que dá a distância.
-    this.land.tilePosition.x = this.caps.tilePosition.x = -Math.round(this.cam * 0.3);
     this.falling(night, horizon);
     this.distance(horizon - DEEP);
   }
@@ -163,9 +189,18 @@ export class Sky {
     for (const key of Object.keys(this.amount) as Amount[]) this.amount[key] = go(this.amount[key], key === 'rainbow' ? (p.rainbowT > 0 ? 1 : 0) : want.amount[key] ?? 0);
   }
 
-  /** Sol, ou lua e mais estrelas à noite; e a aurora do cristal de gelo. */
-  private lights(night: number, dusk: number): void {
-    const g = this.lamp.clear(), p = this.pet, a = this.amount.sunny, t = this.t;
+  /** O sol e a lua do dia comum, no caminho deles; o sol grande do calor e do poder, ou a lua cheia; e a aurora do cristal de gelo. */
+  private bodies(sun: { side: number; up: number }, moon: { side: number; up: number }, clear: number, night: number, dusk: number): void {
+    const g = this.lamp.clear(), plain = clear * (1 - this.amount.sunny);
+    for (const [b, lune] of [[sun, false], [moon, true]] as const) {
+      const k = plain * soft(b.up * 5);
+      if (k < 0.02) continue;
+      const x = Math.round(this.w * (0.5 + 0.43 * b.side)), y = Math.round(46 - 35 * b.up), low = !lune && b.up < 0.45;
+      for (const [r, a] of [[17, 0.07], [11, 0.1], [8, 0.14]]) g.circle(x, y, r).fill({ color: lune ? 0x94b0c2 : 0xffcd75, alpha: a * k });
+      g.circle(x, y, 5).fill({ color: lune ? 0xf4f4f4 : low ? 0xef7d57 : 0xffcd75, alpha: k });
+      if (lune) g.circle(x - 2, y - 1, 1.3).circle(x + 1.5, y + 2, 1).fill({ color: 0x94b0c2, alpha: k }); else g.circle(x, y, 3.4).fill({ color: low ? 0xffcd75 : 0xf4f4f4, alpha: k });
+    }
+    const p = this.pet, a = this.amount.sunny, t = this.t;
     if (p.weather && (p.weather.kind === 'sun' || p.weather.kind === 'heat')) this.sunX = p.weather.x - this.cam; else if (a < 0.02) this.sunX = this.w * 0.78;
     if (a > 0.02) {
       const x = this.sunX, hot = this.now.hot, y = 17 + (1 - a) * 16, r = (8 + hot * 5) * (0.6 + a * 0.4), day = a * (1 - night);

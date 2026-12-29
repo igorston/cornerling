@@ -91,6 +91,8 @@ async function audit(sp) {
       p.x = v.x > 150 ? 80 : 240; p.y = 0; p.begin('host'); p.yard = [];
       for (let i = 0; i < 12 / d; i++) {
         if (!v.task || v.there) { v.task = { x: v.x, z: v.z > 20 ? 3 : 37 }; v.path = null; v.there = false; }
+        // Se ele se distrai, a visita para de propósito: aqui interessa só o andar dela.
+        if (p.act !== 'host') { p.begin('host'); v.task ??= { x: v.x, z: v.z > 20 ? 3 : 37 }; }
         calm(); p.t = 1; const z0 = v.z, x0 = p.x; p.update(d); p.x = x0; s.update(d); n++; if (g.back) turned++;
         const y = Object.keys(g.spots).filter((q) => q.startsWith('leg')).map((q) => g.now[q][1] * v.life.size - v.z), road1 = Math.abs(v.z - z0);
         if (last && g.back && g.poseT > 0.5 && road1 / d > sp.walk * 0.8) { slip += Math.min(...y.map((q, j) => Math.abs(q - last[j]))); road += road1; }
