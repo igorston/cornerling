@@ -24,7 +24,7 @@
     if (e.key === 'Escape' && ui.title === 'news') { e.stopPropagation(); seen(); return; }
     if (e.key === 'Escape' && (ui.title === 'pick' || ui.title === 'wipe')) { e.stopPropagation(); ui.title = 'menu'; return; }
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-    if (!step || (e.target as HTMLElement).tagName === 'INPUT') return;
+    if (!step || (e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'UL') return;
     const all = [...box!.querySelectorAll<HTMLElement>('button')], at = all.indexOf(box!.ownerDocument.activeElement as HTMLElement);
     e.preventDefault();
     all[(at + step + all.length) % all.length]?.focus();
@@ -69,7 +69,9 @@
   {:else if ui.title === 'news'}
     <div class="panel frame news" role="dialog" aria-labelledby="news-title">
       <h2 id="news-title">{T.news}</h2>
-      <ul>{#each news.flatMap((v) => v.list) as [what, how] (what)}<li><b>{what}:</b> {how}</li>{/each}</ul>
+      <!-- A lista rola quando é comprida: precisa receber o foco, para rolar pelo teclado. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <ul tabindex="0" aria-labelledby="news-title">{#each news.flatMap((v) => v.list) as [what, how] (what)}<li><b>{what}:</b> {how}</li>{/each}</ul>
       <button type="button" class="btn" data-first onclick={seen}>{TXT.gotIt}</button>
     </div>
   {:else if ui.title === 'wipe'}

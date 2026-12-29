@@ -55,7 +55,7 @@ export function demo(pet: Pet, scene: Scene, host: HTMLElement, setSky: (s: Sky)
   select('Pet', SPECIES.map((s) => [s.id, s.name]), (v) => { const u = new URL(location.href); u.searchParams.set('pet', v); location.href = u.href; });
   row.querySelector('select')!.value = pet.sp.id;
   if (Object.keys(pet.sp.variants).length > 1) select('Tipo', Object.entries(pet.sp.variants).map(([id, v]) => [id, v.name]), (v) => { pet.life.element = v; ready('sit'); weather(false); });
-  select('Raridade', [['', 'comum'], ...RARES.map((r): [string, string] => [r, fit(TXT.rares[r], 'm')])], (v) => { pet.life.rare = (v || null) as Rare; ready('sit'); });
+  select('Raro', [['', 'comum'], ...RARES.map((r): [string, string] => [r, fit(TXT.rares[r], 'm')])], (v) => { pet.life.rare = (v || null) as Rare; ready('sit'); });
   select('Idade', Object.entries(pet.sp.stages) as [string, string][], (v) => { pet.life.stage = v as Stage; pet.life.bornAt = pet.now - days[v as Stage] * DAY; ready('sit'); });
   select('Tempo lá fora', SKIES.map((s) => [s, TXT.skies[s]]), (v) => setSky(v as Sky));
   const buttons = document.createElement('div');
