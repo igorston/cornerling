@@ -96,6 +96,12 @@ export const TXT = {
   loadAsk: (name: string) => `Trocar os pets atuais pelos da cópia${name ? ` (${name})` : ''}? Os atuais serão perdidos.`,
   loadYes: 'Trocar',
   loadNo: 'Cancelar',
+  copy: {
+    choose: 'Guardar também em um arquivo', note: 'O jogo atualiza sozinho um arquivo no seu computador, a cada 10 minutos. Nada é enviado. Escolha um nome novo: um arquivo que já existe é substituído.',
+    on: (file: string) => `Guardando em ${file}.`, paused: (file: string) => `A cópia em ${file} está parada: o navegador precisa da sua permissão.`,
+    resume: 'Voltar a guardar', stop: 'Parar', last: 'Última cópia', never: 'nenhuma', today: (time: string) => `hoje, às ${time}`,
+    fail: 'O navegador não deixou. Tente na página, com a janelinha fechada, ou use Baixar cópia.', open: 'Abrir uma cópia',
+  },
   loadBad: 'Este arquivo não é uma cópia válida.',
   loadDone: 'Cópia restaurada.',
   unborn: 'Um ovo, pronto para abrir. Use o botão Abrir o ovo.',
@@ -117,7 +123,7 @@ export const TXT = {
   },
   title: {
     label: 'Começo', resume: 'Continuar', again: 'Começar de novo', begin: 'Começar', options: 'Opções', here: 'Jogar nesta página', back: 'Voltar', play: 'Jogar',
-    wipe: 'Seus pets, moedas, compras e álbum serão apagados quando você escolher o novo animal. As opções ficam como estão. Não dá para desfazer: se quiser guardar, baixe uma cópia antes.', wipeYes: 'Escolher outro',
+    wipe: 'Seus pets, moedas, compras e álbum serão apagados quando você escolher o novo animal. As opções ficam como estão. Não dá para desfazer: se quiser guardar, baixe uma cópia antes. A cópia automática para, e o arquivo dela fica como está.', wipeYes: 'Escolher outro',
     pick: 'Quem vai nascer?', egg: 'Seu ovo está pronto!', nest: 'O ninho está pronto!', born: 'Nasceu!', name: 'Que nome {ele|ela} vai ter?',
   },
   steps: {

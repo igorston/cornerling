@@ -76,7 +76,7 @@ Tudo funciona por teclado e toque, com descrições para leitores de tela, supor
 
 De fábrica, nada é enviado a lugar nenhum. Há uma única opção que usa a internet, desligada até você escolher: em Opções, o tempo da cena pode seguir o de uma cidade. Nesse caso, uma vez por hora, o jogo consulta o [Open-Meteo](https://open-meteo.com) com a localização aproximada da cidade escolhida. Sem GPS e sem pedir permissão de localização.
 
-O pet vive no armazenamento do seu navegador, e por isso não acompanha você para outro navegador ou computador. Para levá-lo, use **Baixar cópia** e **Abrir cópia**, em Opções. Vale fazer isso de vez em quando, caso o navegador limpe os dados.
+O pet vive no armazenamento do seu navegador, e por isso não acompanha você para outro navegador ou computador. Para levá-lo, use **Baixar cópia** e **Abrir cópia**, em Opções. Ou ligue **Guardar também em um arquivo**: o jogo passa a atualizar sozinho um arquivo do seu computador, que você escolhe. Nada é enviado, e não existe servidor nem conta. Vale fazer isso de vez em quando, caso o navegador limpe os dados.
 
 Usa no trabalho? Há uma [nota para a equipe de segurança](docs/seguranca.md).
 
@@ -95,7 +95,7 @@ npm run dev          # desenvolvimento
 npm run balance      # simula semanas de trabalho com os números atuais
 npm test             # regras (no Windows, use o PowerShell; no Git Bash o Vitest pode falhar ao iniciar)
 npm run build        # gera o Cornerling.html
-npm run test:e2e     # testa o Cornerling.html no Edge
+npm run test:e2e     # testa o Cornerling.html no Edge (no Chrome, com PW_CHANNEL=chrome)
 ```
 
 Os testes de navegador abrem janelas na terceira tela. Em outra máquina, defina `PW_WINDOW=0,0`.

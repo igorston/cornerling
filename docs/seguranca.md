@@ -7,10 +7,10 @@ O Cornerling é um bichinho virtual que roda em uma página do navegador. Esta n
 | Instala algo? | Não. Não há executável, serviço, extensão nem pedido de administrador |
 | Acessa a rede? | O site baixa a própria página do GitHub Pages. Depois disso, e sempre no arquivo local, não faz nenhuma requisição, a menos que a pessoa ligue o tempo da cidade (veja abaixo) |
 | Envia dados? | Não. Não há servidor próprio, cadastro, cookies, telemetria nem anúncios |
-| Pede permissões? | Não. Não usa localização, câmera, microfone, notificações nem área de transferência |
+| Pede permissões? | Só para gravar em um arquivo, e só se a pessoa ligar a cópia automática (veja a linha abaixo). Não usa localização, câmera, microfone, notificações nem área de transferência |
 | Vê outros programas? | Não. Uma página não tem acesso à tela nem ao teclado de outros programas |
-| Lê ou grava arquivos? | Só quando a pessoa baixa ou abre uma cópia de segurança do pet, um arquivo de texto |
-| O que guarda? | O estado do pet e as preferências, no `localStorage` do navegador |
+| Lê ou grava arquivos? | Só a cópia de segurança do pet, um arquivo de texto. Quando a pessoa baixa ou abre uma cópia ou, se ela ligar a cópia automática, em **um único arquivo**, escolhido por ela na janela do sistema. O navegador pede a permissão, grava direto no disco e não dá acesso a nenhum outro arquivo. Vem desligada, e nada é enviado. A empresa pode bloquear o recurso pela política `DefaultFileSystemWriteGuardSetting` do Edge e do Chrome; o resto do jogo continua igual |
+| O que guarda? | O estado do pet e as preferências, no `localStorage` do navegador. Com a cópia automática ligada, também a referência ao arquivo escolhido, no IndexedDB |
 | Como fica por cima das janelas? | Com a API padrão [Document Picture-in-Picture](https://developer.mozilla.org/docs/Web/API/Document_Picture-in-Picture_API), após um clique |
 
 ## A única opção que usa a internet

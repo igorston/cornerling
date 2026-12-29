@@ -18,6 +18,7 @@ import App from './ui/App.svelte';
 import { LIVES, PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
 import './ui/letter.css';
 import './style.css';
+import { Copy } from './window/copy';
 import { Floating, Loop } from './window/pip';
 import { rhythm } from './window/rhythm';
 
@@ -31,6 +32,7 @@ function loadPrefs(old: any): void {
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
   if (LIVES.includes(old?.life)) prefs.life = old.life;
+  if (Number.isFinite(old?.copied) && old.copied > 0) prefs.copied = old.copied;
   if (Array.isArray(old?.steps)) prefs.steps = STEPS.filter((s) => old.steps.includes(s));
   if (Array.isArray(old?.seen)) prefs.seen = old.seen.filter((x: unknown) => typeof x === 'string');
 }
@@ -87,6 +89,10 @@ async function start(): Promise<void> {
     if (!running || trial || (!ui.hasSave && (ui.title === 'menu' || ui.title === 'pick'))) return;
     if (!save.write(active, all(), options()) && !warned) { warned = true; hint.textContent = TXT.noSave; }
   };
+
+  const bundle = () => pack({ v: 3, n: 0, active: pet.sp.id, pets: all(), prefs: options() });
+  const copy = new Copy(bundle, (saved) => { ui.copy = copy.state; ui.copyName = copy.name; if (saved) { prefs.copied = Date.now(); persist(); } });
+  if (!trial) void copy.load();
 
   // ---------- interface ----------
   ui.hasSave = hadPets;
@@ -209,19 +215,25 @@ async function start(): Promise<void> {
       // Na primeira vez, o ovo que já está na cena serve, sem recarregar.
       if (!ui.hasSave && pet.unborn && species === pet.sp.id) { ui.title = 'egg'; sync(); persist(); return; }
       pets = {};
+      prefs.copied = 0;
       if (!trial) save.write(species, {}, options());
-      running = false; save.release(); location.reload();
+      running = false; save.release();
+      // A cópia automática é do pet que se foi: ela para, para o novo não apagar o que está guardado.
+      void copy.stop().finally(() => location.reload());
     },
-    reset() { running = false; save.clear(); save.release(); location.reload(); },
+    reset() { running = false; save.clear(); save.release(); void copy.stop().finally(() => location.reload()); },
     tipSeen() { if (ui.tip) prefs.seen.push(ui.tip); sync(); persist(); },
     changed() { ui.rev++; tell(); sync(); persist(); },
+    autoCopy: async (what) => (what === 'choose' ? copy.choose(`cornerling${pet.life.name ? `-${pet.life.name.replace(/[^\p{L}\p{N}]+/gu, '-')}` : ''}.txt`) : what === 'resume' ? copy.resume() : (await copy.stop(), true)),
     backup() {
+      prefs.copied = Date.now();
       const a = document.createElement('a');
-      const url = URL.createObjectURL(new Blob([pack({ v: 3, n: 0, active: pet.sp.id, pets: all(), prefs: options() })], { type: 'text/plain' }));
+      const url = URL.createObjectURL(new Blob([bundle()], { type: 'text/plain' }));
       a.href = url;
       a.download = `cornerling-${new Date().toLocaleDateString('sv')}.txt`;
       a.click();
       URL.revokeObjectURL(url);
+      persist();
     },
     restore(text) {
       const s = unpack(text.trim());
@@ -230,6 +242,8 @@ async function start(): Promise<void> {
       return {
         name: typeof name === 'string' ? name.slice(0, 16) : '',
         apply: () => {
+          // Em um computador novo, as opções e as missões já feitas vêm junto.
+          if (!ui.hasSave) { loadPrefs(s.prefs); prefs.steps = [...STEPS]; ui.hasSave = true; }
           pets = { ...s.pets };
           pet.load(pets[pet.sp.id]);
           if (speciesById(s.active).id !== pet.sp.id) return act.swap(s.active);
@@ -260,7 +274,7 @@ async function start(): Promise<void> {
     if ((sinceSync += dt) > 0.2) { sinceSync = 0; sync(); }
     if ((sinceSave += dt) > 3) {
       sinceSave = 0;
-      if (save.claim(Date.now())) persist();
+      if (save.claim(Date.now())) { persist(); if (ui.hasSave) copy.tick(Date.now()); }
       else { running = false; floating.win?.close(); notice(save); }
     }
   });
@@ -273,6 +287,7 @@ async function start(): Promise<void> {
     // Fechou a janelinha: de volta à tela de início.
     else if (titled) { act.arrange(false); ui.screen = null; ui.menu = false; ui.title = 'menu'; }
     persist();
+    if (here && ui.hasSave) copy.tick(Date.now(), true);
     hover = focused = false;
     size = '';
     if (!here) w.addEventListener('keydown', keys);

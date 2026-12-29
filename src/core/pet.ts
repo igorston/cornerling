@@ -1019,7 +1019,7 @@ export class Pet {
     this.pose = 'walk';
     const there = this.go(to, speed, dt);
     if (this.v > BAL.speed.walk * 1.5 + 1) this.pose = 'run';
-    if (there) { this.step = 1; this.t = 0; this.facing = facing; }
+    if (there) { this.step = 1; this.t = 0; if (facing !== this.facing) { this.facing = facing; this.v = 0; } }
   }
 
   // ---------- apoio ----------
@@ -1144,17 +1144,19 @@ export class Pet {
     else if (!this.planned) { this.planned = true; if (this.y === 0 && this.act !== 'bathe') this.path = route(this, { x: to, z: tz }); }
     const end = to, close = near, total = Math.abs(to - this.x), stop = this.path[0];
     if (stop) {
-      if (Math.abs(stop.x - this.x) <= 1 && Math.abs(stop.z - this.z) <= 1) this.path.shift();
+      // Chegando embalado, passa um pouco do canto em vez de parar em cima dele.
+      if (Math.abs(stop.x - this.x) <= 3 && Math.abs(stop.z - this.z) <= 1) this.path.shift();
       else { to = stop.x; tz = stop.z; near = 0.5; }
     }
     const d = to - this.x, far = Math.abs(d), a = BAL.speed.accel, dz = tz - this.z;
-    const dir = far <= 1.5 ? this.facing : d > 0 ? 1 : -1;
+    const dir = far <= (stop ? 3 : 1.5) ? this.facing : d > 0 ? 1 : -1;
     // Com muito chão pela frente, vai no trote, e volta ao passo perto do fim.
     if (speed <= BAL.speed.walk * 1.5 && this.act !== 'bathe' && (total > BAL.world.near + 10 || (this.v > speed + 2 && total > 40))) speed = BAL.speed.trot;
     this.moved = true;
     // Correndo para o outro lado, freia antes de virar.
     if (dir !== this.facing && this.v > 10) { this.skid(dt); return false; }
     if (dir !== this.facing) { this.facing = dir; this.v = 0; }
+    const was = this.v;
     this.v += clamp(speed - this.v, -a * dt, a * dt);
     // Para os lados e para o fundo ao mesmo tempo, chegando nos dois juntos. Cada direção freia por conta própria.
     const left = Math.max(far - near, 0), hurry = Math.max(this.v, BAL.speed.walk);
@@ -1163,8 +1165,11 @@ export class Pet {
     const after = this.path[1]?.x ?? end, corner = !!stop && (Math.abs(dz) > left || (after - to) * dir - (this.path[1] ? 0 : close) < 24);
     if ((brake && !stop) || corner) this.v = Math.min(this.v, Math.max(Math.sqrt(2 * a * left) + (corner ? 1 : 4), this.v - BAL.speed.brake * dt));
     if (left > 0) this.x += dir * Math.min(far, this.v * dt);
-    // Só para o fundo: o impulso de lado se perde, para não sobrar na próxima virada.
-    else this.v = Math.max(0, this.v - a * dt);
+    // Só para o fundo: o impulso de lado se perde freando, e não de uma vez.
+    else {
+      this.v = Math.max(0, was - BAL.speed.brake * dt);
+      this.x = clamp(this.x + this.facing * this.v * dt, 16, Math.max(this.x, this.dry));
+    }
     const deep = Math.abs(dz), pace = left > 1 ? Math.min(hurry, (hurry * deep) / left) : Math.min(hurry, Math.sqrt(2 * a * deep) + 2);
     this.z += Math.sign(dz) * Math.min(deep, pace * dt);
     // Vira de costas ou de frente quando anda mais para o fundo do que para o lado, e só volta ao perfil quando isso muda de vez.

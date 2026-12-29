@@ -3,7 +3,7 @@
   import { artUrl } from '../art/textures';
   import { fit, TXT } from '../data/strings';
   import { SPECIES } from '../species';
-  import { ui, type Actions } from './state.svelte';
+  import { copiedLine, prefs, ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
   const T = TXT.title;
@@ -27,6 +27,16 @@
     e.preventDefault();
     all[(at + step + all.length) % all.length]?.focus();
   }
+  // Quem trocou de computador começa pela cópia.
+  let file = $state<HTMLInputElement>();
+  let bad = $state('');
+  async function open() {
+    const f = file?.files?.[0], got = f && act.restore(await f.text());
+    bad = f && !got ? TXT.loadBad : '';
+    if (file) file.value = '';
+    got?.apply();
+  }
+  async function again() { bad = (await act.autoCopy('resume')) ? '' : TXT.copy.fail; }
   function finish() { act.nameIt(name); act.enter(true); }
 </script>
 
@@ -42,10 +52,14 @@
         <button type="button" class="opt" onclick={() => (ui.title = 'wipe')}>{T.again}</button>
       {:else}
         <button type="button" class="opt" data-first onclick={() => (ui.title = 'pick')}>{T.begin}</button>
+        <button type="button" class="opt" onclick={() => file?.click()}>{TXT.copy.open}</button>
+        <input type="file" accept=".txt,text/plain" hidden bind:this={file} onchange={open} />
       {/if}
       <button type="button" class="opt" onclick={() => (ui.screen = 'settings')}>{T.options}</button>
     </div>
     {#if ui.hasSave && ui.canFloat}<button type="button" class="here" onclick={() => act.enter(false)}>{T.here}</button>{/if}
+    {#if ui.hasSave}<p class="copy">{TXT.copy.last}: {(prefs.copied, copiedLine())}{#if ui.copy === 'paused'} <button type="button" class="here" onclick={again}>{TXT.copy.resume}</button>{/if}</p>{/if}
+    {#if bad}<p class="copy" role="alert">{bad}</p>{/if}
   {:else if ui.title === 'wipe'}
     <div class="panel frame" role="alertdialog" aria-labelledby="wipe-title" aria-describedby="wipe-ask">
       <h2 id="wipe-title">{T.again}</h2>
@@ -93,6 +107,7 @@
   .opt:focus::before { opacity: 1; }
   .opt:focus-visible, .here:focus-visible { outline: 2px solid #ffcd75; }
   .here { min-height: 24px; padding: 2px 10px; font: inherit; color: #f4f4f4; background: #1a1c2ccc; border: 0; text-decoration: underline; cursor: pointer; }
+  .copy { margin: 0; padding: 0 8px; color: #c0d0dc; background: #1a1c2ccc; }
   h2 { margin: 0; font: var(--px)/1.25 var(--pix); color: #ffcd75; text-align: center; }
   .cards { max-width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
   .card { display: grid; justify-items: center; align-content: start; gap: 4px; width: calc(var(--fs) * 14); max-width: calc(100% - 4px); padding: 8px 10px; }

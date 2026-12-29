@@ -833,10 +833,11 @@ describe('quintal em três dimensões', () => {
   });
   it('freia antes de virar em volta de um objeto, sem parar de uma vez', () => {
     // Dias em que ele parava de repente em um canto, brincando com a bolinha.
-    for (const [id, seed] of [['capybara', 61], ['capybara', 63], ['capybara', 178], ['dragon', 59]] as const) {
+    for (const [id, seed, stage] of [['capybara', 61, 'baby'], ['capybara', 178, 'baby'], ['dragon', 59, 'baby'], ['dragon', 17, 'teen'], ['dragon', 17, 'adult'], ['capybara', 17, 'teen']] as const) {
       const p = new Pet(BAL.world.w, rng(seed), T0, SPECIES.find((s) => s.id === id)!), dt = 1 / 20;
       Object.assign(p, { pauseEvery: 0, traveler: true, hour: 12, coinWait: 9e9 });
       p.furnish(['swing', 'fountain', 'rug', 'boat', 'toadstool']);
+      p.life.stage = stage; p.life.bornAt = p.now - { baby: 0.1, teen: 3, adult: 9 }[stage] * DAY;
       p.begin('rest');
       let x = p.x, v0 = 0, y0 = 0, worst = 0;
       for (let i = 0; i < 20 * 60 * 25; i++) {

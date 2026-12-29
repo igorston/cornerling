@@ -8,6 +8,7 @@ import { fit, TXT } from '../data/strings';
 import type { Placed } from '../core/yard';
 import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
+import type { CopyState } from '../window/copy';
 
 export interface Prefs {
   pinned: boolean; big: boolean; calm: boolean; keys: boolean; plain: boolean; /** Zoom: 0 é de perto, negativo mostra mais quintal. */ zoom: number; pause: number;
@@ -19,6 +20,8 @@ export interface Prefs {
   steps: string[];
   /** Ciclos de gerações, ou o mesmo pet para sempre. */
   life: Life;
+  /** Quando foi feita a última cópia de segurança; 0 é nunca. */
+  copied: number;
 }
 export const LIVES = ['cycles', 'forever'] as const;
 export type Life = (typeof LIVES)[number];
@@ -57,6 +60,9 @@ export const ui = $state({
   /** Quem está salvo, em uma linha, abaixo de Continuar. */
   saveLine: '',
   canFloat: false,
+  /** A cópia automática: sem suporte, desligada, ligada, ou esperando a permissão de novo. E o nome do arquivo. */
+  copy: 'none' as CopyState,
+  copyName: '',
   /** Figurinhas que você ainda não viu no álbum. */
   fresh: 0,
   /** Arrumando a casa? E um contador que muda quando a vista se mexe, para os botões acompanharem. */
@@ -82,12 +88,20 @@ export const ui = $state({
   /** Muda quando algo que as telas leem direto do pet mudou. */
   rev: 0,
 });
-export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, zoom: 0, pause: 50, city: '', seen: [], steps: [], life: 'cycles' });
+export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, zoom: 0, pause: 50, city: '', seen: [], steps: [], life: 'cycles', copied: 0 });
 
 /** O tempo de agora por extenso: o nome, de onde vem e o que ele acha. */
 export function skyLine(): string {
   const T = TXT.weather, city = cityById(prefs.city)?.name.replace(/ \(.*/, '') ?? '';
   return fit(`${T.names[ui.sky]}, ${T.from[ui.skyFrom](city)}.${ui.skyLike ? ` ${T.like[ui.skyLike]}` : ''}`, ui.sex);
+}
+
+/** "hoje, às 14:32", "12 de dezembro" ou "nenhuma". */
+export function copiedLine(): string {
+  if (!prefs.copied) return TXT.copy.never;
+  const d = new Date(prefs.copied), now = new Date();
+  if (d.toDateString() === now.toDateString()) return TXT.copy.today(d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
 }
 
 /** O que a interface pode pedir ao jogo. */
@@ -131,6 +145,8 @@ export interface Actions {
   /** Guarda e redesenha depois de uma mudança feita pelas telas. */
   changed(): void;
   backup(): void;
+  /** Cópia automática em um arquivo: escolhe, volta a gravar ou para. Falso quando o navegador não deixa. */
+  autoCopy(what: 'choose' | 'resume' | 'stop'): Promise<boolean>;
   /** Lê uma cópia; devolve o nome do pet e a função que a aplica, ou nulo se for inválida. */
   restore(text: string): { name: string; apply: () => void } | null;
 }

@@ -2,7 +2,7 @@
   import { CITIES } from '../data/cities';
   import { TXT } from '../data/strings';
   import { SPECIES } from '../species';
-  import { LIVES, PAUSES, prefs, type Actions } from './state.svelte';
+  import { copiedLine, LIVES, PAUSES, prefs, ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
   const toggles = ['big', 'plain', 'calm', 'pinned', 'keys'] as const;
@@ -19,6 +19,8 @@
     if (!pending) message = TXT.loadBad;
     input.value = '';
   }
+  let stuck = $state(false);
+  async function auto(what: 'choose' | 'resume' | 'stop') { stuck = !(await act.autoCopy(what)); }
   function replace() { pending?.apply(); pending = null; message = TXT.loadDone; }
 </script>
 
@@ -65,6 +67,17 @@
   <p role="alert">{TXT.loadAsk(pending.name)} <button type="button" class="btn" onclick={replace}>{TXT.loadYes}</button> <button type="button" class="btn quiet" onclick={() => (pending = null)}>{TXT.loadNo}</button></p>
 {/if}
 <p role="status">{message}</p>
+{#if ui.copy !== 'none' && ui.hasSave}
+  {#if ui.copy === 'off'}
+    <div class="row"><button type="button" class="btn" onclick={() => auto('choose')} aria-describedby="copy-note">{TXT.copy.choose}</button></div>
+    <p class="note" id="copy-note">{TXT.copy.note}</p>
+  {:else}
+    <p>{ui.copy === 'on' ? TXT.copy.on(ui.copyName) : TXT.copy.paused(ui.copyName)}</p>
+    <div class="row">{#if ui.copy === 'paused'}<button type="button" class="btn" onclick={() => auto('resume')}>{TXT.copy.resume}</button>{/if}<button type="button" class="btn quiet" onclick={() => auto('stop')}>{TXT.copy.stop}</button></div>
+  {/if}
+{/if}
+{#if stuck}<p role="alert">{TXT.copy.fail}</p>{/if}
+<p>{TXT.copy.last}: {copiedLine()}</p>
 <div class="row"><button type="button" class="btn danger" onclick={() => (wipe = true)} aria-expanded={wipe}>{TXT.reset.button}</button></div>
 {#if wipe}
   <p role="alert">{TXT.reset.ask} <button type="button" class="btn danger" onclick={() => act.reset()}>{TXT.reset.yes}</button> <button type="button" class="btn quiet" onclick={() => (wipe = false)}>{TXT.reset.no}</button></p>

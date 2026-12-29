@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,7 +10,7 @@ const FILE = pathToFileURL(resolve(process.env.APP_FILE ?? 'Cornerling.html')).h
 const shot = (n: string) => `test-results/telas/${n}.png`;
 const DAY = 86_400_000;
 
-async function boot(page: Page) {
+function watchAll(page: Page) {
   const errors: string[] = [], requests: string[] = [];
   // A janelinha é outra página: os erros do laço aparecem nela.
   const watch = (pg: Page) => {
@@ -19,9 +20,13 @@ async function boot(page: Page) {
   };
   watch(page);
   page.context().on('page', watch);
+  return { errors, requests };
+}
+async function boot(page: Page) {
+  const seen = watchAll(page);
   await page.goto(`${FILE}?debug=1`);
   await ready(page);
-  return { errors, requests };
+  return seen;
 }
 const ready = (page: Page) => page.waitForFunction(() => (window as any).__pet);
 async function float(page: Page): Promise<Page> {
@@ -138,7 +143,9 @@ test('só com o teclado, dentro da janelinha', async ({ page }) => {
 
 test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) => {
   const { errors } = await boot(page);
-  await pet(page, (p) => { p.life.name = 'Brasa'; p.coins = 70; p.album = [{ name: 'Faísca', element: 'thunder', temper: 'hot', gen: 1, bornAt: p.now - 2e9, leftAt: p.now - 5e8 }]; p.life.gen = 2; p.cards = [{ gen: 1, place: 3, at: p.now }]; });
+  // Tempo parado em céu limpo: o imaginário muda com a data, e a chuva daria outra figurinha.
+  await page.evaluate(() => (window as any).__sky('clear'));
+  await pet(page, (p) => { delete p.stamps['sky:rain']; p.life.name = 'Brasa'; p.coins = 70; p.album = [{ name: 'Faísca', element: 'thunder', temper: 'hot', gen: 1, bornAt: p.now - 2e9, leftAt: p.now - 5e8 }]; p.life.gen = 2; p.cards = [{ gen: 1, place: 3, at: p.now }]; });
   const audit = async (where: string) => {
     const { violations } = await new AxeBuilder({ page }).include('body').analyze();
     expect(violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
@@ -932,6 +939,8 @@ test('tela de início: começar, escolher, chocar, dar nome, cumprir missões, c
   await audit('inicio');
   // Só com o teclado: as opções abrem sem abas, e Esc volta ao menu.
   await page.keyboard.press('ArrowDown');
+  await expect(button('Abrir uma cópia')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(button('Opções')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Opções' })).toBeVisible();
@@ -1058,3 +1067,91 @@ test('a caminha cresce com ele: em toda idade, o corpo deitado cabe nela', async
     }
   }
 });
+
+/** Serve o HTML como o GitHub Pages: uma página parada, sem mais nada. */
+async function pages(run: (url: string) => Promise<void>) {
+  const html = readFileSync(process.env.APP_FILE ?? 'Cornerling.html'), srv = createServer((_, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(html); });
+  await new Promise<void>((ok) => srv.listen(0, '127.0.0.1', ok));
+  try { await run(`http://localhost:${(srv.address() as { port: number }).port}/`); } finally { srv.closeAllConnections(); srv.close(); }
+}
+/** No lugar da janela do sistema, que o teste não alcança: um arquivo de verdade, da área privada do navegador. */
+const fakePicker = (page: Page) => page.addInitScript(() => {
+  const w = window as any;
+  w.showSaveFilePicker = async (o: { suggestedName: string }) => { w.__asked = o.suggestedName; return (await navigator.storage.getDirectory()).getFileHandle('copia.txt', { create: true }); };
+  w.__file = async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('copia.txt')).getFile()).text();
+});
+
+test('cópia automática: liga, grava, sobrevive a recarregar, para, e recupera tudo depois de apagar o navegador', async ({ page }) => pages(async (url) => {
+  const { errors, requests } = watchAll(page);
+  await fakePicker(page);
+  await page.goto(`${url}?debug=1`); await ready(page);
+  await pet(page, (p) => { p.life.name = 'Pingo'; p.coins = 77; });
+  await page.evaluate(() => { const w = window as any; w.__ui.hasSave = true; w.__ui.screen = 'settings'; });
+  await expect(page.getByText('Última cópia: nenhuma')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar também em um arquivo' }).click();
+  await expect(page.getByText('Guardando em copia.txt.')).toBeVisible();
+  await expect(page.getByText(/Última cópia: hoje, às \d\d:\d\d/)).toBeVisible();
+  const [asked, text] = await page.evaluate(async () => [(window as any).__asked, await (window as any).__file()]);
+  expect(asked).toBe('cornerling-Pingo.txt');
+  expect(text).toContain('Pingo');
+  expect((await new AxeBuilder({ page }).include('.sheet').analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  // Recarrega: a referência ao arquivo continua, e a tela de início mostra a data.
+  await page.waitForTimeout(3300);
+  await page.goto(`${url}?debug=1&title`); await ready(page);
+  await expect(page.getByText(/Última cópia: hoje/)).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__ui.copy)).toBe('on');
+
+  // Começar de novo não toca no arquivo do pet que se foi.
+  await page.getByRole('button', { name: 'Começar de novo' }).click();
+  await page.getByRole('button', { name: 'Escolher outro' }).click();
+  await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: /Capivara/ }).click()]);
+  await ready(page);
+  await expect.poll(() => page.evaluate(() => (window as any).__ui.copy)).toBe('off');
+  expect(await page.evaluate(() => (window as any).__file())).toBe(text);
+
+  // Navegador limpo, como em outro computador: abre a cópia e continua.
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.goto('about:blank');
+  await page.goto(`${url}?debug=1&title`); await ready(page);
+  await page.evaluate(() => { localStorage.clear(); (window as any).__ui.hasSave = false; (window as any).__ui.title = 'menu'; });
+  await expect(page.getByRole('button', { name: 'Abrir uma cópia' })).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles({ name: 'copia.txt', mimeType: 'text/plain', buffer: Buffer.from('não é cópia') });
+  await expect(page.getByRole('alert')).toContainText('não é uma cópia válida');
+  await page.locator('input[type=file]').setInputFiles({ name: 'copia.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+  await expect(page.getByRole('button', { name: /Continuar/ })).toBeVisible({ timeout: 10_000 });
+  await ready(page);
+  expect(await pet(page, (p) => [p.sp.id, p.life.name, p.coins])).toEqual(['dragon', 'Pingo', 77]);
+  expect([errors, requests.filter((u) => !u.startsWith(url))]).toEqual([[], []]);
+}));
+
+test('cópia automática: sem suporte some, bloqueada avisa, e parada espera um clique', async ({ page }) => pages(async (url) => {
+  const settings = () => page.evaluate(() => { const w = window as any; w.__ui.hasSave = true; w.__ui.screen = 'settings'; });
+  const choose = page.getByRole('button', { name: 'Guardar também em um arquivo' });
+  await page.addInitScript(() => { if (location.hash === '#sem') delete (window as any).showSaveFilePicker; else (window as any).showSaveFilePicker = async () => { throw new DOMException('não', (window as any).__why ?? 'NotAllowedError'); }; });
+  await page.goto(`${url}?debug=1#sem`); await ready(page); await settings();
+  await expect(page.getByRole('button', { name: 'Baixar cópia' })).toBeVisible();
+  await expect(choose).toHaveCount(0);
+  await page.goto('about:blank');
+  await page.goto(`${url}?debug=1`); await ready(page); await settings();
+  // Fechar a janela do sistema sem escolher não é erro.
+  await page.evaluate(() => { (window as any).__why = 'AbortError'; });
+  await choose.click();
+  await page.waitForTimeout(200);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.evaluate(() => { (window as any).__why = 'NotAllowedError'; });
+  await choose.click();
+  await expect(page.getByRole('alert')).toContainText('O navegador não deixou');
+  // Um arquivo que deixa de aceitar: a cópia para, o jogo segue, e um clique a retoma.
+  await page.evaluate(() => { const w = window as any; w.__ok = true; w.__n = 0; w.showSaveFilePicker = async () => ({ name: 'teste.txt', requestPermission: async () => 'granted', createWritable: async () => { if (!w.__ok) throw new Error('sumiu'); return { write: async () => {}, close: async () => { w.__n++; } }; } }); });
+  await choose.click();
+  await expect(page.getByText('Guardando em teste.txt.')).toBeVisible();
+  await page.evaluate(() => { const w = window as any; w.__ok = false; const now = Date.now; Date.now = () => now() + 11 * 60_000; });
+  await expect(page.getByText(/A cópia em teste.txt está parada/)).toBeVisible({ timeout: 8000 });
+  await page.evaluate(() => { (window as any).__ok = true; });
+  await page.getByRole('button', { name: 'Voltar a guardar' }).click();
+  await expect(page.getByText('Guardando em teste.txt.')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__n)).toBe(2);
+  await page.getByRole('button', { name: 'Parar' }).click();
+  await expect(choose).toBeVisible();
+}));
