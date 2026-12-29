@@ -37,11 +37,12 @@ const set = (o) => page.evaluate((o) => {
   p.life.name = 'P'; p.life.stage = 'adult'; p.life.bornAt = p.now - 9 * 864e5; p.traveler = true; p.coinWait = 9e9;
   p.house = []; p.decor = {}; p.furnish(Object.values(o.decor ?? {})); if (o.act === 'sleep') { p.x = p.bedX; p.z = p.tz = 20; }
   p.needs = { food: 85, water: 85, energy: o.act === 'sleep' ? 20 : 85, fun: 85 };
+  if (o.many) { p.coins = 9e5; for (const i of ['castle', 'tree', 'toadstool', 'toadstool', 'fence', 'rock', 'rock', 'lantern', 'lantern', 'lantern', 'windmill', 'telescope']) p.buy(i); p.must = []; }
   if (o.zoom !== undefined) window.__scene.setZoom(o.zoom);
   window.__scene.hour = p.hour = o.hour ?? 12; window.__sky(o.sky ?? 'clear'); p.begin(o.act ?? 'rest');
 }, o);
 const full = { back: 'swing', side: 'fountain', floor: 'fence', pond: 'boat', sky: 'lights', den: 'den-3', bed: 'bed-cloud' };
-for (const [name, o] of [['dia claro, sem casa', {}], ['dia claro, casa cheia', { decor: full }], ['tempestade, casa cheia', { decor: full, sky: 'storm' }], ['noite, casa cheia', { decor: full, hour: 21 }], ['quintal inteiro, casa cheia', { decor: full, zoom: -9 }], ['dormindo', { decor: full, act: 'sleep', zoom: 0 }]]) { await set(o); await wait(4); await measure(name); }
+for (const [name, o] of [['dia claro, sem casa', {}], ['dia claro, casa cheia', { decor: full }], ['tempestade, casa cheia', { decor: full, sky: 'storm' }], ['noite, casa cheia', { decor: full, hour: 21 }], ['quintal inteiro, 16 objetos', { decor: full, zoom: -9, many: true }], ['dormindo', { decor: full, act: 'sleep', zoom: 0 }]]) { await set(o); await wait(4); await measure(name); }
 const heap = await cdp.send('Runtime.getHeapUsage');
 console.log(`\nmemória só do jogo (JavaScript): ${(heap.usedSize / 1e6).toFixed(0)} MB`);
 await browser.close();

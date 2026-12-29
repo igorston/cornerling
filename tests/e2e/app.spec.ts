@@ -195,6 +195,20 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await deal(/^Comprar\s+35/).click();
   expect(await pet(page, (p) => [p.coins, p.has('rug')])).toEqual([20, true]);
   // O que falta não se compra, e a tela diz quanto falta.
+  // Dos pequenos, dá para ter mais de um, e o seguinte custa menos.
+  await pet(page, (p) => { p.coins = 100; });
+  await item(/^Cerca florida/);
+  await deal(/^Comprar\s+40/).click();
+  await deal(/^Mais\s+24\s+Moedas\s+Cerca florida$/).click();
+  // Os dois botões cabem no painel.
+  await pet(page, (p) => { p.coins = 60; });
+  await page.waitForTimeout(400);
+  for (const b of await page.locator('.deals .btn').all()) { const r = (await b.boundingBox())!, d = (await page.locator('.detail').boundingBox())!; expect(r.x + r.width).toBeLessThanOrEqual(d.x + d.width); }
+  await pet(page, (p) => { p.coins = 36; });
+  expect(await pet(page, (p) => [p.coins, p.owned('fence'), p.yard.filter((o: any) => o.id === 'fence').length])).toEqual([36, 2, 2]);
+  await item(/^Cerca florida/);
+  await expect(page.locator('.detail')).toContainText('Você tem 2 de 3.');
+  await pet(page, (p) => { p.coins = 20; });
   await item(/^Árvore: 90 moedas, faltam 70$/);
   await deal(/^Faltam 70\s+Moedas\s+Árvore$/).click({ force: true });
   await expect(page.locator('.detail')).toContainText('Ganhe moedas');

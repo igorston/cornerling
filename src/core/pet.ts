@@ -454,14 +454,18 @@ export class Pet {
   }
 
   owns(id: string): boolean { return this.house.includes(id); }
+  /** Quantas cópias tem, e se dá para ter mais uma. As repetidas saem mais barato. */
+  owned(id: string): number { return this.house.filter((i) => i === id).length; }
+  more(id: string): boolean { return this.owned(id) < (itemById(id)?.copies ?? 1); }
+  priceOf(id: string): number { const price = itemById(id)?.price ?? 0; return this.owned(id) ? Math.round(price * BAL.world.again) : price; }
   /** Falta o nível anterior da moradia? */
   locked(id: string): boolean { const n = itemById(id)?.level ?? 1; return n > 1 && !this.owns(`den-${n - 1}`); }
   buy(id: string): boolean {
     const it = itemById(id);
-    if (!it || isTreat(it) || this.owns(id) || this.locked(id) || this.coins < it.price) return false;
-    this.coins -= it.price;
+    if (!it || isTreat(it) || !this.more(id) || this.locked(id) || this.coins < this.priceOf(id)) return false;
+    this.coins -= this.priceOf(id);
     this.house.push(id);
-    this.use(id);
+    if (isYard(it)) this.place(id); else this.use(id);
     // Vê o tesouro diminuir, desconfia, e depois se orgulha da novidade.
     this.react = { kind: 'glare', t: 2.5 };
     this.prideT = 60;
@@ -485,12 +489,12 @@ export class Pet {
   inUse(id: string): boolean { return Object.values(this.worn).includes(id) || Object.values(this.decor).includes(id) || this.has(id); }
   has(id: string): boolean { return this.yard.some((o) => o.id === id); }
   /** Quantas cópias ele tem, e a primeira guardada, ou -1. */
-  spare(id: string): number { const n = this.house.filter((i) => i === id).length; for (let i = 0; i < n; i++) if (!this.yard.some((o) => o.id === id && o.n === i)) return i; return -1; }
+  spare(id: string): number { const n = this.owned(id); for (let i = 0; i < n; i++) if (!this.yard.some((o) => o.id === id && o.n === i)) return i; return -1; }
   /** Põe um item guardado no quintal: onde se pediu, se couber, ou no lugar livre mais próximo. */
   place(id: string, at?: { x: number; z: number }): Placed | null {
     const it = itemById(id), n = this.spare(id);
-    if (!it || !isYard(it) || n < 0) return null;
-    const want = at ?? usual(this, it), to = freeSpot(this, id, want.x, want.z);
+    if (!it || !isYard(it) || n < 0 || this.yard.length >= BAL.world.most) return null;
+    const want = at ?? usual(this, it), to = freeSpot(this, id, want.x, want.z, !at);
     if (!to) return null;
     const o = { id, n, ...to };
     this.yard.push(o);
@@ -908,7 +912,7 @@ export class Pet {
     if (act === 'rest') this.wait = a + this.rnd() * (b - a);
     // O que se faz com um objeto precisa de um: o que você pediu, ou um sorteado.
     const kind = ({ shade: 'tree', perch: 'rock', stargaze: 'telescope' } as Partial<Record<Act, string>>)[act];
-    if (kind && !(this.chose && this.aim?.id === kind)) this.aim = this.yard.find((o) => o.id === kind) ?? null;
+    if (kind && !(this.chose && this.aim?.id === kind)) this.aim = pick(this.yard.filter((o) => o.id === kind), this.rnd) ?? null;
     if (kind) this.chose = false;
     this.tz = clamp(this.laneOf(act), 0, BAL.world.deep);
     if (act === 'walk' || act === 'glide') this.target = this.out ? this.dry - 4 : this.somewhere();
@@ -1181,7 +1185,8 @@ export class Pet {
     if (this.egg) this.egg.x = this.eggX;
     this.cards = this.cards.filter((c) => c && Number.isFinite(c.gen) && Number.isFinite(c.place) && Number.isFinite(c.at));
     // Antes, os enfeites eram só do pet; agora tudo o que se compra fica na casa.
-    this.house = [...new Set([...this.house, ...(Array.isArray(d.items) ? d.items : [])])].filter((i) => itemById(i));
+    const kept = [...this.house, ...(Array.isArray(d.items) ? d.items.filter((i: string) => !this.house.includes(i)) : [])];
+    this.house = kept.filter((id, i) => !!itemById(id) && kept.slice(0, i).filter((x) => x === id).length < (itemById(id)!.copies ?? 1));
     const mine = (o: any, key: 'slot' | 'spot') => Object.fromEntries(Object.entries(o ?? {}).filter(([s, id]) => this.owns(id as string) && itemById(id as string)?.[key] === s));
     this.worn = mine(d.worn, 'slot');
     this.decor = mine(d.decor, 'spot');
@@ -1197,7 +1202,7 @@ export class Pet {
         this.place(it.id, { x: o.x, z: o.z });
       }
     // Antes, a casa tinha lugares marcados: cada item em uso vai para onde ficava.
-    } else for (const id of Object.values(d.decor ?? {})) if (typeof id === 'string' && this.owns(id) && isYard(itemById(id)!)) this.place(id);
+    } else for (const id of Object.values(d.decor ?? {})) if (typeof id === 'string' && this.owns(id) && isYard(itemById(id)!)) this.place(id, usual(this, itemById(id)!));
     this.focus = d.focus && Number.isFinite(d.focus.start) && (d.focus.end === 0 || (d.focus.end > d.focus.start && d.focus.end - d.focus.start < DAY)) ? { ...like({ start: 0, end: 0 }, d.focus), end: 0 } : null;
     // O antigo modo quieto virou um foco sem hora para acabar.
     if (d.quiet === true && !this.focus) this.focus = { start: this.now, end: 0 };

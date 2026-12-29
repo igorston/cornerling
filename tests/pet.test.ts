@@ -5,7 +5,7 @@ import { itemArt } from '../src/art/manifest';
 import { RUN } from '../src/core/acts';
 import { Pet, type Act } from '../src/core/pet';
 import { Patience, REQS } from '../src/core/requests';
-import { isTreat, isYard, ITEMS } from '../src/core/shop';
+import { isTreat, isYard, itemById, ITEMS } from '../src/core/shop';
 import { complete, nextStep, STEPS } from '../src/core/steps';
 import { fits, next } from '../src/core/yard';
 import { Save, type Store } from '../src/core/save';
@@ -495,6 +495,45 @@ describe('quintal', () => {
     expect(p.decor).toEqual({ den: 'den-1', bed: 'bed-leaf' });
     // Perto de onde ficavam: a um passo da grade, ou logo ao lado se dois disputam o lugar.
     for (const [id, x] of [['castle', 193], ['fountain', 336], ['fence', 210], ['boat', p.shore + 28], ['lights', 193]] as const) expect(Math.abs(p.yard.find((o) => o.id === id)!.x - x), id).toBeLessThan(30);
+  });
+  it('os pequenos têm cópias, mais baratas, cada uma com o seu lugar e a sua brincadeira', () => {
+    const p = yard();
+    p.coins = 1000;
+    for (const i of ITEMS.filter((x) => x.copies)) {
+      const was = p.coins, bought = [p.buy(i.id), p.buy(i.id), p.buy(i.id), p.buy(i.id)];
+      expect(bought, i.id).toEqual([true, true, true, false]);
+      expect(was - p.coins, i.id).toBe(i.price + 2 * Math.round(i.price * BAL.world.again));
+      expect(p.yard.filter((o) => o.id === i.id).map((o) => o.n), i.id).toEqual([0, 1, 2]);
+    }
+    for (const o of p.yard) expect(fits(p, o.id, o.x, o.z, o), `${o.id} ${o.n}`).toBe(true);
+    // O resto continua único.
+    expect([p.buy('tree'), p.buy('tree')]).toEqual([true, false]);
+    // Vai à cópia que você pediu, e guardar uma não mexe nas outras.
+    p.playWith('rock', 2);
+    expect(p.aim).toMatchObject({ id: 'rock', n: 2 });
+    p.store(p.yard.find((o) => o.id === 'rock' && o.n === 1)!);
+    expect([p.spare('rock'), p.yard.filter((o) => o.id === 'rock').map((o) => o.n)]).toEqual([1, [0, 2]]);
+    const q = yard();
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    expect([q.house, q.yard.length]).toEqual([p.house, p.yard.length]);
+  });
+  it('o lugar automático espalha: enquanto há espaço, nada novo fica na frente nem atrás de outro', () => {
+    const p = yard();
+    p.coins = 1e6;
+    for (const id of ['castle', 'tree', 'fountain', 'toadstool', 'telescope']) p.buy(id);
+    for (const a of p.yard) for (const b of p.yard) if (a !== b) expect(Math.abs(a.x - b.x), `${a.id} e ${b.id}`).toBeGreaterThanOrEqual((itemById(a.id)!.base![0] + itemById(b.id)!.base![0]) / 2);
+  });
+  it('há um limite de objetos na cena; o que passa fica guardado, e não se perde', () => {
+    const p = yard(), all = ITEMS.filter(isYard);
+    p.coins = 1e6;
+    for (const i of all) for (let n = 0; n < (i.copies ?? 1); n++) expect(p.buy(i.id), i.id).toBe(true);
+    expect(p.house.length).toBeGreaterThan(BAL.world.most);
+    expect(p.yard.length).toBeLessThanOrEqual(BAL.world.most);
+    expect(p.yard.length).toBeGreaterThan(BAL.world.most - 3);
+    for (const i of all) expect(p.owned(i.id), i.id).toBe(i.copies ?? 1);
+    p.store(p.yard[0]);
+    const spare = all.find((i) => p.spare(i.id) >= 0 && i.id !== p.yard[0].id)!;
+    expect(p.place(spare.id) !== null || p.yard.length < BAL.world.most).toBe(true);
   });
   it('um salvamento estragado não perde o item nem o põe em lugar errado', () => {
     const p = yard(), old = JSON.parse(JSON.stringify(p.save()));

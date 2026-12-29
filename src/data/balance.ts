@@ -91,7 +91,8 @@ export const BAL = {
   rainbowFor: 90,
 
   /** O quintal: largura e profundidade, em pixels, e a fileira de cada coisa (0 na frente, `deep` no fundo). Maior que a janelinha; quem mostra um pedaço é a câmera. */
-  world: { w: 420, deep: 40, grid: { x: 8, z: 4 }, lane: { den: 25, bed: 21, hoard: 15, egg: 12, fire: 12, drink: 9 }, tufts: [30, 7, 34], near: 110 },
+  /** `most`: objetos na cena ao mesmo tempo, para não pesar nem poluir. `again`: quanto custa uma cópia, em relação à primeira. */
+  world: { w: 420, deep: 40, grid: { x: 8, z: 4 }, most: 16, again: 0.6, lane: { den: 25, bed: 21, hoard: 15, egg: 12, fire: 12, drink: 9 }, tufts: [30, 7, 34], near: 110 },
   /** `trot`: o passo de quem tem mais de `world.near` pela frente. */
   speed: { trot: 28, walk: 15, slowWalk: 10, run: 45, glide: 30, pounce: 62, mouse: 36, accel: 110, brake: 275, lift: 90, fall: 38 },
   /** Pausa entre uma ação à toa e outra. */

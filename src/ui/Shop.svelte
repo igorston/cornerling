@@ -22,11 +22,13 @@
   // Os de época só aparecem na época, ou se a casa já tiver.
   const list = $derived((ui.rev, ITEMS.filter((i) => kinds[at].of(i) && (!i.season || i.season === now || act.pet.owns(i.id))).map((i) => ({
     i, owned: act.pet.owns(i.id), used: act.pet.inUse(i.id), lack: i.price - act.pet.coins, locked: act.pet.locked(i.id),
+    // Está na cena, dá para ter mais uma cópia, e dá para pagar.
+    again: act.pet.inUse(i.id) && act.pet.more(i.id) && act.pet.coins >= act.pet.priceOf(i.id) ? act.pet.priceOf(i.id) : 0,
     // A moradia tem o nome e a arte de cada espécie.
     name: i.level ? act.pet.sp.dens[i.level - 1].name : TXT.items[i.id], art: artUrl(itemArt(i, act.pet.sp.id), itemTint(i)),
   }))));
   /** Peças compridas mostram só um pedaço, maior, em vez de um fiapo. */
-  const crop = (i: Item) => (i.spot === 'floor' || i.spot === 'sky' ? `object-fit:cover;height:${Math.min(26, artDef(itemArt(i, '')).h * 2)}px` : '');
+  const crop = (i: Item) => (i.loose || i.id === 'fence' ? `object-fit:cover;height:${Math.min(26, artDef(itemArt(i, '')).h * 2)}px` : '');
   type Row = (typeof list)[number];
   const x = $derived(list.find((r) => r.i.id === chosen) ?? list[0]);
   const poor = (r: Row) => !r.owned && (r.locked || r.lack > 0);
@@ -46,6 +48,14 @@
     if (!all[to]) return;
     choose(list[to].i.id);
     all[to].focus();
+  }
+  /** Compra mais uma cópia, que já vai para o quintal. */
+  function again(i: Item) {
+    const n = act.pet.yard.length;
+    act.pet.buy(i.id);
+    chosen = i.id;
+    message = act.pet.yard.length > n ? TXT.bought : TXT.shop.noRoom;
+    act.changed();
   }
   function press({ i, owned, lack, locked }: Row) {
     message = '';
@@ -88,10 +98,13 @@
         <span class="coins"><img src={artUrl('thing/coin')} alt={TXT.shop.purse} />{ui.coins}</span>
       </div>
       <b>{x.name}</b>
-      <p role="status">{#if message}<span class="news">{message}</span>{:else}{where(x.i)}. {about(x.i)}{/if}</p>
+      <p role="status">{#if message}<span class="news">{message}</span>{:else}{where(x.i)}. {about(x.i)}{#if x.i.copies && x.owned} {TXT.shop.have(act.pet.owned(x.i.id), x.i.copies)}{/if}{/if}</p>
     </div>
     <div class="deals">
     {#if x.used && playOf(act.pet, x.i.id)}<button type="button" class="btn" onclick={() => act.play(x.i.id)}>{TXT.shop.play}<span class="sr"> {x.name}</span></button>{/if}
+    {#if x.again}
+      <button type="button" class="btn buy" onclick={() => again(x.i)}><span class="sr">{TXT.more} </span><span aria-hidden="true">+1</span> <img src={artUrl('thing/coin')} alt="" />{x.again}<span class="sr"> {TXT.coins} {x.name}</span></button>
+    {:else}
     <button type="button" class="btn buy" class:quiet={x.owned} aria-disabled={poor(x)} onclick={() => press(x)}>
       {#if x.owned}{x.used ? TXT.takeOff : x.i.spot ? TXT.place : TXT.wear}
       {:else if x.locked}{TXT.shop.locked}
@@ -99,6 +112,7 @@
       {:else}{isTreat(x.i) ? TXT.give : TXT.buy} <img src={artUrl('thing/coin')} alt="" />{x.i.price}{/if}
       <span class="sr"> {x.owned ? '' : x.locked || x.lack <= 0 ? '' : TXT.coins} {x.name}</span>
     </button>
+    {/if}
     </div>
   </section>
 </div>

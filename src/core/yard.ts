@@ -31,13 +31,19 @@ export function fits(p: Pet, id: string, x: number, z: number, self?: Placed): b
   }
   return !p.yard.some((o) => o !== self && (it.loose || itemById(o.id)?.loose ? o.id === id : true) && over(x, z, w, d, o.x, o.z, ...baseOf(o.id)));
 }
-/** O lugar livre mais perto de um ponto, ou nulo se o quintal estiver cheio. */
-export function freeSpot(p: Pet, id: string, x: number, z: number, self?: Placed): { x: number; z: number } | null {
+/** Quanto da largura de um objeto fica na frente ou atrás de outros, somando todos: 0 é ninguém na mesma coluna. */
+function crowd(p: Pet, id: string, x: number): number {
+  const [w] = baseOf(id);
+  return p.yard.reduce((sum, o) => { const [w2] = baseOf(o.id); return itemById(o.id)?.loose ? sum : sum + Math.max(0, Math.min(w, w2, (w + w2) / 2 + 6 - Math.abs(x - o.x))) / Math.min(w, w2); }, 0);
+}
+/** O lugar livre mais perto de um ponto, ou nulo se o quintal estiver cheio. Com `spread`, prefere onde não esconda nem seja escondido. */
+export function freeSpot(p: Pet, id: string, x: number, z: number, spread = false): { x: number; z: number } | null {
+  const airy = spread && !itemById(id)?.loose;
   let best: { x: number; z: number } | null = null, far = Infinity;
   for (let gz = 0; gz <= DEEP; gz += GRID.z) for (let gx = 0; gx <= p.width; gx += GRID.x) {
     // O fundo conta mais: melhor deslizar para o lado do que mudar de fileira.
-    const d = Math.hypot(gx - x, (gz - z) * 2.5);
-    if (d < far && fits(p, id, gx, gz, self)) { best = { x: gx, z: gz }; far = d; }
+    const d = Math.hypot(gx - x, (gz - z) * 2.5) + (airy ? crowd(p, id, gx) * 200 : 0);
+    if (d < far && fits(p, id, gx, gz)) { best = { x: gx, z: gz }; far = d; }
   }
   return best;
 }

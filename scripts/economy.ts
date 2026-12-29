@@ -4,9 +4,12 @@ import { Pet } from '../src/core/pet';
 import type { Req } from '../src/core/requests';
 import { isTreat, ITEMS } from '../src/core/shop';
 import { imagined } from '../src/core/sky';
+import { BAL } from '../src/data/balance';
 import { SPECIES, speciesById } from '../src/species';
 import { rng } from './sim';
 
+/** Tudo o que é permanente, com as cópias depois da primeira de cada. */
+const catalog = () => ITEMS.filter((i) => !isTreat(i) && !i.season).flatMap((i) => Array.from({ length: i.copies ?? 1 }, (_, n) => ({ id: i.id, n, cost: n ? Math.round(i.price * BAL.world.again) : i.price }))).sort((a, b) => a.cost + (a.n ? 60 : 0) - b.cost - (b.n ? 60 : 0));
 /** Cuidados por dia, horas de foco por dia e petiscos por semana. */
 const CASES: [string, number, number, number][] = [['ninguém cuida', 0, 0, 0], ['2 cuidados', 2, 0, 1], ['4 cuidados e 2 h de foco', 4, 2, 2]];
 const DAYS = 240;
@@ -15,7 +18,7 @@ function live(sp: string, care: number, focus: number, treats: number, seed: num
   const H = 9, step = 0.25, n = (H * 3600) / step, base = new Date(2026, 1, 2), asks: Req[] = ['feed', 'play', 'water', 'pet'];
   const at = (d: number, h: number) => { const x = new Date(base); x.setDate(x.getDate() + d + Math.floor(d / 5) * 2); x.setHours(Math.floor(h), (h % 1) * 60, 0, 0); return x; };
   const p = new Pet(210, rng(seed * 7919), at(0, 9).getTime(), speciesById(sp));
-  const want = ITEMS.filter((i) => !isTreat(i) && !i.season).sort((a, b) => a.price - b.price), total = want.length;
+  const want = catalog(), total = want.length;
   let asked = 0, earned = 0, half = 0, gap = 0, last = 0, d = 0;
   for (; d < DAYS && want.length; d++) {
     let was = p.coins;
@@ -42,8 +45,8 @@ function live(sp: string, care: number, focus: number, treats: number, seed: num
 const [sp, ...rest] = process.argv.slice(2);
 if (sp) console.log(JSON.stringify(live(sp, ...(rest.map(Number) as [number, number, number, number]))));
 else {
-  const price = ITEMS.filter((i) => !isTreat(i) && !i.season);
-  console.log(`${price.length} itens permanentes, ${price.reduce((a, i) => a + i.price, 0)} moedas. Dias úteis de 9 h.\n`);
+  const price = catalog();
+  console.log(`${price.length} itens permanentes, ${price.reduce((a, i) => a + i.cost, 0)} moedas. Dias úteis de 9 h.\n`);
   const run = (args: string[]) => new Promise<string>((done, fail) => { const c = spawn(process.execPath, [...process.execArgv, process.argv[1], ...args]); let out = ''; c.stdout.on('data', (x) => (out += x)); c.stderr.pipe(process.stderr); c.on('close', (code) => (code ? fail(new Error(args.join(' '))) : done(out))); });
   const lines = await Promise.all(SPECIES.flatMap((s) => CASES.map(async ([name, ...c]) => {
     const r = JSON.parse(await run([s.id, ...c.map(String), '1']));

@@ -9,7 +9,7 @@
   import { ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
-  const { grid, deep } = BAL.world, T = TXT.arrange;
+  const { grid, deep, most } = BAL.world, T = TXT.arrange;
   // A ordem do Tab, da esquerda para a direita, vale desde a abertura: mudar a ordem enquanto se move tiraria o foco do objeto.
   const order = [...act.pet.yard].sort((a, b) => a.x - b.x || a.z - b.z).map(keyOf);
   const rank = (o: Placed) => { const i = order.indexOf(keyOf(o)); return i < 0 ? 99 : i; };
@@ -73,13 +73,13 @@
   <div class="tools">
   <div class="top frame" class:busy={!!current || !!message}>
     <h2>{T.title}</h2>
-    <p role="status">{(ui.bad ? T.no : message) || (current ? TXT.items[current.id] : placed.length ? T.how : stored.length ? T.pick : T.none)}</p>
+    <p role="status">{(ui.bad ? T.no : message) || (current ? TXT.items[current.id] : placed.length ? T.how(placed.length, most) : stored.length ? T.pick : T.none)}</p>
     {#if current}<button type="button" class="btn quiet" onclick={() => store(current)}>{T.store}</button>{/if}
     <button type="button" class="btn done" onclick={() => act.arrange(false)}>{T.done}</button>
   </div>
   {#if stored.length}
     <div class="shelf frame" role="group" aria-label={T.shelf}>
-      {#each stored as i (i.id)}<button type="button" class="put" aria-label={`${T.put} ${TXT.items[i.id]}`} title={`${T.put}: ${TXT.items[i.id]}`} onclick={() => put(i.id)}><img src={artUrl(itemArt(i, act.pet.sp.id))} alt="" class:long={i.loose || i.id === 'fence'} /></button>{/each}
+      {#each stored as i (i.id)}{@const n = (ui.rev, act.pet.owned(i.id) - placed.filter((o) => o.id === i.id).length)}<button type="button" class="put" aria-label={`${T.put} ${TXT.items[i.id]}${n > 1 ? `, ${n}` : ''}`} title={`${T.put}: ${TXT.items[i.id]}`} onclick={() => put(i.id)}><img src={artUrl(itemArt(i, act.pet.sp.id))} alt="" class:long={i.loose || i.id === 'fence'} />{#if n > 1}<i aria-hidden="true">{n}</i>{/if}</button>{/each}
     </div>
   {/if}
   </div>
@@ -100,7 +100,8 @@
   h2 { margin: 0; font: var(--px)/1.25 var(--pix); color: #ffcd75; white-space: nowrap; }
   p { flex: 1 1 7em; min-width: 0; margin: 0; line-height: 1.2; }
   .shelf { display: flex; gap: 3px; padding: 2px; overflow: auto; max-width: 100%; scrollbar-width: thin; scrollbar-color: #566c86 #1a1c2c; }
-  .put { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: #333c57; border: 2px solid #566c86; cursor: pointer; }
+  .put { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: #333c57; border: 2px solid #566c86; cursor: pointer; }
+  .put i { position: absolute; right: 0; bottom: -1px; padding: 0 1px 0 3px; font: 16px/13px var(--pix); font-style: normal; color: #1a1c2c; background: #ffcd75; }
   .put:hover { border-color: #f4f4f4; }
   .put img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
   /* Peças compridas mostram um pedaço, em vez de um fiapo. */

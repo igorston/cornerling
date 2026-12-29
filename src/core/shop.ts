@@ -18,6 +18,8 @@ export interface Item {
   at?: readonly [x: number, z: number];
   /** Rente ao chão ou no alto: outros objetos podem ficar no mesmo lugar. */
   loose?: true;
+  /** Quantas dá para ter, se mais de uma. */
+  copies?: number;
 }
 /** Tudo o que se compra é para sempre e fica para as próximas gerações. Só petisco acaba. */
 export const ITEMS: Item[] = [
@@ -40,10 +42,10 @@ export const ITEMS: Item[] = [
   { id: 'den-2', spot: 'den', level: 2, price: 200 },
   { id: 'den-3', spot: 'den', level: 3, price: 350 },
   { id: 'rug', spot: 'land', price: 35, base: [80, 8], at: [0.5, 24], loose: true },
-  { id: 'fence', spot: 'land', price: 40, base: [82, 4], at: [0.5, 20] },
-  { id: 'rock', spot: 'land', price: 45, base: [32, 8], at: [0.8, 20] },
-  { id: 'toadstool', spot: 'land', price: 50, base: [22, 8], at: [0.8, 20] },
-  { id: 'lantern', spot: 'land', price: 55, base: [12, 6], at: [0.8, 20] },
+  { id: 'fence', spot: 'land', price: 40, base: [80, 4], at: [0.5, 20], copies: 3 },
+  { id: 'rock', spot: 'land', price: 45, base: [32, 8], at: [0.8, 20], copies: 3 },
+  { id: 'toadstool', spot: 'land', price: 50, base: [22, 8], at: [0.8, 20], copies: 3 },
+  { id: 'lantern', spot: 'land', price: 55, base: [12, 6], at: [0.8, 20], copies: 3 },
   { id: 'lights', spot: 'land', price: 60, base: [122, 4], at: [0.46, 40], loose: true },
   { id: 'windmill', spot: 'land', price: 70, base: [14, 6], at: [0.46, 32] },
   { id: 'boat', spot: 'pond', price: 75, base: [32, 8], at: [0.9, 24] },
