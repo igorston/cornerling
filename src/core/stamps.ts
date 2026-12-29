@@ -27,7 +27,7 @@ function all(sp: Species): Record<Page, string[]> {
   const pages: Record<Page, string[]> = {
     // Uma variação só não é coleção.
     ways: [...(elements.length > 1 ? elements.map((e) => `ways:element-${e}`) : []), ...Object.keys(sp.tempers).map((t) => `ways:temper-${t}`)],
-    sky: [...new Set(skies)].filter((c) => c !== null).map((c) => `sky:${c}`).concat('sky:rainbow'),
+    sky: [...new Set(skies)].filter((c) => c !== null).map((c) => `sky:${c}`).concat('sky:rainbow', 'sky:summer', 'sky:autumn', 'sky:winter', 'sky:blossom'),
     moments: MOMENTS.filter((m) => !skip[m]).map((m) => `moments:${m}`),
     places: sp.places.map((_, i) => `places:${i}`),
     toys: ITEMS.filter(isYard).map((i) => `toys:${i.id}`),

@@ -1,11 +1,12 @@
 import { Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { BOLT, type Pet } from '../core/pet';
-import { seasonOf, type Sky as Outside } from '../core/sky';
+import { turned, type seasonAt, type Season4, type Sky as Outside } from '../core/sky';
 import type { Weather } from '../species/species';
 import { BAL } from '../data/balance';
 import { snowTex, tex } from './textures';
 
 const DEEP = BAL.world.deep;
+type Seasons = ReturnType<typeof seasonAt>;
 
 type Amount = 'sunny' | 'haze' | 'snow' | 'rain' | 'wind' | 'fog' | 'petals' | 'rainbow';
 /** Como o ambiente inteiro fica em cada tempo. As cores de paisagem multiplicam as normais. */
@@ -58,7 +59,7 @@ export function orbit(h: number): { sun: { side: number; up: number }; moon: { s
 /** Para onde vai a sombra de cada pixel de altura, para o lado e para a frente (o sol e a lua estão atrás do quintal), e quanto ela escurece. */
 export interface Rays { dx: number; dy: number; alpha: number; color: number; }
 /** Tom das montanhas no verão, outono, inverno e primavera. */
-const TINTS = [[255, 255, 255], [255, 225, 190], [225, 232, 255], [240, 255, 225]];
+const TINTS: Record<Season4, readonly number[]> = { summer: [255, 255, 255], autumn: [255, 232, 205], winter: [232, 238, 255], spring: [246, 255, 236] };
 const rgb = (r: number, g: number, b: number) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(b));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
@@ -127,7 +128,23 @@ export class Sky {
   ground = 0xffffff;
   cloud = 0xffffff;
 
-  update(dt: number, hour: number, month: number, horizon: number): void {
+  /** Troca o verde de uma camada pelo da estação. */
+  private dress(s: Seasons): void {
+    const is = `${s.now} ${s.from} ${s.k}`;
+    if (is === this.season) return;
+    this.season = is;
+    this.layers.forEach((l, i) => { if (l.id === 'woods' || l.id === 'bushes') { const v = turned(s, i); l.land.texture = tex(`bg/${l.id}`, v === 'summer' ? '' : `season:trees-${v}`); } });
+  }
+  private season = '';
+  /** De 0 a 1: a geada das manhãs de inverno, que some até as 10 h. */
+  frost = 0;
+  /** De 0 a 1: o outono, quando uma folha cai de vez em quando. */
+  private falls = 0;
+  update(dt: number, hour: number, seasons: Seasons, horizon: number): void {
+    this.dress(seasons);
+    this.falls = seasons.now === 'autumn' ? seasons.k : seasons.from === 'autumn' ? 1 - seasons.k : 0;
+    const cold = seasons.now === 'winter' ? seasons.k : seasons.from === 'winter' ? 1 - seasons.k : 0;
+    this.frost = cold * soft((hour - 4) / 1.5) * soft((10 - hour) / 1.6) * (1 - this.amount.rain) * Math.max(0, 1 - this.pet.pack * 4);
     const p = this.pet, { night, dusk } = light(hour);
     this.t += dt;
     this.blend(dt);
@@ -161,7 +178,7 @@ export class Sky {
     // A luz dourada, no começo e no fim do dia.
     const gold = clear * late, warm = (r: number, g: number, b: number): [number, number, number] => [r, g * (1 - 0.05 * gold), b * (1 - 0.2 * gold)];
     this.ambient = rgb(...warm(mix(mix(255, 255, dusk), 178, night) * (1 - n.lead * 0.1), mix(mix(255, 232, dusk), 190, night) * (1 - n.lead * 0.08), mix(mix(255, 216, dusk), 242, night) * (1 - n.lead * 0.04)));
-    const [sr, sg, sb] = TINTS[seasonOf(month)], [lr, lg, lb] = n.land;
+    const [sr, sg, sb] = TINTS[seasons.from].map((v, i) => mix(v, TINTS[seasons.now][i], seasons.k)), [lr, lg, lb] = n.land;
     const land = rgb(...warm(tone(sr, 105, 235, lr), tone(sg, 110, 175, lg), tone(sb, 165, 175, lb))), snow = rgb(mix(255, 150, night), mix(255, 165, night), mix(255, 215, night));
     this.ground = rgb(...warm(tone(255, 150, 255, lr), tone(255, 155, 215, lg), tone(255, 205, 205, lb)));
     for (const l of this.layers) {
@@ -263,6 +280,12 @@ export class Sky {
     // O que cai começa embaixo de onde o poder surgiu e depois toma a cena.
     const from = p.weather, reach = from ? 24 + from.age * 20 : Infinity, near = (x: number) => Math.abs(x + cam - (from?.x ?? 0)) < reach, { pack } = p;
     this.cover.clear();
+    // Geada: um véu branco e fino, mais denso no fundo, com pontinhos de gelo.
+    if (this.frost > 0.02) {
+      const f = this.frost;
+      this.cover.rect(0, y0 - DEEP - 3, this.w, DEEP + 3).fill({ color: 0xf4f4f4, alpha: 0.24 * f }).rect(0, y0 - DEEP - 3, this.w, DEEP * 0.4).fill({ color: 0xf4f4f4, alpha: 0.14 * f });
+      for (let i = Math.floor(cam / 4); i * 4 < cam + this.w; i++) this.cover.rect(i * 4 - cam + ((i * 7) % 3), y0 - 2 - ((i * 23) % (DEEP - 1)), 1, 1).fill({ color: 0xf4f4f4, alpha: 0.75 * f });
+    }
     if (pack > 0.02) {
       const deep = pack > 0.6 ? 4 : pack > 0.25 ? 3 : 2, color = rgb(mix(244, 150, night), mix(244, 165, night), mix(244, 215, night)), alpha = Math.min(1, pack * 2) * 0.92;
       // Cobre a grama toda, até a beira da frente.
@@ -281,6 +304,14 @@ export class Sky {
     if (!this.calm) for (const [k, colors, n, v] of [[wind, [0x38b764, 0xef7d57], 5, 26], [petals, [0xffcd75, 0xf4f4f4, 0xef7d57], 9, 9]] as const) if (k > 0.05) for (let i = 0; i < n; i++) {
       const x = Math.round(wrap(i * 71 + t * (v + i * (v / 6)))), y = Math.round(y0 - 12 - ((i * 23) % 60) + Math.sin(t * 1.7 + i * 2) * 7);
       if (near(x)) g.rect(x, y, 2, 1).rect(x + 1, y + (Math.floor(t * 4 + i) % 2 ? 1 : -1), 1, 1).fill({ color: colors[i % colors.length], alpha: k });
+    }
+    // Outono: uma folha de cada vez, balançando até o chão, com um bom intervalo entre elas.
+    if (this.falls > 0.05 && rain < 0.1 && wind < 0.3 && !this.calm) for (let i = 0; i < 3; i++) {
+      const long = 23 + i * 7, q = ((t + i * 11) % long) / 9, turn = Math.floor((t + i * 11) / long);
+      if (q > 1.25) continue;
+      const end = y0 - 3 - ((turn * 13 + i * 17) % (DEEP - 8)), y = Math.min(end, end - 78 + q * 78), x = wrap(turn * 67 + i * 83 + Math.sin(q * 9 + i) * 9 * Math.min(1, 1.1 - q));
+      const color = [0xef7d57, 0xffcd75, 0xb13e53][(turn + i) % 3], alpha = this.falls * Math.min(1, q * 8, (1.25 - q) * 6);
+      if (y > 0) g.rect(Math.round(x), Math.round(y), 2, 1).rect(Math.round(x) + (Math.sin(q * 9 + i) > 0 ? 1 : 0), Math.round(y) - 1, 1, 1).fill({ color, alpha });
     }
     // Ar tremendo: faixas claras que ondulam perto do chão. À noite, viram brasas que sobem.
     if (haze > 0.02) {

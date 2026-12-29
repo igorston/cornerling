@@ -4,6 +4,7 @@ import { brood, court, farewell, greet, grow, hatch, lay, unborn } from './famil
 import { bathe, count, dig, express, glide, hoard, land, look, mirror, perch, rest, scratch, shade, shelter, sit, smoke, sneeze, stargaze, stretch, tidy, walk } from './idle';
 import { host } from './company';
 import { breathe, butterfly, campfire, cozy, pause, rainbow, ritual, scorch } from './scenes';
+import { season } from './season';
 import { toy } from './toys';
 import { feel, sigh } from './weather';
 import { cheer, come, held, nag, read, treat } from './together';
@@ -14,7 +15,7 @@ const ALL = {
   sleep, drink, hunt, graze, coins, ball, meat, pet, lick, refuse,
   scorch, breathe, ritual, campfire, cozy, butterfly, rainbow, pause,
   greet, grow, lay, brood, court, farewell, unborn, hatch,
-  feel, sigh, toy,
+  feel, sigh, toy, season,
   held, come, read, cheer, nag, treat, host,
   /** Só a entrada: `begin` transforma em `meat`. */
   snack: meat,

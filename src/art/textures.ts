@@ -2,7 +2,7 @@ import { Texture } from 'pixi.js';
 import { SPECIES } from '../species';
 import { draw } from './draw';
 import { ART, type ArtDef } from './manifest';
-import { mid, PAL, rgbOf, type Color } from './px';
+import { mid, PAL, rgbOf, type Color, type Tone } from './px';
 
 /** PNGs que existirem em assets/ substituem o desenho por código. Vão embutidos no HTML final. */
 const files = import.meta.glob('/assets/**/*.png', { eager: true, query: '?inline', import: 'default' }) as Record<string, string>;
@@ -34,8 +34,14 @@ export async function loadArt(): Promise<void> {
 
 /** Cores das capas de livro da lojinha. Sem nenhuma, a capa é vermelha. */
 const COVERS: Record<string, Partial<Record<Color, Color>>> = { 'book-blue': { red: 'blue', plum: 'navy', orange: 'sky' }, 'book-green': { red: 'green', plum: 'teal', orange: 'lime' }, 'book-plum': { red: 'plum', plum: 'ink', orange: 'red' }, 'book-grey': { red: 'slate', plum: 'dusk', orange: 'silver' } };
+/** O verde de cada estação: `grass` para o gramado e o capim, `trees` para o bosque, os arbustos e a árvore. O verão é como está desenhado. */
+const GREENS: Record<string, Partial<Record<Color, Tone>>> = {
+  'grass-autumn': { lime: 'yellow', teal: 'plum+teal' }, 'trees-autumn': { lime: 'yellow', green: 'orange', teal: 'plum+teal' },
+  'grass-winter': { lime: 'yellow', green: 'green+yellow', teal: 'plum+teal' }, 'trees-winter': { lime: 'silver', green: 'green+slate', teal: 'slate+teal' },
+  'grass-spring': {}, 'trees-spring': { lime: 'orange+white', green: 'green+lime' },
+};
 /** As trocas de cor de uma variação, escrita como `especie:variacao`. */
-const swapOf = (key: string) => { const [sp, v] = key.split(':'); if (sp === 'cover') return COVERS[v] ?? {}; return SPECIES.find((s) => s.id === sp)?.variants[v]?.swap ?? {}; };
+const swapOf = (key: string): Partial<Record<Color, Tone>> => { const [sp, v] = key.split(':'); if (sp === 'cover') return COVERS[v] ?? {}; if (sp === 'season') return GREENS[v] ?? {}; return SPECIES.find((s) => s.id === sp)?.variants[v]?.swap ?? {}; };
 /** Troca as cores da paleta pelas da variação. */
 function recolor(from: HTMLCanvasElement, el: string): HTMLCanvasElement {
   // Cada cor e cada meio-tom da paleta, com o que vira nesta variação.

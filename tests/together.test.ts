@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Pet } from '../src/core/pet';
 import { pack, Save, unpack, type Store } from '../src/core/save';
-import { imagined, isWet, SEEN, seenOf, SKIES, type Sky } from '../src/core/sky';
+import { seasonal } from '../src/core/acts/season';
+import { imagined, isWet, seasonAt, SEEN, seenOf, SKIES, turned, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
 import { STILLS } from '../src/core/acts/still';
@@ -861,6 +862,52 @@ describe('outras espécies', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
     const bad = files('src').filter((f) => !/[\\/]species[\\/]/.test(f) && /species\/(dragon|capybara)|from '[^']*(dragon|capybara)/.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
+  });
+});
+
+describe('estações', () => {
+  const at = (month: number, day = 20, hour = 10) => new Date(2026, month, day, hour).getTime();
+  const yard = (sp: Species, month: number, hour: number, seed = 3) => { const p = new Pet(BAL.world.w, rng(seed), at(month), sp); Object.assign(p, { pauseEvery: 0, traveler: true, hour, coinWait: 9e9, sceneWait: 9e9, fireWait: 9e9 }); p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.x = 200; return p; };
+
+  it('seguem o hemisfério sul, e uma entra no lugar da outra aos poucos, planta por planta', () => {
+    expect([0, 3, 6, 9].map((m) => seasonAt(new Date(2026, m, 20)).now)).toEqual(['summer', 'autumn', 'winter', 'spring']);
+    // No dia 1º de março, quase tudo ainda é verão; no dia 12, tudo é outono; no meio, um pouco de cada.
+    const share = (day: number) => Array.from({ length: 60 }, (_, i) => turned(seasonAt(new Date(2026, 2, day)), i)).filter((s) => s === 'autumn').length / 60;
+    expect(share(1)).toBeLessThan(0.2);
+    expect(share(6)).toBeGreaterThan(0.3);
+    expect(share(6)).toBeLessThan(0.7);
+    expect(share(12)).toBe(1);
+    // Quem virou não volta atrás.
+    for (let i = 0; i < 40; i++) { let was = false; for (let d = 1; d <= 12; d++) { const now = turned(seasonAt(new Date(2026, 2, d)), i) === 'autumn'; expect(was && !now).toBe(false); was = now; } }
+  });
+  it('ele nota cada estação: brinca nas folhas, cheira as flores, segue o vaga-lume e estranha a geada', () => {
+    for (const sp of SPECIES) for (const [month, hour, stamp] of [[0, 17.6, 'summer'], [3, 11, 'autumn'], [6, 8, 'winter'], [9, 11, 'blossom']] as const) {
+      const p = yard(sp, month, hour);
+      p.furnish(['tree', 'fence', 'fountain']);
+      expect(seasonal(p), `${sp.id} ${stamp}`).toBe(true);
+      p.begin('season');
+      let leaves = 0;
+      until(p, () => p.act === 'season' && p.step === 1, 60);
+      for (let i = 0; i < 400 && p.act === 'season'; i++) { p.update(0.05); leaves += p.fx.filter((f) => f.kind === 'leaf').length; p.fx.length = 0; }
+      expect(p.stamps, `${sp.id} ${stamp}`).toHaveProperty(`sky:${stamp}`);
+      expect([p.act === 'season', p.y]).toEqual([false, 0]);
+      expect(leaves > 10).toBe(stamp === 'autumn');
+      if (stamp === 'autumn') expect(p.kicked).toBeGreaterThan(0.5);
+    }
+  });
+  it('só acontece quando há o que ver: nada com chuva, neve, à noite, ou fora de hora', () => {
+    const p = yard(dragon, 3, 11);
+    p.sky = 'rain'; expect(seasonal(p)).toBe(false);
+    p.sky = 'clear'; p.pack = 0.5; expect(seasonal(p)).toBe(false);
+    p.pack = 0; p.hour = 22; expect(seasonal(p)).toBe(false);
+    const w = yard(dragon, 6, 14); expect(seasonal(w)).toBe(false);
+  });
+  it('em uma semana de cada estação, aparece algumas vezes por dia, sem dominar o dia', () => {
+    for (const month of [0, 3, 6, 9]) {
+      const w = week({ month, days: 3 });
+      expect(w.starts.season ?? 0, `mês ${month + 1}`).toBeGreaterThan(0.3);
+      expect(w.act.season ?? 0, `mês ${month + 1}`).toBeLessThan(0.05);
+    }
   });
 });
 

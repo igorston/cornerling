@@ -6,6 +6,8 @@ import { keyOf, type Placed } from '../core/yard';
 import { Camera } from './Camera';
 import { DEN } from '../species/den';
 import { BAL } from '../data/balance';
+import { PILES, pileX } from '../core/acts/season';
+import { turned, type seasonAt } from '../core/sky';
 import { RIGS, type Rig, type View } from '../species/rigs';
 import { Jet } from './Jet';
 import { artDef } from './manifest';
@@ -48,6 +50,9 @@ export class Scene {
   private yard = new Container();
   private flat = new Container();
   private meadow = new TilingSprite({ texture: tex('bg/meadow') });
+  /** A estação de agora, e a que veste o gramado. */
+  private seasons: ReturnType<typeof seasonAt> = { now: 'summer', from: 'spring', k: 1 };
+  private lawn = 'summer';
   private pond = new Graphics();
   private sand = new Graphics();
   /** Brilhos da água, e o reflexo de quem está na margem, recortado pela água. */
@@ -239,7 +244,10 @@ export class Scene {
     this.world.x = this.horizon.x = -this.sky.cam;
     this.ground.tilePosition.x = this.meadow.tilePosition.x = -this.sky.cam;
     q.seen = { x0: this.camera.x, x1: this.camera.x + this.w };
-    this.sky.update(dt, hour, this.month ?? now.getMonth(), this.world.y);
+    q.month = this.month;
+    const seasons = this.seasons = q.seasons, ground = turned(seasons, 5);
+    if (ground !== this.lawn) { this.lawn = ground; this.meadow.texture = tex('bg/meadow', ground === 'summer' ? '' : `season:grass-${ground}`); this.ground.texture = tex('bg/ground', ground === 'summer' ? '' : `season:grass-${ground}`); }
+    this.sky.update(dt, hour, seasons, this.world.y);
     this.ground.tint = this.soil.tint = this.meadow.tint = this.sky.ground;
     this.bloom += Math.max(-dt / 8, Math.min(dt / 4, (this.pet.weather?.kind === 'bloom' ? 1 : 0) - this.bloom));
 
@@ -248,7 +256,7 @@ export class Scene {
     this.findLamps(night);
     this.furniture(dt);
     this.pets(dt);
-    this.lights(night);
+    this.lights(night, dusk);
     this.book(night, dusk, dt);
     this.particles(dt);
     this.puddles();
@@ -374,6 +382,7 @@ export class Scene {
       } else if (o.id === 'rug') put(key, 'rug', x, -4, z, 0, 'flat');
       else {
         const s = put(key, o.id, x, o.id === 'rock' ? -2 : -1, z);
+        if (o.id === 'tree') { const v = turned(this.seasons, 9); if (v !== 'summer') s.texture = tex('home/tree', `season:trees-${v}`); }
         // O vento balança a copa.
         if (o.id === 'tree') s.skew.x = this.calm ? 0 : Math.sin(this.t * 2.2) * 0.05 * this.sky.amount.wind;
         if (o.id !== 'lights') { seen.add(`${key}-neve`); this.snowOn(key, `home/${o.id}`, 'home'); }
@@ -430,7 +439,9 @@ export class Scene {
     this.food(treat ? `treat/${p.treat || 'chili'}` : { '': p.sp.food, roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0, z: p.z } : p.meat, treat ? 1.8 : 2.8);
     for (let i = 0; i < 8; i++) this.show(`coin${i}`, 'thing/coin', p.drops[i] ?? null);
     for (let i = 0; i < 2; i++) {
-      const t = this.t * 0.4 + i * 3, on = this.bloom > 0.5 && !this.calm;
+      // Na primavera, uma borboleta passa de vez em quando, mesmo sem o poder.
+      const t = this.t * 0.4 + i * 3, passes = i === 0 && turned(this.seasons, 2) === 'spring' && this.t % 70 < 22 && this.sky.rays.alpha > 0.1 && !p.raining && p.pack < 0.05;
+      const on = (this.bloom > 0.5 || passes) && !this.calm;
       this.show(`flutter${i}`, Math.floor(this.t * 7 + i) % 2 ? 'thing/bug-1' : 'thing/bug-2', on ? { x: this.camera.x + this.w * (0.5 + 0.42 * Math.sin(t * 0.7 + i * 2)), y: 30 + 14 * Math.sin(t * 1.9 + i) } : null, 1, '', 'home');
     }
     this.show('bug', Math.floor(this.t * (this.calm ? 3 : 8)) % 2 ? 'thing/bug-1' : 'thing/bug-2', p.bug && { ...p.bug, z: p.z }, 1, '', 'front');
@@ -560,7 +571,7 @@ export class Scene {
     });
   }
 
-  private lights(night: number): void {
+  private lights(night: number, dusk: number): void {
     const p = this.pet, g = this.glow.clear();
     const halo = (x: number, y: number, size: number, k: number, color = 0xffcd75) => { for (const [r, a] of [[48, 0.035], [40, 0.04], [32, 0.05], [24, 0.06], [15, 0.08]]) g.circle(x, y, r * size + Math.sin(this.t * 2) * 1.5).fill({ color, alpha: a * k }); };
     const shine = 0.4 + Math.max(night, this.sky.gloom * 0.6) * 0.6, color = { fire: 0xffcd75, crystal: 0x73eff7, glow: 0xa7f070 }[p.lit];
@@ -591,9 +602,13 @@ export class Scene {
       const { x, z } = this.spotOf(jet);
       this.spray.rect(Math.round(x + side * q * 11), Math.round(-26 - z - 14 * q * (1 - q) * 2 + q * 16), 1, 2).fill({ color: i % 2 ? 0x73eff7 : 0xf4f4f4, alpha: 0.9 });
     }
-    // Vaga-lumes fazem companhia à noite a quem faz cogumelos de luz.
-    if (night > 0.5 && p.variant.night === 'glow') for (let i = 0; i < 6; i++) {
-      const a = Math.max(0, Math.sin(this.t * 0.7 + i * 1.9));
+    // Vaga-lumes: no verão, ao anoitecer, e sempre para quem faz cogumelos de luz. Acendem e apagam bem devagar.
+    const warm = this.seasons.now === 'summer' ? this.seasons.k : this.seasons.from === 'summer' ? 1 - this.seasons.k : 0, dry = p.raining || p.pack > 0.1 ? 0 : 1;
+    const flies = Math.max(night > 0.5 && p.variant.night === 'glow' ? 1 : 0, warm * dry * Math.max(night, Math.min(1, dusk * 1.2)));
+    const lead = p.firefly;
+    if (lead) { const x = Math.round(lead.x), y = -Math.round(lead.y + lead.z), k = 0.55 + 0.45 * Math.sin(this.t * 0.9); g.circle(x, y, 5).fill({ color: 0xa7f070, alpha: 0.18 * k }).circle(x, y, 2.5).fill({ color: 0xa7f070, alpha: 0.3 * k }).rect(x, y, 1, 1).fill(0xffcd75); }
+    if (flies > 0.05) for (let i = 0; i < 6; i++) {
+      const a = flies * Math.max(0, Math.sin(this.t * 0.7 + i * 1.9));
       const fx = this.camera.x + ((i * 47 + Math.sin(this.t * 0.23 + i) * 18 + 30) % this.w), fy = -16 - i * 6 - Math.sin(this.t * 0.4 + i * 2) * 7;
       g.circle(fx, fy, 3).fill({ color: 0xa7f070, alpha: a * 0.18 }).rect(Math.round(fx), Math.round(fy), 1, 1).fill({ color: 0xffcd75, alpha: a });
     }
@@ -658,8 +673,11 @@ export class Scene {
   private blades(dt: number): void {
     const p = this.pet, wind = this.sky.amount.wind, left = 74, wide = p.shore - 10 - left, low = 1 - 0.55 * Math.min(1, p.pack);
     const one = (i: number, id: string, x: number, z: number) => {
+      // Cada tufo muda no seu dia. Na primavera, boa parte dá flor.
+      const own = turned(this.seasons, i);
+      if (own === 'spring' && id !== 'stone' && id !== 'reed' && i % 5 < 2) id = 'daisy';
       const under = p.yard.some((o) => { const at = this.spotOf(o), [w, d] = itemById(o.id)?.base ?? [16, 8]; return Math.abs(at.x - x) < w / 2 + 2 && Math.abs(at.z - z) < d / 2 + 2; });
-      const s = this.show(`blade${i}`, `blades/${id}`, under ? null : { x, y: -1, z }, 1, '', 'home');
+      const s = this.show(`blade${i}`, `blades/${id}`, under ? null : { x, y: -1, z }, 1, id === 'stone' || own === 'summer' ? '' : `season:grass-${own}`, 'home');
       if (!s || id === 'stone') return;
       // Quem passa por dentro o empurra para o lado, e ele volta aos poucos.
       const dx = x - p.x, wideAs = p.reach * 0.7, near = p.y < 4 && Math.abs(z - p.z) < 5 && Math.abs(dx) < wideAs ? (dx < 0 ? -1 : 1) * (1 - Math.abs(dx) / wideAs) : 0;
@@ -669,6 +687,12 @@ export class Scene {
       s.scale.y = low * (1 - Math.abs(bend) * 0.35);
     };
     GRASS.forEach((g, i) => one(i, g.id, Math.round(left + g.f * wide), g.z));
+    // Os montinhos do outono: baixam quando ele se joga neles, e o vento os refaz.
+    PILES.forEach(([, z], i) => {
+      const x = pileX(p, i), on = turned(this.seasons, i * 3 + 1) === 'autumn' && p.pack < 0.3 && !p.yard.some((o) => { const at = this.spotOf(o), [w, d] = itemById(o.id)?.base ?? [16, 8]; return Math.abs(at.x - x) < w / 2 + 8 && Math.abs(at.z - z) < d / 2 + 3; });
+      const s = this.show(`pile${i}`, 'blades/pile', on ? { x, y: -1, z } : null, 1, '', 'home');
+      s?.scale.set(1 + (p.pile === i ? 0.2 * p.kicked : 0), 1 - (p.pile === i ? 0.55 * p.kicked : 0));
+    });
     REEDS.forEach(([dx, z], i) => one(GRASS.length + i, 'reed', p.shore + Math.round(z * 0.3) + dx - 6, z));
   }
   /** Quem está mais ao fundo é desenhado antes. */

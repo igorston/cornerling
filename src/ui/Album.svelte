@@ -44,6 +44,7 @@
       return what === 'element' ? { name: sp.variants[key].name, hint: T.hints.element, art: artUrl(`${sp.id}/baby/head`, `${sp.id}:${key}`) }
         : { name: big(fit(sp.tempers[key].name, act.pet.life.sex)), hint: T.hints.temper, art: artUrl(`${sp.id}/teen/${sp.tempers[key].face}`, mine) };
     }
+    if (kind === 'sky' && T.seasons[rest]) return { name: T.seasons[rest][0], hint: T.seasons[rest][1], art: artUrl(`stamp/sky-${rest}`) };
     if (kind === 'sky') return { name: big(rest === 'rainbow' ? T.rainbow : TXT.card.climates[rest as Climate]), hint: rest === 'rainbow' ? T.hints.rainbow : rest === 'spring' ? T.hints.spring : T.hints.sky, art: artUrl(`stamp/sky-${rest}`) };
     if (kind === 'places') return { name: big(sp.places[Number(rest)]), hint: T.hints.places, art: artUrl('stamp/card') };
     if (kind === 'toys') return { name: TXT.items[rest], hint: T.hints.toys, art: artUrl(itemArt(itemById(rest)!, sp.id)) };

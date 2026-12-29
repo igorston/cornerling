@@ -31,6 +31,16 @@ function roll(n: number): number {
 /** Estações do hemisfério sul: verão 0, outono 1, inverno 2, primavera 3. */
 export const seasonOf = (month: number): number => Math.floor(((month + 1) % 12) / 3);
 
+export type Season4 = 'summer' | 'autumn' | 'winter' | 'spring';
+const NAMES: Season4[] = ['summer', 'autumn', 'winter', 'spring'];
+/** A estação de um dia, e a de antes: nos primeiros 12 dias, uma toma o lugar da outra aos poucos (`k`, de 0 a 1). */
+export function seasonAt(d: Date): { now: Season4; from: Season4; k: number } {
+  const s = seasonOf(d.getMonth()), starts = (d.getMonth() + 1) % 3 === 0;
+  return { now: NAMES[s], from: NAMES[(s + 3) % 4], k: starts ? Math.min(1, d.getDate() / 12) : 1 };
+}
+/** Qual das duas vale para a coisa de número `i` do quintal: cada planta muda no seu dia, e nada muda de uma vez. */
+export const turned = (s: { now: Season4; from: Season4; k: number }, i: number): Season4 => (((i * 0.618034 + 0.31) % 1) < s.k ? s.now : s.from);
+
 export function imagined(d: Date): Sky {
   const day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000), season = seasonOf(d.getMonth()), hour = d.getHours();
   const r = roll(day * 31 + Math.floor(hour / 2)), wet = roll(day * 7 + 1) < [0.5, 0.3, 0.15, 0.4][season], other = roll(day * 13 + 5);

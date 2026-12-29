@@ -318,6 +318,10 @@ function stamp(id: string): Px {
     case 'sky-wind': sky('sky', 'cyan'); land('green', 'lime'); for (const [x, y, w] of [[3, 4, 12], [9, 7, 13], [2, 10, 9]] as const) p.rect(x, y, w, 1, 'white').set(x + w, y - 1, 'white'); p.rect(18, 4, 2, 1, 'orange').rect(6, 12, 2, 1, 'lime'); break;
     case 'sky-fog': sky('silver', 'white'); land('slate', 'silver'); for (const [x, y, w] of [[0, 6, 18], [6, 9, 20], [0, 12, 15], [10, 15, 16]] as const) p.rect(x, y, w, 2, 'white'); break;
     case 'sky-spring': sky('cyan', 'yellow'); land('green', 'lime'); for (const [x, c] of [[4, 'orange'], [10, 'red'], [16, 'yellow'], [22, 'orange']] as [number, Color][]) p.rect(x, 13, 1, 4, 'teal').rect(x - 1, 11, 3, 3, c).set(x, 12, 'white'); break;
+    case 'sky-summer': sky('navy', 'blue'); land('teal', 'green'); for (const [x, y] of [[5, 6], [12, 10], [19, 5], [22, 11], [8, 12]]) p.rect(x - 1, y, 3, 1, 'green').rect(x, y - 1, 1, 3, 'green').set(x, y, 'yellow'); break;
+    case 'sky-autumn': sky('orange', 'yellow'); land('green', 'yellow'); p.blob(13, 15, 8, 3.4, ['red', 'orange', 'yellow']); for (const [x, y, c] of [[5, 5, 'red'], [18, 7, 'orange'], [11, 9, 'red'], [22, 4, 'red']] as [number, number, Color][]) p.rect(x, y, 2, 1, c).set(x + 1, y - 1, c); break;
+    case 'sky-winter': sky('silver', 'white'); land('green', 'white'); for (let x = 1; x < 26; x += 3) p.line(x, 16, x + (x % 2 ? 1 : -1), 12 + (x % 3), 'white').set(x, 15, 'cyan'); break;
+    case 'sky-blossom': sky('sky', 'cyan'); land('green', 'lime'); p.rect(12, 9, 2, 6, 'plum').blob(13, 6, 7, 4.4, ['orange', 'white', 'white']); for (const [x, c] of [[3, 'red'], [7, 'yellow'], [20, 'orange'], [23, 'red']] as [number, Color][]) p.rect(x, 13, 1, 3, 'teal').rect(x - 1, 12, 3, 2, c); break;
     case 'sky-rainbow': sky('sky', 'cyan'); land('green', 'lime'); (['red', 'orange', 'yellow', 'green', 'blue'] as Color[]).forEach((c, i) => { for (let a = 0; a <= 40; a++) { const q = (a / 40) * Math.PI, r = 11 - i; const y = 14 - Math.sin(q) * r; if (y < 14) p.set(13 + Math.cos(q) * r, y, c); } }); break;
     case 'ritual': sky('navy', 'plum'); land('dusk', 'slate'); p.poly([[13, 1], [15, 7], [21, 9], [15, 11], [13, 17], [11, 11], [5, 9], [11, 7]], 'yellow').blob(13, 9, 2, 2, ['white', 'white', 'white']); break;
     case 'goodbye': sky('orange', 'yellow').blob(13, 13, 5, 5, ['yellow', 'white', 'white']); land('plum', 'red'); p.line(5, 4, 7, 6, 'ink').line(7, 6, 9, 4, 'ink').line(17, 3, 18, 4, 'ink').line(18, 4, 19, 3, 'ink'); break;
@@ -496,6 +500,14 @@ function blades(id: string): Px {
     default: throw new Error(`Capim desconhecido: ${id}`);
   }
 }
+/** Um montinho de folhas secas. */
+function pile(): Px {
+  const p = new Px(26, 9);
+  p.blob(12.5, 7, 12, 5, ['red', 'orange', 'orange']);
+  // Folha por folha, em cores alternadas, com a borda irregular.
+  for (let i = 0; i < 60; i++) { const x = (i * 11 + (i >> 3) * 5) % 25, y = 1 + ((i * 7 + (i >> 2)) % 8), c = (['yellow', 'red', 'orange', 'plum', 'yellow'] as const)[i % 5]; if (p.get(x, y)) p.set(x, y, c).set(x + 1, y - (i % 2), c === 'plum' ? 'red' : c); }
+  return p.rect(0, 8, 2, 1, 'red').rect(23, 8, 2, 1, 'orange');
+}
 /** O tempo de agora, em um ícone. */
 function skyIcon(id: string): Px {
   const p = new Px(16, 16), light: Ramp = ['silver', 'white', 'white'], dark: Ramp = ['dusk', 'slate', 'silver'];
@@ -522,6 +534,7 @@ export function draw(id: string): Px {
   const [group, name] = id.split('/');
   if (group === 'icon') return icon(name);
   if (group === 'fx') return fx(name);
+  if (id === 'blades/pile') return rim(pile());
   if (group === 'blades') return blades(name);
   if (group === 'item') return item(name);
   if (group === 'hurt') return hurt(name);

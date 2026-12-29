@@ -10,9 +10,10 @@ import { playOf, toysOf } from './acts/toys';
 import { hoardSize, isTreat, isYard, itemById, type Decor, type Worn } from './shop';
 import { isStamp, stampsOf, type Page } from './stamps';
 import { fits, freeSpot, usual, type Placed } from './yard';
+import { seasonal } from './acts/season';
 import { gnatAt, nextStill, STILLS } from './acts/still';
 import { openLane, route, type Spot2 } from './path';
-import { climateOf, isWet, seenOf, type Seen, type Sky } from './sky';
+import { climateOf, isWet, seasonAt, seenOf, type Season4, type Seen, type Sky } from './sky';
 import { send, updateVisits, type Visitor } from './visit';
 export type { Sex } from './life';
 
@@ -57,7 +58,7 @@ const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', s
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
 const CASUAL = new Set<Act>([
   'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'read', 'come', 'host', 'cheer', 'nag',
-  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'shelter', 'toy', 'butterfly', 'rainbow', 'feel', 'sigh',
+  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'shelter', 'toy', 'season', 'butterfly', 'rainbow', 'feel', 'sigh',
 ]);
 /** Ações que podem começar com ele no ar. Qualquer outra pousa antes. */
 const AIR = new Set<Act>(['glide', 'land', 'held']);
@@ -194,6 +195,11 @@ export class Pet {
   /** Os pontos por onde passar para contornar o que está no caminho, e o destino a que eles levam. */
   private path: Spot2[] = [];
   private pathTo = '';
+  /** Mês escolhido na depuração; nulo é o do relógio. */
+  month: number | null = null;
+  /** O montinho de folhas em que ele está (-1: nenhum), e de 0 a 1, o quanto o espalhou. */
+  pile = -1;
+  kicked = 0;
   /** O jeito de ficar parado agora, e o que ele observa nesse descanso. */
   still = 'stand';
   sight: { x: number; y: number; z: number } | null = null;
@@ -277,9 +283,13 @@ export class Pet {
   get gaze(): { ahead: number; up: number } | null {
     const from = (x: number, y: number) => ({ ahead: (x - this.x) * this.facing, up: y - this.y - this.z });
     if (this.pointer.t > 0 && (this.act === 'rest' || this.act === 'sit')) return from(this.pointer.x, this.pointer.y);
+    // O vaga-lume do verão voa como o bichinho do dia.
+    if (this.firefly) return from(this.firefly.x, this.firefly.y + this.firefly.z);
     const at = this.act === 'rest' ? STILLS[this.still]?.see?.(this, this.t) : null;
     return at ? from(at.x, at.y + at.z) : null;
   }
+  /** O vaga-lume que ele segue com os olhos, no verão. */
+  get firefly(): { x: number; y: number; z: number } | null { return this.act === 'season' && this.step === 1 && this.season === 'summer' ? gnatAt(this, this.t * 0.8) : null; }
   /** O bichinho que ele acompanha com os olhos, se houver um. */
   get gnat(): { x: number; y: number; z: number } | null { return this.act === 'rest' && this.still === 'gnat' ? gnatAt(this, this.t) : null; }
   get reach(): number { return Math.round(this.build.reach * this.life.size); }
@@ -352,6 +362,9 @@ export class Pet {
   get flies(): boolean { return this.sp.moves === 'fly'; }
   /** Está chovendo, lá fora ou por causa dele? */
   get raining(): boolean { return this.weather ? this.weather.kind === 'rain' : isWet(this.sky); }
+  /** A estação do ano, com a passagem de uma para a outra. */
+  get seasons(): ReturnType<typeof seasonAt> { const d = new Date(this.now); return seasonAt(this.month === null ? d : new Date(d.getFullYear(), this.month, 20)); }
+  get season(): Season4 { return this.seasons.now; }
   /** O tempo que se vê agora, com nome para a interface. */
   get seenSky(): Seen { return seenOf(this.sky, this.weather?.kind, this.night); }
   get climate(): Climate | null { return climateOf(this.sky, this.weather?.kind, this.night); }
@@ -712,6 +725,8 @@ export class Pet {
     // Largou a corrida no meio: escorrega um pouco até parar.
     if (!this.moved) this.way = 0;
     this.squash = Math.max(0, this.squash - dt * 3);
+    // O vento junta as folhas de novo, sem pressa.
+    this.kicked = Math.max(0, this.kicked - dt / 90);
     this.pointer.t = Math.max(0, this.pointer.t - dt);
     this.pointer.bored = Math.max(0, this.pointer.bored - dt);
     if (!this.moved) { if (this.v > 8 && this.y === 0 && this.act !== 'held') this.skid(dt); else this.v = 0; }
@@ -931,6 +946,7 @@ export class Pet {
     if (this.fire > 0) w.cozy = 5;
     if (this.egg) w.brood = 4;
     if (this.hoard > 0) { w.count = 0.7; w.hoard = this.hoard * 0.5; }
+    if (seasonal(this)) w.season = 0.9;
     if (this.has('tree')) w.shade = 1.6;
     if (this.has('rock')) w.perch = 1.4;
     if (this.starry) w.stargaze = 3;

@@ -110,6 +110,7 @@ export const TXT = {
     next: 'Próxima página', back: 'Página anterior', total: (n: number, all: number) => `${n} de ${all} figurinhas`, fresh: 'nova', missing: 'falta encontrar', secret: '???', on: (day: string) => `Desde ${day}.`, full: 'Página completa!',
     rainbow: 'arco-íris',
     hints: { element: 'Nasce assim, ou chega de visita.', temper: 'É de nascença, ou vem de visita.', places: 'Vem nos cartões de quem partiu.', toys: 'Deixe no quintal.', sky: 'Espere um dia assim.', spring: 'Só com o poder das asas.', rainbow: 'Às vezes, depois da chuva.' },
+    seasons: { summer: ['Vaga-lumes', 'Fim de tarde de verão.'], autumn: ['Folhas secas', 'Um dia de outono.'], winter: ['Geada', 'Manhã cedo, no inverno.'], blossom: ['Flores do campo', 'Um dia de primavera.'] } as Record<string, [name: string, hint: string]>,
     moments: {
       born: ['Nasceu', 'Abra o ovo.'], teen: ['Cresceu', 'Com 2 dias de vida.'], adult: ['Adulto', 'Com 7 dias de vida.'], held: ['No colo', 'Arraste para pegar.'], fly: ['Voou', 'Ele voa quando quer.'], bath: ['Na lagoa', 'Toma banho em dias secos.'],
       hunt: ['O ratinho', 'Caça quando tem fome.'], graze: ['Capim fresco', 'Pasta quando tem fome.'], visit: ['Uma visita', 'Chega sem avisar.'], play: ['Brincaram juntos', 'Com uma visita.'], nap: ['Soneca a dois', 'Com uma visita.'], focus: ['Lemos juntos', 'Fique 15 min no foco.'], light: ['Luz da noite', 'Prepara ao anoitecer.'], ritual: ['Ritual das asas', 'Muda o tempo sozinho.'],
