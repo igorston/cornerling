@@ -1,0 +1,14 @@
+/**
+ * O que mudou, para quem já joga: aparece uma vez no menu inicial, até a pessoa ler. Das mais novas às mais antigas.
+ * Só entra o que dá para ver ou usar, em uma frase. Cada publicação com novidade ganha o próximo número.
+ */
+export const NEWS: { n: number; list: [what: string, how: string][] }[] = [
+  {
+    n: 1, list: [
+      ['Estações do ano', 'o quintal muda no outono, no inverno, na primavera e no verão, e ele nota.'],
+      ['Visitas que brincam', 'os dois passeiam, jogam a bolinha, bebem e cochilam juntos.'],
+      ['Cópia automática', 'em Opções, o jogo pode guardar tudo em um arquivo do seu computador.'],
+      ['Telescópio de dia', 'agora ele também serve para ver pássaros e montanhas.'],
+    ],
+  },
+];

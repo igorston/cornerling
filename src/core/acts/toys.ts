@@ -30,7 +30,7 @@ const TOYS: Record<string, Toy> = {
   lantern: { gap: 13, when: (p) => p.night, steps: [['look', 1.6], ['lie', 18, 'snooze']] },
 };
 /** Itens que já tinham uma ação própria. */
-const OWN: Record<string, { act: Act; when?: (p: Pet) => boolean }> = { tree: { act: 'shade' }, rock: { act: 'perch' }, telescope: { act: 'stargaze', when: (p) => p.starry } };
+const OWN: Record<string, { act: Act; when?: (p: Pet) => boolean }> = { tree: { act: 'shade' }, rock: { act: 'perch' }, telescope: { act: 'stargaze', when: (p) => p.scopes } };
 
 /** O que ele pode fazer com um item que está na cena, agora; nulo se nada. */
 export function playOf(p: Pet, id: string): Act | null {

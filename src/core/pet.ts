@@ -285,8 +285,14 @@ export class Pet {
     if (this.pointer.t > 0 && (this.act === 'rest' || this.act === 'sit')) return from(this.pointer.x, this.pointer.y);
     // O vaga-lume do verão voa como o bichinho do dia.
     if (this.firefly) return from(this.firefly.x, this.firefly.y + this.firefly.z);
+    if (this.bird) return from(this.bird.x, this.bird.y + this.bird.z);
     const at = this.act === 'rest' ? STILLS[this.still]?.see?.(this, this.t) : null;
     return at ? from(at.x, at.y + at.z) : null;
+  }
+  /** O pássaro ao longe que ele acompanha pelo telescópio, de dia: atravessa o céu planando. */
+  get bird(): { x: number; y: number; z: number } | null {
+    if (this.act !== 'stargaze' || this.step !== 1 || this.night || this.t > 15 || !this.aim) return null;
+    return { x: this.aim.x - 20 + this.t * 7, y: 62 + 5 * Math.sin(this.t * 0.7), z: 0 };
   }
   /** O vaga-lume que ele segue com os olhos, no verão. */
   get firefly(): { x: number; y: number; z: number } | null { return this.act === 'season' && this.step === 1 && this.season === 'summer' ? gnatAt(this, this.t * 0.8) : null; }
@@ -375,6 +381,8 @@ export class Pet {
   /** Está dentro da moradia, no chão? */
   get indoors(): boolean { return this.den > 0 && this.y < 1 && Math.abs(this.x - this.bedX) < 16 && Math.abs(this.z - BAL.world.lane.bed) < 8; }
   /** Noite de céu aberto, com o telescópio na cena. */
+  /** Dá para usar o telescópio: de noite, com estrelas; de dia, com o ar limpo para ver longe. */
+  get scopes(): boolean { return this.night ? this.starry : this.has('telescope') && !this.raining && !this.weather && this.sky !== 'fog' && this.sky !== 'snow'; }
   get starry(): boolean { return this.night && this.has('telescope') && !this.raining && !this.weather && !['cloudy', 'fog', 'snow'].includes(this.sky); }
   get stormy(): boolean { return this.weather ? this.weather.kind === 'rain' : this.sky === 'storm'; }
   get puddles(): number[] { return [0.3, 0.5, 0.7].map((f) => Math.min(Math.round(this.width * f), this.shore - 12)); }
@@ -949,7 +957,7 @@ export class Pet {
     if (seasonal(this)) w.season = 0.9;
     if (this.has('tree')) w.shade = 1.6;
     if (this.has('rock')) w.perch = 1.4;
-    if (this.starry) w.stargaze = 3;
+    if (this.scopes) w.stargaze = this.night ? 3 : 1.2;
     const toys = toysOf(this);
     if (toys.length) w.toy = BAL.toy.pull * (1 + 0.25 * (toys.length - 1)) * (c === 'heat' && toys.includes('fountain') ? 1.6 : 1);
     if (this.den && feel && feel.like < 0) w.shelter = BAL.den.pull;

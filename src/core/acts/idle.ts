@@ -135,12 +135,12 @@ export function shelter(p: Pet, dt: number): void {
   p.pose = p.t < 2 ? 'shake' : p.t % 18 < 13 ? 'lie' : 'front';
   if (p.t > p.wait || (p.t > 6 && !(c && p.variant.feels[c].like < 0))) p.finish('stretch');
 }
-/** À noite, olha as estrelas pelo telescópio. */
+/** À noite, olha as estrelas pelo telescópio; de dia, segue um pássaro ao longe e depois as montanhas. */
 export function stargaze(p: Pet, dt: number): void {
-  if (!p.starry || !p.aim) return p.finish();
+  if (!p.scopes || !p.aim) return p.finish();
   if (p.step === 0) return p.settle(Math.max(16, p.aim.x - p.reach - 9), 1, dt);
   p.stamp('toys:telescope');
-  p.pose = p.t < 9 ? 'look' : p.t < 17 ? 'gaze' : 'sit';
+  p.pose = p.night ? (p.t < 9 ? 'look' : p.t < 17 ? 'gaze' : 'sit') : p.t < 15 ? 'idle' : p.t < 19 ? 'back' : 'sit';
   if (p.t > 22) p.finish();
 }
 /** Sobe na pedra e olha ao longe. */

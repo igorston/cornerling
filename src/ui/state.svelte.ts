@@ -5,6 +5,7 @@ import type { Seen } from '../core/sky';
 import type { Step } from '../core/steps';
 import { cityById } from '../data/cities';
 import { fit, TXT } from '../data/strings';
+import { NEWS } from '../data/news';
 import type { Placed } from '../core/yard';
 import type { Sex } from '../core/life';
 import type { Breath } from '../species/species';
@@ -22,6 +23,8 @@ export interface Prefs {
   life: Life;
   /** Quando foi feita a última cópia de segurança; 0 é nunca. */
   copied: number;
+  /** A última lista de novidades que a pessoa já viu. */
+  news: number;
 }
 export const LIVES = ['cycles', 'forever'] as const;
 export type Life = (typeof LIVES)[number];
@@ -55,7 +58,7 @@ export const ui = $state({
   /** Lista suspensa aberta, e a tela escolhida nela. */
   menu: false,
   /** Tela de início: menu, confirmação, escolha do animal, ovo e nascimento. Nulo durante o jogo. */
-  title: null as 'menu' | 'wipe' | 'pick' | 'egg' | 'born' | null,
+  title: null as 'menu' | 'news' | 'wipe' | 'pick' | 'egg' | 'born' | null,
   hasSave: false,
   /** Quem está salvo, em uma linha, abaixo de Continuar. */
   saveLine: '',
@@ -88,7 +91,7 @@ export const ui = $state({
   /** Muda quando algo que as telas leem direto do pet mudou. */
   rev: 0,
 });
-export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, zoom: 0, pause: 50, city: '', seen: [], steps: [], life: 'cycles', copied: 0 });
+export const prefs = $state<Prefs>({ pinned: false, big: false, calm: false, keys: true, plain: false, zoom: 0, pause: 50, city: '', seen: [], steps: [], life: 'cycles', copied: 0, news: NEWS[0].n });
 
 /** O tempo de agora por extenso: o nome, de onde vem e o que ele acha. */
 export function skyLine(): string {

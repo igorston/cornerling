@@ -9,6 +9,7 @@ import { isTreat, isYard, itemById, ITEMS } from '../src/core/shop';
 import { isStamp, pagesOf, stampsOf, type Moment } from '../src/core/stamps';
 import { complete, nextStep, STEPS } from '../src/core/steps';
 import { startVisit } from '../src/core/visit';
+import { playOf } from '../src/core/acts/toys';
 import { fits, next } from '../src/core/yard';
 import { Save, type Store } from '../src/core/save';
 import { BAL, DAY } from '../src/data/balance';
@@ -460,6 +461,21 @@ describe('lojinha', () => {
     const p = make();
     p.load({ ...JSON.parse(JSON.stringify(p.save())), items: ['hat', 'scarf', 'nada'], house: ['hat', 'rug'], worn: { neck: 'scarf' } });
     expect([p.house, p.worn]).toEqual([['hat', 'rug', 'scarf'], { neck: 'scarf' }]);
+  });
+  it('de dia, o telescópio serve para seguir um pássaro ao longe; com neblina ou chuva, não', () => {
+    const p = make(80);
+    p.hour = 11; p.sky = 'cloudy';
+    p.furnish(['telescope']);
+    expect([p.scopes, playOf(p, 'telescope')]).toEqual([true, 'stargaze']);
+    p.begin('stargaze');
+    until(p, () => p.act === 'stargaze' && p.step === 1 && p.t > 3, 60);
+    const a = p.bird!, up = p.gaze!.up;
+    run(p, 4);
+    expect(p.bird!.x).toBeGreaterThan(a.x + 20);
+    expect(up).toBeGreaterThan(p.build.mouth);
+    until(p, () => p.act !== 'stargaze', 40);
+    expect([p.stamps['toys:telescope'] !== undefined, p.bird]).toEqual([true, null]);
+    for (const sky of ['rain', 'fog', 'snow'] as const) { p.sky = sky; expect(playOf(p, 'telescope'), sky).toBeNull(); }
   });
   it('à noite, de céu aberto, usa o telescópio', () => {
     const p = make(80);

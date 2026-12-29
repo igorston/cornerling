@@ -13,6 +13,8 @@ O Cornerling é um bichinho virtual que roda em uma página do navegador. Esta n
 | O que guarda? | O estado do pet e as preferências, no `localStorage` do navegador. Com a cópia automática ligada, também a referência ao arquivo escolhido, no IndexedDB |
 | Como fica por cima das janelas? | Com a API padrão [Document Picture-in-Picture](https://developer.mozilla.org/docs/Web/API/Document_Picture-in-Picture_API), após um clique |
 
+Em Opções há dois links comuns, para o Open-Meteo e para a página de sugestões no GitHub. Eles só abrem com um clique, em outra aba, sem enviar nada do jogo nem dizer de onde vieram (`noreferrer`).
+
 ## A única opção que usa a internet
 
 Em Opções, "Tempo lá fora" vem em **Imaginário, sem internet**. Se a pessoa escolher uma cidade da lista, o jogo passa a fazer, uma vez por hora, uma consulta como esta:

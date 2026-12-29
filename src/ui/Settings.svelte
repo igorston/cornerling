@@ -78,6 +78,8 @@
 {/if}
 {#if stuck}<p role="alert">{TXT.copy.fail}</p>{/if}
 <p>{TXT.copy.last}: {copiedLine()}</p>
+<h2>{TXT.idea.title}</h2>
+<p class="note"><a href="https://github.com/igorston/cornerling/issues" target="_blank" rel="noreferrer">{TXT.idea.link}</a>. {TXT.idea.note}</p>
 <div class="row"><button type="button" class="btn danger" onclick={() => (wipe = true)} aria-expanded={wipe}>{TXT.reset.button}</button></div>
 {#if wipe}
   <p role="alert">{TXT.reset.ask} <button type="button" class="btn danger" onclick={() => act.reset()}>{TXT.reset.yes}</button> <button type="button" class="btn quiet" onclick={() => (wipe = false)}>{TXT.reset.no}</button></p>

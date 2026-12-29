@@ -40,7 +40,7 @@ export const ITEMS: Item[] = [
   { id: 'party', slot: 'hat', price: 20, season: 'anonovo' },
   { id: 'den-1', spot: 'den', level: 1, price: 100 },
   { id: 'den-2', spot: 'den', level: 2, price: 200 },
-  { id: 'den-3', spot: 'den', level: 3, price: 350 },
+  { id: 'den-3', spot: 'den', level: 3, price: 330 },
   { id: 'rug', spot: 'land', price: 35, base: [80, 8], at: [0.5, 24], loose: true },
   { id: 'fence', spot: 'land', price: 40, base: [80, 4], at: [0.5, 20], copies: 3 },
   { id: 'rock', spot: 'land', price: 45, base: [32, 8], at: [0.8, 20], copies: 3 },

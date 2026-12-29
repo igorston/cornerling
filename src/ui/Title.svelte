@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { artUrl } from '../art/textures';
   import { fit, TXT } from '../data/strings';
+  import { NEWS } from '../data/news';
   import { SPECIES } from '../species';
   import { copiedLine, prefs, ui, type Actions } from './state.svelte';
 
@@ -20,6 +21,7 @@
 
   /** Setas andam entre as opções, como em menu de jogo; Esc volta. */
   function keys(e: KeyboardEvent) {
+    if (e.key === 'Escape' && ui.title === 'news') { e.stopPropagation(); seen(); return; }
     if (e.key === 'Escape' && (ui.title === 'pick' || ui.title === 'wipe')) { e.stopPropagation(); ui.title = 'menu'; return; }
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!step || (e.target as HTMLElement).tagName === 'INPUT') return;
@@ -37,6 +39,9 @@
     got?.apply();
   }
   async function again() { bad = (await act.autoCopy('resume')) ? '' : TXT.copy.fail; }
+  // As que saíram desde a última vez, das mais novas às mais antigas. Lidas, somem do menu.
+  const news = $derived(NEWS.filter((v) => v.n > prefs.news));
+  function seen() { prefs.news = NEWS[0].n; act.changed(); ui.title = 'menu'; }
   function finish() { act.nameIt(name); act.enter(true); }
 </script>
 
@@ -57,9 +62,16 @@
       {/if}
       <button type="button" class="opt" onclick={() => (ui.screen = 'settings')}>{T.options}</button>
     </div>
+    {#if ui.hasSave && news.length}<button type="button" class="here new" onclick={() => (ui.title = 'news')}>{T.news}</button>{/if}
     {#if ui.hasSave && ui.canFloat}<button type="button" class="here" onclick={() => act.enter(false)}>{T.here}</button>{/if}
     {#if ui.hasSave}<p class="copy">{TXT.copy.last}: {(prefs.copied, copiedLine())}{#if ui.copy === 'paused'} <button type="button" class="here" onclick={again}>{TXT.copy.resume}</button>{/if}</p>{/if}
     {#if bad}<p class="copy" role="alert">{bad}</p>{/if}
+  {:else if ui.title === 'news'}
+    <div class="panel frame news" role="dialog" aria-labelledby="news-title">
+      <h2 id="news-title">{T.news}</h2>
+      <ul>{#each news.flatMap((v) => v.list) as [what, how] (what)}<li><b>{what}:</b> {how}</li>{/each}</ul>
+      <button type="button" class="btn" data-first onclick={seen}>{TXT.gotIt}</button>
+    </div>
   {:else if ui.title === 'wipe'}
     <div class="panel frame" role="alertdialog" aria-labelledby="wipe-title" aria-describedby="wipe-ask">
       <h2 id="wipe-title">{T.again}</h2>
@@ -116,6 +128,8 @@
   .card span { font: var(--fs)/1.3 system-ui, sans-serif; }
   .panel { display: grid; justify-items: center; gap: 8px; max-width: 34em; margin: 2px; padding: 10px 16px; line-height: 1.4; }
   .panel p { margin: 0; text-align: center; }
+  .new { color: #ffcd75; }
+  .news ul { display: grid; gap: 5px; max-height: min(46vh, 260px); margin: 0; padding: 0 4px 0 18px; overflow: auto; }
   .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .egg { grid-auto-flow: column; align-items: center; }
   .born { animation: drop 0.4s steps(5) both; }

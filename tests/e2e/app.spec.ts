@@ -1157,3 +1157,29 @@ test('cópia automática: sem suporte some, bloqueada avisa, e parada espera um 
   await page.getByRole('button', { name: 'Parar' }).click();
   await expect(choose).toBeVisible();
 }));
+
+test('novidades: aparecem uma vez para quem já joga, no menu, e nunca para quem começa; e o link de sugestões só abre com clique', async ({ page }) => {
+  const { errors, requests } = watchAll(page);
+  const open = async () => { await page.goto('about:blank'); await page.goto(`${FILE}?debug=1&title`); await ready(page); };
+  await open();
+  await expect(page.getByRole('button', { name: 'Começar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Novidades' })).toHaveCount(0);
+  // Um pet salvo antes de haver novidades.
+  await page.goto(`${FILE}?debug=1`); await ready(page);
+  await pet(page, (p) => { p.life.name = 'Pingo'; });
+  await page.evaluate(() => { const w = window as any; w.__ui.hasSave = true; w.__prefs.news = 0; });
+  await page.waitForTimeout(3300);
+  await open();
+  await page.getByRole('button', { name: 'Novidades' }).click();
+  await expect(page.getByRole('dialog', { name: 'Novidades' })).toContainText('Estações do ano');
+  expect((await new AxeBuilder({ page }).include('.title').analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.screenshot({ path: shot('43-novidades') });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Continuar/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Novidades' })).toHaveCount(0);
+  await open();
+  await expect(page.getByRole('button', { name: 'Novidades' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Opções' }).click();
+  await expect(page.getByRole('link', { name: 'Conte o que achou, no GitHub' })).toHaveAttribute('rel', 'noreferrer');
+  expect([errors, requests]).toEqual([[], []]);
+});

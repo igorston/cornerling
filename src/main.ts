@@ -32,6 +32,8 @@ function loadPrefs(old: any): void {
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
   if (LIVES.includes(old?.life)) prefs.life = old.life;
+  // Quem já jogava antes de haver novidades ainda não viu nenhuma; quem começa agora não precisa delas.
+  if (old) prefs.news = Number.isInteger(old.news) ? old.news : 0;
   if (Number.isFinite(old?.copied) && old.copied > 0) prefs.copied = old.copied;
   if (Array.isArray(old?.steps)) prefs.steps = STEPS.filter((s) => old.steps.includes(s));
   if (Array.isArray(old?.seen)) prefs.seen = old.seen.filter((x: unknown) => typeof x === 'string');
@@ -86,7 +88,7 @@ async function start(): Promise<void> {
   const all = () => ({ ...pets, [pet.sp.id]: pet.save() });
   const persist = (active = pet.sp.id) => {
     // Antes da escolha do animal, não há nada a guardar.
-    if (!running || trial || (!ui.hasSave && (ui.title === 'menu' || ui.title === 'pick'))) return;
+    if (!running || trial || (!ui.hasSave && (ui.title === 'menu' || ui.title === 'news' || ui.title === 'pick'))) return;
     if (!save.write(active, all(), options()) && !warned) { warned = true; hint.textContent = TXT.noSave; }
   };
 

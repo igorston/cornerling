@@ -96,6 +96,7 @@ export const TXT = {
   loadAsk: (name: string) => `Trocar os pets atuais pelos da cópia${name ? ` (${name})` : ''}? Os atuais serão perdidos.`,
   loadYes: 'Trocar',
   loadNo: 'Cancelar',
+  idea: { title: 'Sugestões', link: 'Conte o que achou, no GitHub', note: 'Abre em outra aba. É preciso ter uma conta gratuita lá, e o que você escrever fica público: não inclua dados pessoais nem do trabalho.' },
   copy: {
     choose: 'Guardar também em um arquivo', note: 'O jogo atualiza sozinho um arquivo no seu computador, a cada 10 minutos. Nada é enviado. Escolha um nome novo: um arquivo que já existe é substituído.',
     on: (file: string) => `Guardando em ${file}.`, paused: (file: string) => `A cópia em ${file} está parada: o navegador precisa da sua permissão.`,
@@ -123,7 +124,7 @@ export const TXT = {
     at: (x: number, xs: number, z: number, zs: number) => `Coluna ${x} de ${xs}, fileira ${z} de ${zs}.`, no: 'Não cabe aí.', edge: 'Sem lugar desse lado.', full: 'O quintal está cheio.', stored: (name: string) => `${name}: guardado.`,
   },
   title: {
-    label: 'Começo', resume: 'Continuar', again: 'Começar de novo', begin: 'Começar', options: 'Opções', here: 'Jogar nesta página', back: 'Voltar', play: 'Jogar',
+    label: 'Começo', news: 'Novidades', resume: 'Continuar', again: 'Começar de novo', begin: 'Começar', options: 'Opções', here: 'Jogar nesta página', back: 'Voltar', play: 'Jogar',
     wipe: 'Seus pets, moedas, compras e álbum serão apagados quando você escolher o novo animal. As opções ficam como estão. Não dá para desfazer: se quiser guardar, baixe uma cópia antes. A cópia automática para, e o arquivo dela fica como está.', wipeYes: 'Escolher outro',
     pick: 'Quem vai nascer?', egg: 'Seu ovo está pronto!', nest: 'O ninho está pronto!', born: 'Nasceu!', name: 'Que nome {ele|ela} vai ter?',
   },
@@ -150,7 +151,7 @@ export const TXT = {
     slots: { hat: 'Na cabeça', neck: 'No pescoço', eyes: 'Nos olhos' } as Record<Slot, string>,
     about: {
       chili: 'Arde muito!', icecream: 'Gela a cabeça!', mushroom: 'Muda de tamanho.', cheesebread: 'Alegra por horas.',
-      den: 'Abriga do tempo ruim.', tree: 'Dá sombra para descansar.', rock: 'Para subir e olhar longe.', telescope: 'Para ver as estrelas.', lantern: 'Acende à noite.', lights: 'Acende à noite.', windmill: 'Gira com o vento.', swing: 'Balança com o vento.', boat: 'Flutua na água.',
+      den: 'Abriga do tempo ruim.', tree: 'Dá sombra para descansar.', rock: 'Para subir e olhar longe.', telescope: 'Para ver ao longe.', lantern: 'Acende à noite.', lights: 'Acende à noite.', windmill: 'Gira com o vento.', swing: 'Balança com o vento.', boat: 'Flutua na água.',
     } as Record<string, string>,
     have: (n: number, all: number) => `Você tem ${n} de ${all}.`,
     play: 'Usar', locked: 'Depois', lockedNote: 'Cresce um nível por vez. Compre antes o anterior.',

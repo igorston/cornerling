@@ -526,6 +526,9 @@ export class Scene {
     // O bichinho: um corpo escuro e uma asa clara, do tamanho de dois pixels.
     const gnat = p.gnat;
     this.gnat.clear();
+    // O pássaro: duas asas abertas, que batem de vez em quando.
+    const bird = p.bird;
+    if (bird) { const x = Math.round(bird.x), y = -Math.round(bird.y), up = !this.calm && this.t % 3 < 0.5 ? 0 : 1, fade = Math.min(1, p.t, (15 - p.t)); this.gnat.zIndex = this.order(p.z, 6); this.gnat.rect(x - 2, y - up, 2, 1).rect(x, y, 1, 1).rect(x + 1, y - up, 2, 1).fill({ color: 0x333c57, alpha: fade }); }
     if (gnat) { this.gnat.zIndex = this.order(p.z, 6); this.gnat.rect(Math.round(gnat.x), -Math.round(gnat.y + gnat.z), 2, 1).fill(0x1a1c2c).rect(Math.round(gnat.x), -Math.round(gnat.y + gnat.z) - 1, 1, 1).fill(0xf4f4f4); }
     this.veil.y = this.reading.y = -p.z;
 
