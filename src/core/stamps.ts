@@ -1,12 +1,12 @@
 import type { Species } from '../species/species';
-import { isYard, ITEMS } from './shop';
+import { isRoom, isYard, ITEMS } from './shop';
 import { climateOf, SKIES } from './sky';
 
 /**
  * As figurinhas do álbum: o que você já viu desta espécie. Sem prazo, sem repetidas e sem cobrança.
  * Cada uma é `página:nome`. As listas saem da própria espécie: ninguém tem uma figurinha impossível.
  */
-export const PAGES = ['ways', 'sky', 'moments', 'places', 'toys'] as const;
+export const PAGES = ['ways', 'sky', 'moments', 'places', 'toys', 'rooms'] as const;
 export type Page = (typeof PAGES)[number];
 export const MOMENTS = ['born', 'teen', 'adult', 'held', 'fly', 'bath', 'hunt', 'graze', 'bone', 'visit', 'play', 'nap', 'focus', 'light', 'ritual', 'treasure', 'den', 'egg', 'nest', 'goodbye'] as const;
 export type Moment = (typeof MOMENTS)[number];
@@ -31,6 +31,7 @@ function all(sp: Species): Record<Page, string[]> {
     moments: MOMENTS.filter((m) => !skip[m]).map((m) => `moments:${m}`),
     places: sp.places.map((_, i) => `places:${i}`),
     toys: ITEMS.filter(isYard).map((i) => `toys:${i.id}`),
+    rooms: ITEMS.filter(isRoom).map((i) => `rooms:${i.id}`),
   };
   cache.set(sp, pages);
   return pages;

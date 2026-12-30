@@ -2,7 +2,7 @@ import type { Season } from '../data/calendar';
 
 /** O que ele veste, e onde vai o que é da casa: no quintal, em terra ou na lagoa, ou no cantinho, um de cada. */
 export type Slot = 'hat' | 'neck' | 'eyes';
-export type Spot = 'land' | 'pond' | 'den' | 'bed' | 'book';
+export type Spot = 'land' | 'pond' | 'floor' | 'wall' | 'den' | 'bed' | 'book';
 export const SLOTS: Slot[] = ['hat', 'neck', 'eyes'];
 /** A moradia, a caminha e o livro ficam em uma seção própria da lojinha. */
 export const isNook = (i: Item): boolean => i.spot === 'den' || i.spot === 'bed' || i.spot === 'book';
@@ -18,6 +18,8 @@ export interface Item {
   at?: readonly [x: number, z: number];
   /** Rente ao chão ou no alto: outros objetos podem ficar no mesmo lugar. */
   loose?: true;
+  /** Na parede: a que altura do chão fica. */
+  hang?: number;
   /** Quantas dá para ter, se mais de uma. */
   copies?: number;
 }
@@ -54,6 +56,16 @@ export const ITEMS: Item[] = [
   { id: 'fountain', spot: 'land', price: 100, base: [36, 8], at: [0.8, 20] },
   { id: 'castle', spot: 'land', price: 120, base: [58, 10], at: [0.46, 32] },
   { id: 'telescope', spot: 'land', price: 150, base: [24, 8], at: [0.8, 20] },
+  { id: 'vase', spot: 'floor', price: 45, base: [14, 6], at: [0.6, 34], copies: 3 },
+  { id: 'painting', spot: 'wall', price: 55, base: [24, 4], at: [0.67, 40], hang: 15, copies: 2 },
+  { id: 'table', spot: 'floor', price: 60, base: [28, 8], at: [0.4, 10] },
+  { id: 'cushions', spot: 'floor', price: 65, base: [40, 8], at: [0.55, 14], loose: true },
+  { id: 'lamp', spot: 'floor', price: 70, base: [10, 6], at: [0.94, 34] },
+  { id: 'pouf', spot: 'floor', price: 80, base: [26, 8], at: [0.3, 18] },
+  { id: 'basket', spot: 'floor', price: 90, base: [22, 8], at: [0.12, 14] },
+  { id: 'clock', spot: 'wall', price: 95, base: [14, 4], at: [0.9, 40], hang: 17 },
+  { id: 'shelf', spot: 'floor', price: 110, base: [32, 6], at: [0.82, 38] },
+  { id: 'hearth', spot: 'floor', price: 140, base: [36, 8], at: [0.3, 38] },
   { id: 'book-blue', spot: 'book', price: 25 },
   { id: 'book-green', spot: 'book', price: 25 },
   { id: 'book-plum', spot: 'book', price: 30 },
@@ -69,6 +81,10 @@ export const ITEMS: Item[] = [
 export const itemById = (id: string): Item | undefined => ITEMS.find((i) => i.id === id);
 /** Vai para o quintal, em lugar livre. */
 export const isYard = (i: Item): boolean => i.spot === 'land' || i.spot === 'pond';
+/** Vai para dentro da casinha: no chão ou na parede. */
+export const isRoom = (i: Item): boolean => i.spot === 'floor' || i.spot === 'wall';
+/** Tem um lugar na cena, dentro ou fora, e a pessoa escolhe qual. */
+export const isPut = (i: Item): boolean => isYard(i) || isRoom(i);
 export const isTreat = (i: Item): boolean => !i.slot && !i.spot;
 export type Worn = Partial<Record<Slot, string>>;
 export type Decor = Partial<Record<Spot, string>>;

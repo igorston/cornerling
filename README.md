@@ -51,6 +51,8 @@ Prefere usar sem internet? Baixe o arquivo [Cornerling.html](Cornerling.html) e 
 
 **O cachorro é um vira-lata**, caramelo, preto e canela, branco malhado, cinza de orelhas em pé ou tricolor. Busca a bolinha e a traz de volta na boca, fareja e desenterra um osso quando tem fome, convida para brincar com o peito no chão, dá duas voltas antes de deitar e se sacode depois da chuva. Abana o rabo quando está contente.
 
+**A casinha tem o lado de dentro.** Clique nela, no botão da casinha ou aperte C. Pela porta e pela janela se vê o quintal de verdade, com a hora e o tempo de fora. Cada animal tem três cômodos, um por nível, e dez móveis para comprar e arrumar: ele cochila na frente da lareira, folheia a estante, revira o cesto de brinquedos. A vista entra e sai com ele.
+
 **Alguns nascem raros.** De vez em quando vem um albino, de olhos rosados, ou um brilhante, de cor fora do comum, em qualquer espécie. Com um raro entre pais e avós, a chance é maior.
 
 **Deixa descendentes, se você quiser.** O dragão adulto bota um ovo, que só abre quando você clicar. A capivara adulta recebe a visita de alguém de fora; se você os apresentar, nasce um filhote, com um clique, depois de algumas horas no ninho. Depois o adulto parte para o horizonte (a capivara vai com o par), manda cartões-postais e às vezes volta para uma visita. Quanto maior a família, mais visitas. E elas brincam: passeiam juntos, jogam a bolinha um para o outro, bebem na lagoa, olham as montanhas, cochilam e acenam ao partir. Prefere ficar com o mesmo pet? Em Opções, escolha **Vida: Para sempre**, e ele fica adulto ao seu lado, sem partir.

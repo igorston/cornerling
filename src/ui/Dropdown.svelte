@@ -22,7 +22,7 @@
   {#each SCREENS as s (s)}
     <button type="button" role="menuitem" tabindex="-1" data-go={s} onclick={() => choose(s)} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl(`icon/${ICONS[s]}`)} alt="" />{TXT.screens[s]}{#if s === 'album' && ui.fresh}<i class="new">{ui.fresh}<span class="sr"> {TXT.stamps.fresh}</span></i>{/if}</button>
   {/each}
-  <button type="button" role="menuitem" tabindex="-1" onclick={arrange} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl('icon/arrange')} alt="" />{TXT.arrange.title}</button>
+  <button type="button" role="menuitem" tabindex="-1" onclick={arrange} onpointerenter={(e) => e.currentTarget.focus()}><img src={artUrl('icon/arrange')} alt="" />{ui.inside ? TXT.arrange.titleIn : TXT.arrange.title}</button>
 </div>
 
 <style>

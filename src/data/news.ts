@@ -4,6 +4,12 @@
  */
 export const NEWS: { n: number; list: [what: string, how: string][] }[] = [
   {
+    n: 2, list: [
+      ['Dentro da casinha', 'clique na moradia, ou aperte C, para ver o lado de dentro. Cada nível tem o seu cômodo.'],
+      ['Móveis', 'dez novos, na Lojinha, todos com uso: lareira, estante, pufe, relógio e outros.'],
+    ],
+  },
+  {
     n: 1, list: [
       ['Cachorro', 'um terceiro animal: busca a bolinha, desenterra ossos e abana o rabo. Dá para trocar em Opções, sem perder o seu pet.'],
       ['Capivaras de cinco pelagens', 'castanha, dourada, escura, acinzentada ou malhada, que passam de pai para filho.'],

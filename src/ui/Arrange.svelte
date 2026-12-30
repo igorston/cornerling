@@ -2,19 +2,22 @@
   import { tick } from 'svelte';
   import { itemArt } from '../art/manifest';
   import { artUrl } from '../art/textures';
-  import { ITEMS, isYard } from '../core/shop';
+  import { roomW } from '../core/room';
+  import { ITEMS, isRoom, isYard } from '../core/shop';
   import { keyOf, type Placed } from '../core/yard';
   import { BAL } from '../data/balance';
   import { TXT } from '../data/strings';
   import { ui, type Actions } from './state.svelte';
 
   let { act }: { act: Actions } = $props();
-  const { grid, deep, most } = BAL.world, T = TXT.arrange;
+  const { grid, deep } = BAL.world, T = TXT.arrange;
+  // Arruma o lugar que se está vendo: o quintal, ou o lado de dentro.
+  const inside = ui.inside, all = () => (inside ? act.pet.room : act.pet.yard), most = inside ? BAL.room.most[Math.max(0, act.pet.den - 1)] : BAL.world.most, wide = inside ? roomW(act.pet.den) : act.pet.width, title = inside ? T.titleIn : T.title;
   // A ordem do Tab, da esquerda para a direita, vale desde a abertura: mudar a ordem enquanto se move tiraria o foco do objeto.
-  const order = [...act.pet.yard].sort((a, b) => a.x - b.x || a.z - b.z).map(keyOf);
+  const order = [...all()].sort((a, b) => a.x - b.x || a.z - b.z).map(keyOf);
   const rank = (o: Placed) => { const i = order.indexOf(keyOf(o)); return i < 0 ? 99 : i; };
-  const placed = $derived((ui.rev, [...act.pet.yard].sort((a, b) => rank(a) - rank(b))));
-  const stored = $derived((ui.rev, ITEMS.filter((i) => isYard(i) && act.pet.spare(i.id) >= 0)));
+  const placed = $derived((ui.rev, [...all()].sort((a, b) => rank(a) - rank(b))));
+  const stored = $derived((ui.rev, ITEMS.filter((i) => (inside ? isRoom(i) : isYard(i)) && act.pet.spare(i.id) >= 0)));
   let chosen = $state('');
   let message = $state('');
   let box = $state<HTMLElement>();
@@ -22,7 +25,7 @@
   let hold: { o: Placed; px: number; py: number; x: number; z: number } | null = null;
 
   const current = $derived(placed.find((o) => keyOf(o) === chosen) ?? null);
-  const where = (o: { x: number; z: number }) => T.at(Math.round(o.x / grid.x) + 1, Math.round(act.pet.width / grid.x) + 1, Math.round(o.z / grid.z) + 1, deep / grid.z + 1);
+  const where = (o: { x: number; z: number }) => T.at(Math.round(o.x / grid.x) + 1, Math.round(wide / grid.x) + 1, Math.round(o.z / grid.z) + 1, deep / grid.z + 1);
   const now = (o: { x: number; z: number }) => T.now(Math.round(o.x / grid.x) + 1, Math.round(o.z / grid.z) + 1);
   const at = (o: Placed) => { void ui.rev; void ui.frame; const b = act.boxOf(o); const w = Math.max(24, b.w), h = Math.max(24, b.h); return `left:${b.x - (w - b.w) / 2}px;top:${b.y - (h - b.h)}px;width:${w}px;height:${h}px;z-index:${100 - o.z}`; };
 
@@ -69,11 +72,11 @@
   }
 </script>
 
-<section class="arrange" aria-label={T.title} bind:this={box}>
+<section class="arrange" aria-label={title} bind:this={box}>
   <div class="tools">
   <div class="top frame" class:busy={!!current || !!message}>
-    <h2>{T.title}</h2>
-    <p role="status">{(ui.bad ? T.no : message) || (current ? TXT.items[current.id] : placed.length ? T.how(placed.length, most) : stored.length ? T.pick : T.none)}</p>
+    <h2>{title}</h2>
+    <p role="status">{(ui.bad ? T.no : message) || (current ? TXT.items[current.id] : placed.length ? T.how(placed.length, most) : stored.length ? T.pick : inside ? T.noneIn : T.none)}</p>
     {#if current}<button type="button" class="btn quiet" onclick={() => store(current)}>{T.store}</button>{/if}
     <button type="button" class="btn done" onclick={() => act.arrange(false)}>{T.done}</button>
   </div>

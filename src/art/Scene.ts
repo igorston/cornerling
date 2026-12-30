@@ -43,6 +43,9 @@ const GRASS: { id: string; f: number; z: number }[] = Array.from({ length: 38 },
 /** A taboa, na beira da água: longe da margem de onde ele bebe. */
 const REEDS: [dx: number, z: number][] = [[4, 37], [-3, 33], [7, 30], [1, 26]];
 
+/** A que altura do chão um item pendurado fica. */
+const hangOf = (id: string): number => itemById(id)?.hang ?? 0;
+
 /** Desenha o Pet. Só lê o estado dele; nunca muda as regras. */
 export class Scene {
   private sky: Sky;
@@ -94,6 +97,8 @@ export class Scene {
   /** As sombras dos objetos: o próprio desenho deitado no chão. E as poças de luz das lâmpadas. */
   private casts = new Container();
   private pools = new Graphics();
+  /** O chão que recebe sombra e luz: o gramado, ou o piso do cômodo. */
+  private carpet = new Graphics();
   private lamps: { x: number; z: number; r: number; k: number; color: number }[] = [];
   private reading = new Graphics();
   private front = new Container();
@@ -140,7 +145,7 @@ export class Scene {
     app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.meadow, this.sky.cover, this.world, this.sky.air, this.curtain);
     this.yard.sortableChildren = true;
     // Sombra e luz só caem no gramado: nem no céu, nem no corte do chão.
-    const floor = new Graphics().rect(-20, -DEEP - 2, pet.width + 40, DEEP + 5).fill(0xffffff), low = new Container();
+    const floor = this.carpet.rect(-20, -DEEP - 2, pet.width + 40, DEEP + 5).fill(0xffffff), low = new Container();
     low.addChild(this.casts, this.pools, this.shade, floor);
     low.mask = floor;
     this.world.addChild(this.room.back, this.room.holes, this.flat, this.grid, this.water, this.ripple, low, this.yard, this.glow, this.veil, this.front, this.reading);
@@ -154,7 +159,7 @@ export class Scene {
     this.glass.scale.y = -SQUASH;
     this.glass.alpha = 0.52;
     this.flat.addChild(this.sand, this.pond, pane, this.glints);
-    this.yard.addChild(this.wave, this.spray, this.peeks, this.gnat, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root);
+    this.yard.addChild(this.wave, this.spray, this.peeks, this.gnat, this.clock, ...this.guests.map((g) => g.root), this.mate.root, this.chick.root, this.rig.root);
     this.soil.rect(0, 0, 4000, 60).fill(0x5d275d);
   }
   set calm(v: boolean) { this.isCalm = this.sky.calm = v; for (const r of [this.rig, this.chick, this.mate, this.twin, ...this.guests]) r.calm = v; }
@@ -216,11 +221,12 @@ export class Scene {
     this.showing = this.want;
     const home = this.showing === 'home';
     for (const s of this.sprites.values()) s.visible = false;
-    for (const g of [this.wave, this.spray, this.peeks, this.gnat, this.glow, this.veil, this.pools, this.water, this.ripple, this.reading, this.glints]) g.clear();
+    for (const g of [this.wave, this.spray, this.peeks, this.gnat, this.glow, this.veil, this.pools, this.water, this.ripple, this.reading, this.glints, this.clock]) g.clear();
     for (const b of this.bits) b.s.destroy();
     this.bits = [];
     this.room.back.visible = this.room.holes.visible = home;
     this.flat.visible = this.casts.visible = !home;
+    this.carpet.clear().rect(home ? 0 : -20, -DEEP - 2, home ? roomW(this.pet.den) : this.pet.width + 40, DEEP + 5).fill(0xffffff);
     // Dentro, a chuva e a neve só se veem pela porta e pela janela.
     this.sky.air.mask = home ? this.room.holes : null;
     this.sky.roof = null;
@@ -266,9 +272,8 @@ export class Scene {
   touch(cssX: number, cssY: number): Part { return this.rig.part(cssX / this.scale, cssY / this.scale); }
   /** O objeto que está neste ponto, se ele puder brincar com ele. O da frente ganha. */
   thing(cssX: number, cssY: number): Placed | null {
-    if (this.showing === 'home') return null;
     const { x, y } = this.toWorld(cssX, cssY), p = this.pet;
-    for (const o of [...p.yard].sort((a, b) => a.z - b.z)) { const a = artDef(`home/${o.id}`); if (y > o.z && y < o.z + a.h && Math.abs(x - o.x) < a.w / 2 && playOf(p, o.id)) return o; }
+    for (const o of [...(this.showing === 'home' ? p.room : p.yard)].sort((a, b) => a.z - b.z)) { const a = artDef(`home/${o.id}`), up = o.z + hangOf(o.id); if (y > up && y < up + a.h && Math.abs(x - o.x) < a.w / 2 && playOf(p, o.id)) return o; }
     return null;
   }
   /** Arrumando a casa: o objeto na mão, onde está e se cabe ali. Nulo fora do modo; sem `o`, nada na mão. */
@@ -278,7 +283,7 @@ export class Scene {
   private spotOf(o: Placed): { x: number; z: number } { const a = this.arranging; return a?.o === o ? a : o; }
   /** A caixa de um objeto na página, para o botão que o representa. */
   boxOf(o: Placed): { x: number; y: number; w: number; h: number } {
-    const a = artDef(`home/${o.id}`), at = this.spotOf(o), c = this.toCss(at.x - a.w / 2, at.z + a.h - 1);
+    const a = artDef(`home/${o.id}`), at = this.spotOf(o), c = this.toCss(at.x - a.w / 2, at.z + hangOf(o.id) + a.h - 1);
     return { x: c.x, y: c.y, w: a.w * this.scale, h: a.h * this.scale };
   }
   /** Pontos da grade, e a base do objeto na mão: contorno verde se cabe; vermelho e listrado se não. */
@@ -286,7 +291,7 @@ export class Scene {
     const g = this.grid.clear(), a = this.arranging, p = this.pet;
     if (!a) return;
     const { grid, deep } = BAL.world;
-    for (let z = 0; z <= deep; z += grid.z * 2) for (let x = 0; x <= p.width; x += grid.x * 2) g.rect(x, -z, 1, 1).fill({ color: 0xf4f4f4, alpha: 0.55 });
+    for (let z = 0; z <= deep; z += grid.z * 2) for (let x = 0; x <= (this.showing === 'home' ? roomW(p.den) : p.width); x += grid.x * 2) g.rect(x, -z, 1, 1).fill({ color: 0xf4f4f4, alpha: 0.55 });
     if (!a.o) return;
     const [w, d] = itemById(a.o.id)?.base ?? [16, 8], x0 = Math.round(a.x - w / 2), y0 = Math.round(-a.z - d / 2), color = a.ok ? 0xa7f070 : 0xb13e53;
     g.rect(x0, y0, w, d).fill({ color, alpha: 0.45 }).rect(x0 - 1, y0 - 1, w + 2, 1).rect(x0 - 1, y0 + d, w + 2, 1).rect(x0 - 1, y0, 1, d).rect(x0 + w, y0, 1, d).fill(a.ok ? 0xf4f4f4 : 0xffcd75);
@@ -321,7 +326,7 @@ export class Scene {
     this.drawGrid();
     if (home) this.interior(dt, night); else { this.findLamps(night); this.furniture(dt); }
     this.pets(dt);
-    if (home) { this.glow.clear(); this.veil.clear(); } else this.lights(night, dusk);
+    if (home) { this.glow.clear(); this.veil.clear(); for (const [x, up, r, a] of this.halo.splice(0)) this.glow.circle(x, -up, r + (this.calm ? 0 : Math.sin(this.t * 1.7 + x) * 0.8)).fill({ color: 0xffcd75, alpha: a }); } else this.lights(night, dusk);
     if (me === q) this.carried();
     if (q.where === this.showing) this.book(night, dusk, dt); else { this.reading.clear(); this.show('book', 'thing/book', null); this.show('candle', 'thing/candle', null); }
     this.particles(dt);
@@ -432,9 +437,11 @@ export class Scene {
     // De dia, claro e um pouco mais quente que fora; à noite, penumbra, com a luz da lanterna.
     const one = (day: number, late: number) => Math.round(day + (late - day) * night), base = this.inner = (one(255, 176) << 16) | (one(250, 166) << 8) | one(242, 196), lamp = this.room.lamp(p);
     this.lamps = night > 0.05 ? [{ x: lamp.x, z: DEEP - 4, r: 96, k: night * 0.9, color: 0xffcd75 }] : [];
+    // A lareira arde sempre, mais viva à noite; a luminária acende ao escurecer.
+    for (const o of p.room) { const { x, z } = this.spotOf(o); if (o.id === 'hearth') this.lamps.push({ x, z: z - 6, r: 70, k: 0.25 + 0.65 * night, color: 0xffb060 }); if (o.id === 'lamp' && night > 0.05) this.lamps.push({ x, z: z - 6, r: 74, k: night, color: 0xffcd75 }); }
     this.pools.clear();
     // A luz dela também se deita no chão.
-    for (const l of this.lamps) for (const [k, a] of [[1, 0.05], [0.72, 0.06], [0.46, 0.08]]) this.pools.ellipse(l.x, -DEEP + 16, l.r * k * 0.8, 18 * k).fill({ color: l.color, alpha: a * l.k });
+    for (const l of this.lamps) for (const [k, a] of [[1, 0.05], [0.72, 0.06], [0.46, 0.08]]) this.pools.ellipse(l.x, -Math.min(l.z, DEEP - 16) + 2, l.r * k * 0.8, 18 * k).fill({ color: l.color, alpha: a * l.k });
     this.room.draw(p, night, this.sky.rays.alpha > 0 && night < 0.5 ? Math.min(1, this.sky.rays.alpha * 5) : 0, base, this.t, this.calm);
     this.bedW = !this.bedW || this.calm ? wide : this.bedW + Math.max(-30 * dt, Math.min(30 * dt, wide - this.bedW));
     const grown = this.bedW / wide, light = (s: Sprite | null, x: number, z: number) => { if (s) s.tint = this.lit(base, x, z); };
@@ -442,8 +449,34 @@ export class Scene {
     pillow?.scale.set(grown * (1 + 0.08 * p.squash), grown * (1 - 0.3 * p.squash));
     light(pillow, roomBed(p), BAL.room.bed);
     light(this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: roomGold(p), y: -2, z: BAL.room.gold } : null), roomGold(p), BAL.room.gold);
+    this.movables(dt, night, light);
     this.things(dt);
   }
+  /** Os móveis, e o que neles se mexe: o fogo, a luz, os ponteiros e o que afunda sob ele. */
+  private movables(dt: number, night: number, light: (s: Sprite | null, x: number, z: number) => void): void {
+    const p = this.pet, seen = new Set<string>(), g = this.clock.clear();
+    for (const o of p.room) {
+      const key = `room-${keyOf(o)}`, { x, z } = this.spotOf(o), loose = o.id === 'cushions', s = this.show(key, `home/${o.id}`, { x, y: hangOf(o.id) - 1, z, over: loose ? -2 : 0 });
+      seen.add(key);
+      light(s, x, z);
+      const used = p.aim === o && p.act === 'toy';
+      s?.scale.set(used && (loose || o.id === 'pouf') ? 1 + 0.08 * p.squash : 1, used && (loose || o.id === 'pouf') ? 1 - 0.3 * p.squash : 1);
+      if (o.id === 'hearth') { const f = this.show(`${key}-fogo`, `thing/fire-${1 + (Math.floor(this.t * (this.calm ? 2 : 5)) % 3)}`, { x, y: 4, z, over: 1 }); f?.scale.set(0.62, 0.55); seen.add(`${key}-fogo`); }
+      if (o.id === 'lamp' && night > 0.05) for (const [r, a] of [[30, 0.04], [21, 0.06], [12, 0.09]]) this.halo.push([x, z + 34, r, a * night]);
+      if (o.id === 'hearth') for (const [r, a] of [[26, 0.035], [17, 0.05]]) this.halo.push([x, z + 12, r, a * (0.5 + 0.5 * night)]);
+      // A hora de verdade: o ponteiro grande e o pequeno, em passos de um pixel.
+      if (o.id === 'clock') {
+        const h = p.hour, cx = Math.round(x), cy = -Math.round(z) - hangOf(o.id) - 12;
+        g.zIndex = this.order(z, 1);
+        for (const [turn, long, color] of [[(h % 12) / 12, 2.4, 0x5d275d], [h % 1, 3.8, 0x1a1c2c]] as const) { const a = turn * 2 * Math.PI; for (let i = 0; i <= long; i += 0.5) g.rect(Math.round(cx + Math.sin(a) * i) - 1, Math.round(cy - Math.cos(a) * i), 1, 1).fill(color); }
+      }
+    }
+    for (const key of this.placed) if (!seen.has(key)) { const s = this.sprites.get(key); if (s) s.visible = false; }
+    this.placed = seen;
+    void dt;
+  }
+  private clock = new Graphics();
+  private halo: [x: number, up: number, r: number, a: number][] = [];
   private inner = 0xffffff;
 
   private placed = new Set<string>();

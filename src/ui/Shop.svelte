@@ -2,7 +2,7 @@
   import { artDef, itemArt, itemTint } from '../art/manifest';
   import { artUrl } from '../art/textures';
   import { playOf } from '../core/acts/toys';
-  import { isNook, isTreat, ITEMS, type Item } from '../core/shop';
+  import { isNook, isRoom, isTreat, isYard, ITEMS, type Item } from '../core/shop';
   import { season } from '../data/calendar';
   import { fit, TXT } from '../data/strings';
   import { ui, type Actions } from './state.svelte';
@@ -12,7 +12,8 @@
   const kinds: { name: string; icon: string; of: (i: Item) => boolean }[] = [
     { name: TXT.shop.treats, icon: 'treat/icecream', of: isTreat },
     { name: TXT.shop.wear, icon: 'item/hat', of: (i) => !!i.slot },
-    { name: TXT.shop.home, icon: 'home/tree', of: (i) => !!i.spot && !isNook(i) },
+    { name: TXT.shop.home, icon: 'home/tree', of: isYard },
+    { name: TXT.shop.room, icon: 'home/hearth', of: isRoom },
     { name: TXT.shop.nook, icon: `${act.pet.sp.id}/den-1`, of: isNook },
   ];
   let at = $state(0);
@@ -28,7 +29,7 @@
     name: i.level ? act.pet.sp.dens[i.level - 1].name : TXT.items[i.id], art: artUrl(itemArt(i, act.pet.sp.id), itemTint(i)),
   }))));
   /** Peças compridas mostram só um pedaço, maior, em vez de um fiapo. */
-  const crop = (i: Item) => (i.loose || i.id === 'fence' ? `object-fit:cover;height:${Math.min(26, artDef(itemArt(i, '')).h * 2)}px` : '');
+  const crop = (i: Item) => (i.loose && i.id !== 'cushions' || i.id === 'fence' ? `object-fit:cover;height:${Math.min(26, artDef(itemArt(i, '')).h * 2)}px` : '');
   type Row = (typeof list)[number];
   const x = $derived(list.find((r) => r.i.id === chosen) ?? list[0]);
   const poor = (r: Row) => !r.owned && (r.locked || r.lack > 0);
@@ -37,6 +38,7 @@
   const where = (i: Item) => (i.season ? TXT.season[i.season] : i.spot ? TXT.shop.spots[i.spot] + (i.level ? ` ${i.level}` : '') : i.slot ? TXT.shop.slots[i.slot] : TXT.shop.treatsNote);
   const about = (i: Item) => fit(TXT.shop.about[i.level ? 'den' : i.id] ?? '', act.pet.life.sex);
 
+  const full = (i: Item) => (isRoom(i) ? TXT.shop.noRoomIn : TXT.shop.noRoom);
   function open(i: number) { at = i; chosen = ''; message = ''; }
   function choose(id: string) { chosen = id; message = ''; }
   /** As setas andam pela prateleira, para os lados e entre as fileiras. */
@@ -51,22 +53,22 @@
   }
   /** Compra mais uma cópia, que já vai para o quintal. */
   function again(i: Item) {
-    const n = act.pet.yard.length;
+    const all = () => act.pet.yard.length + act.pet.room.length, n = all();
     act.pet.buy(i.id);
     chosen = i.id;
-    message = act.pet.yard.length > n ? TXT.bought : TXT.shop.noRoom;
+    message = all() > n ? TXT.bought : full(i);
     act.changed();
   }
   function press({ i, owned, lack, locked }: Row) {
     message = '';
-    if (owned) { if (!act.pet.use(i.id)) { message = TXT.shop.noRoom; return; } }
-    else if (locked) { message = TXT.shop.lockedNote; return; }
+    if (owned) { if (!act.pet.use(i.id)) { message = full(i); return; } }
+    else if (locked) { message = isRoom(i) ? TXT.shop.lockedRoom : TXT.shop.lockedNote; return; }
     else if (lack > 0) { message = fit(TXT.shop.earn, act.pet.life.sex); return; }
     else if (isTreat(i)) {
       const r = act.treat(i.id);
       if (r === 'ok') ui.screen = null; else message = fit(TXT.treated[r as 'busy' | 'wait'], act.pet.life.sex);
       return;
-    } else { act.pet.buy(i.id); message = i.spot && !act.pet.inUse(i.id) ? TXT.shop.noRoom : TXT.bought; }
+    } else { act.pet.buy(i.id); message = i.spot && !act.pet.inUse(i.id) ? full(i) : TXT.bought; }
     chosen = i.id;
     act.changed();
   }
@@ -121,9 +123,9 @@
   /* Tudo cabe na janelinha: categorias, prateleira e o item escolhido, lado a lado. Só a prateleira rola. */
   .shop { --tile: 36px; display: grid; grid-template-columns: auto minmax(0, 1fr) 144px; grid-template-rows: minmax(0, 1fr); gap: 8px; height: calc(100% + 12px); min-height: 0; margin: -5px -7px -7px; }
   img { image-rendering: pixelated; object-fit: contain; }
-  .kinds { display: grid; align-content: space-between; min-height: 0; overflow: auto; scrollbar-width: none; padding: 1px; }
-  .kinds .btn { display: grid; place-items: center; width: 34px; height: 30px; min-height: 0; padding: 0; }
-  .kinds img { width: 24px; height: 24px; }
+  .kinds { display: grid; grid-auto-rows: minmax(24px, 30px); align-content: space-between; min-height: 0; overflow: auto; scrollbar-width: none; padding: 1px; }
+  .kinds .btn { display: grid; place-items: center; width: 34px; height: 100%; min-height: 0; padding: 0; }
+  .kinds img { width: 22px; height: 20px; }
   .kinds span { display: none; }
   .kinds .on { --face: #3b5dc9; --lit: #41a6f6; --rim: #ffcd75; }
   .middle { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -159,7 +161,7 @@
   /* Na página, com espaço: nomes nas categorias e o preço embaixo de cada item. */
   @container (min-width: 640px) {
     .shop, :global(.stage.big) .shop { height: 100%; margin: 0; --tile: 72px; grid-template-columns: auto minmax(0, 1fr) 250px; gap: 16px; }
-    .kinds { align-content: start; gap: 8px; }
+    .kinds { grid-auto-rows: 44px; align-content: start; gap: 8px; }
     .kinds .btn, :global(.stage.big) .kinds .btn { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: auto; height: 44px; padding: 0 12px; }
     .kinds .btn span { display: inline; }
     .shelf { gap: 8px; }

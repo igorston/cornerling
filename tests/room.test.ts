@@ -3,6 +3,8 @@ import { RUN } from '../src/core/acts';
 import { Pet, type Act } from '../src/core/pet';
 import { HOME, roomW } from '../src/core/room';
 import { REQS } from '../src/core/requests';
+import { isRoom, itemById, ITEMS } from '../src/core/shop';
+import { fits, next } from '../src/core/yard';
 import { BAL, DAY } from '../src/data/balance';
 import { SPECIES } from '../src/species';
 import type { Species, Stage } from '../src/species/species';
@@ -126,5 +128,76 @@ describe('dentro da casinha', () => {
       expect(share, `${sp.id} ${den}`).toBeGreaterThan(0.05);
       expect(share, `${sp.id} ${den}`).toBeLessThan(0.45);
     }
+  });
+});
+
+describe('móveis', () => {
+  const FURNITURE = ITEMS.filter(isRoom), rich = (sp: Species, den = 3, stage: Stage = 'teen', seed = 3) => { const p = make(sp, seed, stage, den); p.house = ['den-1', 'den-2', 'den-3', ...FURNITURE.flatMap((i) => Array.from({ length: i.copies ?? 1 }, () => i.id))]; return p; };
+  it('cabem todos no último nível, e em cada nível, o que ele permite; nada fica na porta, na janela ou na caminha', () => {
+    for (const sp of SPECIES) for (const den of [1, 2, 3]) {
+      const p = rich(sp, den);
+      for (const i of FURNITURE) p.place(i.id);
+      expect(p.room.length, `${sp.id} ${den}`).toBe(Math.min(BAL.room.most[den - 1], FURNITURE.length));
+      for (const o of p.room) { expect(fits(p, o.id, o.x, o.z, o), o.id).toBe(true); const it = itemById(o.id)!; if (it.spot === 'wall') { expect(o.z).toBe(BAL.world.deep); expect(Math.abs(o.x - BAL.room.door)).toBeGreaterThan(30); expect(Math.abs(o.x - roomW(den) / 2)).toBeGreaterThan(26); } }
+      expect(p.yard).toEqual([]);
+    }
+  });
+  it('sem moradia não se compram; com ela, vão para dentro, e o quintal fica como estava', () => {
+    const p = make(SPECIES[0]);
+    p.house = []; p.decor = {}; p.coins = 5000;
+    expect([p.locked('hearth'), p.buy('hearth')]).toEqual([true, false]);
+    p.buy('den-1'); p.buy('rock');
+    const yard = JSON.stringify(p.yard);
+    expect(p.buy('hearth')).toBe(true);
+    expect([p.room.map((o) => o.id), JSON.stringify(p.yard), p.inUse('hearth')]).toEqual([['hearth'], yard, true]);
+    p.use('hearth');
+    expect([p.room, p.owns('hearth')]).toEqual([[], true]);
+  });
+  it('usa cada móvel, em toda espécie e idade: entra em casa se for preciso, termina e ganha a figurinha', () => {
+    for (const sp of SPECIES) for (const stage of STAGES) {
+      const p = rich(sp, 3, stage);
+      for (const i of FURNITURE) {
+        p.room = []; p.place(i.id);
+        p.hour = 21; p.needs = { food: 80, water: 80, energy: 80, fun: 50 };
+        if (i.price % 2) p.cross('yard');
+        p.begin('sit');
+        expect(p.playWith(i.id), `${sp.id} ${i.id}`).toBe(true);
+        until(p, () => p.act === 'toy' && p.step === 1, 90);
+        expect(p.where).toBe('home');
+        until(p, () => p.act !== 'toy', 60);
+        expect(p.stamps[`rooms:${i.id}`], i.id).toBeDefined();
+        expect(p.needs.fun).toBeGreaterThan(50);
+      }
+    }
+  });
+  it('objeto do quintal, pedido lá de dentro, o faz sair', () => {
+    const p = rich(SPECIES[1]);
+    p.house.push('castle'); p.place('castle');
+    p.begin('inside');
+    until(p, () => p.where === 'home' && p.act !== 'inside', 60);
+    expect(p.playWith('castle')).toBe(true);
+    until(p, () => p.act === 'toy' && p.step === 1, 90);
+    expect([p.where, p.aim!.id]).toEqual(['yard', 'castle']);
+  });
+  it('mudar de lugar, guardar, crescer de nível, fechar e reabrir', () => {
+    const p = rich(SPECIES[2], 1);
+    for (const i of ['hearth', 'painting', 'pouf', 'vase']) p.place(i);
+    const o = p.room.find((i) => i.id === 'pouf')!, wall = p.room.find((i) => i.id === 'painting')!;
+    expect([next(p, wall, 0, 1), next(p, wall, 0, -1)]).toEqual([null, null]);
+    const to = next(p, o, 1, 0)!;
+    expect(p.shift(o, to.x, to.z)).toBe(true);
+    expect(p.shift(o, roomW(1) - 40, BAL.room.bed)).toBe(false);
+    // O próximo nível é mais largo: a caminha e a janela mudam de lugar, e nada fica em cima delas.
+    p.use('den-2');
+    expect(p.decor.den).toBe('den-2');
+    for (const i of p.room) expect(fits(p, i.id, i.x, i.z, i), i.id).toBe(true);
+    const q = make(SPECIES[2], 9);
+    q.load(JSON.parse(JSON.stringify(p.save())));
+    expect(q.room).toEqual(p.room);
+    const bad = JSON.parse(JSON.stringify(p.save()));
+    bad.room = [{ id: 'castle', n: 0, x: 90, z: 8 }, { id: 'pouf', n: 0, x: 'a', z: 1 }, null, { id: 'pouf', n: 0, x: 9999, z: 8 }];
+    q.load(bad);
+    expect(q.room.map((i) => i.id)).toEqual(['pouf']);
+    expect(fits(q, 'pouf', q.room[0].x, q.room[0].z, q.room[0])).toBe(true);
   });
 });

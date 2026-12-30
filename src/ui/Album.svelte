@@ -48,7 +48,7 @@
     if (kind === 'sky' && T.seasons[rest]) return { name: T.seasons[rest][0], hint: T.seasons[rest][1], art: artUrl(`stamp/sky-${rest}`) };
     if (kind === 'sky') return { name: big(rest === 'rainbow' ? T.rainbow : TXT.card.climates[rest as Climate]), hint: rest === 'rainbow' ? T.hints.rainbow : rest === 'spring' ? T.hints.spring : T.hints.sky, art: artUrl(`stamp/sky-${rest}`) };
     if (kind === 'places') return { name: big(sp.places[Number(rest)]), hint: T.hints.places, art: artUrl('stamp/card') };
-    if (kind === 'toys') return { name: TXT.items[rest], hint: T.hints.toys, art: artUrl(itemArt(itemById(rest)!, sp.id)) };
+    if (kind === 'toys' || kind === 'rooms') return { name: TXT.items[rest], hint: T.hints[kind], art: artUrl(itemArt(itemById(rest)!, sp.id)) };
     const m = rest as Moment, night = { fire: 'thing/fire-1', crystal: 'thing/crystal-3', glow: 'thing/shroom' }[act.pet.variant.night ?? 'fire'];
     const art: Record<Moment, string> = {
       born: `${sp.id}/egg-cracked`, teen: `${sp.id}/teen/head-happy`, adult: `${sp.id}/adult/head-happy`, held: 'icon/pet', fly: 'thing/cloud-light', bath: 'icon/water', hunt: 'thing/mouse-1', graze: 'thing/grass', bone: 'thing/bone', visit: `${sp.id}/adult/head`, play: 'thing/ball', nap: `${sp.id}/adult/head-closed`,

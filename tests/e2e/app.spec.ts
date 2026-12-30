@@ -197,7 +197,7 @@ test('painéis, loja, cópia de segurança e acessibilidade', async ({ page }) =
   await expect(page.getByRole('radio', { name: /^Cachecol/ })).toHaveAttribute('aria-checked', 'true');
   await audit('loja, enfeites');
   await page.locator('.stage').screenshot({ path: shot('09-loja') });
-  await kind('Casa');
+  await kind('Quintal');
   await item(/^Tapete/);
   await deal(/^Comprar\s+35/).click();
   expect(await pet(page, (p) => [p.coins, p.has('rug')])).toEqual([20, true]);
@@ -379,7 +379,9 @@ test('na janelinha, a lojinha mostra a categoria inteira, sem rolar, e o botão 
   const { errors } = await boot(page);
   const pip = await float(page);
   await page.evaluate(() => { const w = window as any; w.__pet.life.name = 'Brasa'; w.__pet.coins = 188; w.__pet.house = ['hat', 'tree']; w.__pet.worn = { hat: 'hat' }; w.__ui.screen = 'shop'; w.__ui.rev++; });
-  for (const name of ['Petiscos', 'Enfeites', 'Casa', 'Cantinho']) {
+  // As cinco categorias ficam à vista, sem rolar.
+  expect(await pip.locator('.kinds').evaluate((e) => [e.querySelectorAll('button').length, e.scrollHeight - e.clientHeight <= 1, Math.min(...[...e.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height)) >= 24])).toEqual([5, true, true]);
+  for (const name of ['Petiscos', 'Enfeites', 'Quintal', 'Móveis', 'Cantinho']) {
     await pip.getByRole('button', { name, exact: true }).click();
     await pip.waitForTimeout(150);
     const [shelf, detail, body] = await Promise.all(['.shelf', '.detail .about', '.sheet .body'].map((s) => pip.locator(s).evaluate((e) => e.scrollHeight - e.clientHeight)));
@@ -586,7 +588,7 @@ test('na lojinha e na cena, dá para mandar brincar com um item', async ({ page 
   const pip = await float(page);
   await pet(page, (p) => { p.life.name = 'Brasa'; p.traveler = true; p.coinWait = 9e9; p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.furnish(['fountain', 'rug']); p.x = 40; p.begin('sit'); });
   await page.evaluate(() => { (window as any).__ui.screen = 'shop'; });
-  await pip.getByRole('button', { name: 'Casa', exact: true }).click();
+  await pip.getByRole('button', { name: 'Quintal', exact: true }).click();
   await pip.getByRole('radio', { name: /^Fonte/ }).click();
   await pip.getByRole('button', { name: /^Usar\s+Fonte/ }).click();
   await expect(pip.getByRole('dialog')).toHaveCount(0);
@@ -742,7 +744,7 @@ test('álbum: na janelinha, cada página cabe sem rolar, e as novas ficam marcad
   await pip.waitForTimeout(400);
   await pip.getByRole('button', { name: 'Menu' }).click();
   await pip.getByRole('menuitem', { name: /^Álbum\s*\d+\s*nova/ }).click();
-  for (const name of ['Família', 'Jeitos', 'Céu', 'Momentos', 'Cartões', 'Brincadeiras']) {
+  for (const name of ['Família', 'Jeitos', 'Céu', 'Momentos', 'Cartões', 'Brincadeiras', 'Móveis']) {
     await expect(pip.getByRole('heading', { name: new RegExp(`^${name}`) })).toBeVisible();
     if (name !== 'Família') {
       const [grid, body] = await Promise.all(['.grid', '.sheet .body'].map((s) => pip.locator(s).evaluate((e) => e.scrollHeight - e.clientHeight)));
@@ -1391,4 +1393,46 @@ test('casinha por dentro: porta, botão e tecla trocam a vista; clicar no chão 
   await page.mouse.click(box.x + out.x, box.y + out.y);
   await expect.poll(() => pet(page, (_, s) => s.showing)).toBe('yard');
   expect([errors, requests]).toEqual([[], []]);
+});
+
+test('arrumar a casinha: compra um móvel, arrasta, move pelo teclado, guarda, e continua igual ao reabrir', async ({ page }) => {
+  const { errors } = await boot(page);
+  const pip = await float(page);
+  await pet(page, (p, s) => { const w = window as any; p.life.name = 'Brasa'; p.traveler = true; p.coinWait = p.sceneWait = 9e9; p.coins = 400; p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.furnish(['den-1', 'castle']); p.cross('home'); p.begin('sit'); s.jump('home'); w.__ui.hasSave = true; w.__prefs.seen = ['drag', 'focus']; w.__prefs.steps = ['name', 'float', 'feed', 'water', 'play', 'pet']; });
+  const spot = (id: string) => pet(page, (p, _s, id) => { const o = p.room.find((i: any) => i.id === id); return o && [o.x, o.z]; }, id) as Promise<[number, number]>;
+  const menu = async (name: string) => { await pip.mouse.move(200, 60); await pip.getByRole('button', { name: 'Menu' }).click(); await pip.getByRole('menuitem', { name }).click(); };
+  await menu('Lojinha');
+  await pip.getByRole('button', { name: 'Móveis', exact: true }).click();
+  for (const name of ['Pufe', 'Quadro']) { await pip.getByRole('radio', { name: new RegExp(`^${name}`) }).click(); await pip.getByRole('button', { name: new RegExp(`Comprar.*${name}`) }).click(); }
+  await pip.screenshot({ path: shot('46-moveis-loja') });
+  await pip.keyboard.press('Escape');
+  await menu('Arrumar a casinha');
+  await expect(pip.getByRole('region', { name: 'Arrumar a casinha' })).toBeVisible();
+  // Só o que é de dentro: o castelo do quintal não aparece aqui.
+  await expect(pip.locator('.thing')).toHaveCount(2);
+  await pip.waitForTimeout(400);
+  await pip.screenshot({ path: shot('47-arrumar-casinha') });
+  for (const b of await pip.locator('.thing').all()) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(24); }
+  const from = await spot('pouf'), box = (await pip.getByRole('button', { name: /^Pufe/ }).boundingBox())!, cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await pip.mouse.move(cx, cy); await pip.mouse.down(); await pip.mouse.move(cx + 40, cy + 6, { steps: 4 }); await pip.waitForTimeout(150); await pip.mouse.up();
+  expect((await spot('pouf'))[0]).toBeGreaterThan(from[0] + 10);
+  // O quadro anda só pela parede.
+  const wall = await spot('painting');
+  await pip.getByRole('button', { name: /^Quadro/ }).focus();
+  await pip.keyboard.press('ArrowRight');
+  expect(await spot('painting')).toEqual([wall[0] + 8, 40]);
+  await pip.keyboard.press('ArrowDown');
+  await expect(pip.getByText('Sem lugar desse lado')).toBeVisible();
+  await pip.keyboard.press('Delete');
+  expect(await spot('painting')).toBeFalsy();
+  await pip.getByRole('button', { name: /^Colocar Quadro/ }).click();
+  expect((await spot('painting'))[1]).toBe(40);
+  await pip.getByRole('button', { name: 'Pronto' }).click();
+  expect((await new AxeBuilder({ page }).include('body').analyze()).violations.map((v) => v.id)).toEqual([]);
+  const all = await pet(page, (p) => JSON.stringify([p.room, p.yard]));
+  await page.waitForTimeout(3300);
+  await page.reload(); await ready(page);
+  expect(await pet(page, (p) => JSON.stringify([p.room, p.yard]))).toBe(all);
+  expect(await pet(page, (p, s) => [p.where, s.viewing])).toEqual(['home', 'home']);
+  expect(errors).toEqual([]);
 });

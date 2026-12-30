@@ -107,10 +107,10 @@ export const TXT = {
   loadDone: 'Cópia restaurada.',
   unborn: 'Um ovo, pronto para abrir. Use o botão Abrir o ovo.',
   stamps: {
-    family: 'Família', pages: { ways: 'Jeitos', sky: 'Céu', moments: 'Momentos', places: 'Cartões', toys: 'Brincadeiras' } as Record<Page, string>,
+    family: 'Família', pages: { ways: 'Jeitos', sky: 'Céu', moments: 'Momentos', places: 'Cartões', toys: 'Brincadeiras', rooms: 'Móveis' } as Record<Page, string>,
     next: 'Próxima página', back: 'Página anterior', total: (n: number, all: number) => `${n} de ${all} figurinhas`, fresh: 'nova', missing: 'falta encontrar', secret: '???', on: (day: string) => `Desde ${day}.`, full: 'Página completa!',
     rainbow: 'arco-íris',
-    hints: { rare: 'Raridade de família.', element: 'Nasce assim, ou chega de visita.', temper: 'É de nascença, ou vem de visita.', places: 'Vem nos cartões de quem partiu.', toys: 'Deixe no quintal.', sky: 'Espere um dia assim.', spring: 'Só com o poder das asas.', rainbow: 'Às vezes, depois da chuva.' },
+    hints: { rare: 'Raridade de família.', element: 'Nasce assim, ou chega de visita.', temper: 'É de nascença, ou vem de visita.', places: 'Vem nos cartões de quem partiu.', toys: 'Deixe no quintal.', rooms: 'Deixe na casinha.', sky: 'Espere um dia assim.', spring: 'Só com o poder das asas.', rainbow: 'Às vezes, depois da chuva.' },
     seasons: { summer: ['Vaga-lumes', 'Fim de tarde de verão.'], autumn: ['Folhas secas', 'Um dia de outono.'], winter: ['Geada', 'Manhã cedo, no inverno.'], blossom: ['Flores do campo', 'Um dia de primavera.'] } as Record<string, [name: string, hint: string]>,
     moments: {
       born: ['Nasceu', 'Abra o ovo.'], teen: ['Cresceu', 'Com 2 dias de vida.'], adult: ['Adulto', 'Com 7 dias de vida.'], held: ['No colo', 'Arraste para pegar.'], fly: ['Voou', 'Ele voa quando quer.'], bath: ['Na lagoa', 'Toma banho em dias secos.'],
@@ -119,7 +119,7 @@ export const TXT = {
     } as Record<Moment, [name: string, hint: string]>,
   },
   arrange: {
-    title: 'Arrumar a casa', how: (n: number, most: number) => `Arraste, ou use as setas. ${n} de ${most}.`, pick: 'Escolha o que colocar.', none: 'Compre algo para o quintal, na Lojinha.', shelf: 'Guardados', put: 'Colocar', store: 'Guardar', done: 'Pronto',
+    title: 'Arrumar a casa', how: (n: number, most: number) => `Arraste, ou use as setas. ${n} de ${most}.`, pick: 'Escolha o que colocar.', none: 'Compre algo para o quintal, na Lojinha.', noneIn: 'Compre móveis, na Lojinha.', titleIn: 'Arrumar a casinha', shelf: 'Guardados', put: 'Colocar', store: 'Guardar', done: 'Pronto',
     now: (x: number, z: number) => `Coluna ${x}, fileira ${z}.`,
     at: (x: number, xs: number, z: number, zs: number) => `Coluna ${x} de ${xs}, fileira ${z} de ${zs}.`, no: 'Não cabe aí.', edge: 'Sem lugar desse lado.', full: 'O quintal está cheio.', stored: (name: string) => `${name}: guardado.`,
   },
@@ -146,15 +146,16 @@ export const TXT = {
 
   shop: {
     kinds: 'Categorias', purse: 'Suas moedas', yours: 'já é seu',
-    treats: 'Petiscos', treatsNote: 'Um a cada 30 min', wear: 'Enfeites', home: 'Casa', nook: 'Cantinho',
-    spots: { land: 'No quintal', pond: 'Na lagoa', den: 'Moradia', bed: 'Caminha', book: 'Livro' } as Record<Spot, string>,
+    treats: 'Petiscos', treatsNote: 'Um a cada 30 min', wear: 'Enfeites', home: 'Quintal', room: 'Móveis', nook: 'Cantinho',
+    spots: { land: 'No quintal', pond: 'Na lagoa', floor: 'Dentro da casinha', wall: 'Na parede, dentro', den: 'Moradia', bed: 'Caminha', book: 'Livro' } as Record<Spot, string>,
     slots: { hat: 'Na cabeça', neck: 'No pescoço', eyes: 'Nos olhos' } as Record<Slot, string>,
     about: {
       chili: 'Arde muito!', icecream: 'Gela a cabeça!', mushroom: 'Muda de tamanho.', cheesebread: 'Alegra por horas.',
       den: 'Abriga do tempo ruim.', tree: 'Dá sombra para descansar.', rock: 'Para subir e olhar longe.', telescope: 'Para ver ao longe.', lantern: 'Acende à noite.', lights: 'Acende à noite.', windmill: 'Gira com o vento.', swing: 'Balança com o vento.', boat: 'Flutua na água.',
+      hearth: 'Aquece o cochilo.', shelf: 'Livros para folhear.', pouf: 'Afunda e abraça.', table: 'Tem um lanchinho.', lamp: 'Acende à noite.', vase: 'Às vezes dá espirro.', basket: 'Para revirar.', cushions: 'Para rolar e dormir.', painting: 'Para admirar.', clock: 'Mostra a hora certa.',
     } as Record<string, string>,
     have: (n: number, all: number) => `Você tem ${n} de ${all}.`,
-    play: 'Usar', locked: 'Depois', lockedNote: 'Cresce um nível por vez. Compre antes o anterior.',
+    play: 'Usar', locked: 'Depois', lockedNote: 'Cresce um nível por vez. Compre antes o anterior.', lockedRoom: 'Antes, compre uma moradia, no Cantinho.', noRoomIn: 'Sem lugar na casinha. Arrume a casa, no menu, ou compre o próximo nível.',
     noRoom: 'Sem lugar no quintal. Arrume a casa, no menu.',
     earn: 'Ganhe moedas cuidando {dele|dela} e com o foco.',
   },
@@ -173,6 +174,7 @@ export const TXT = {
     bow: 'Laço', beret: 'Boina', crown: 'Coroa de flores', bowtie: 'Gravatinha', shades: 'Óculos escuros', cape: 'Capa',
     fence: 'Cerca florida', toadstool: 'Cogumelo gigante', lights: 'Varal de luzes', boat: 'Barquinho', swing: 'Balanço', fountain: 'Fonte', castle: 'Mini castelo', telescope: 'Telescópio',
     'bed-leaf': 'Ninho de folhas', 'bed-cushion': 'Almofadão', 'bed-cloud': 'Nuvem', 'book-blue': 'Capa azul', 'book-green': 'Capa verde', 'book-plum': 'Capa roxa', 'book-grey': 'Capa cinza',
+    hearth: 'Lareira', shelf: 'Estante', pouf: 'Pufe', table: 'Mesinha', lamp: 'Luminária', vase: 'Vaso de planta', basket: 'Cesto de brinquedos', cushions: 'Almofadas', painting: 'Quadro', clock: 'Relógio de parede',
     rug: 'Tapete', rock: 'Pedra com musgo', lantern: 'Lanterna', windmill: 'Catavento', tree: 'Árvore',
     chili: 'Pimenta', icecream: 'Sorvete', mushroom: 'Cogumelo', cheesebread: 'Pão de queijo',
   } as Record<string, string>,

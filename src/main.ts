@@ -72,11 +72,11 @@ async function start(): Promise<void> {
   // A largura vem antes do estado salvo: é ela que diz onde as coisas cabem.
   scene.start(prefs.zoom);
   scene.fit(stage.clientWidth, stage.clientHeight, devicePixelRatio || 1);
-  // Fechou com ele dentro de casa, vendo de perto: abre lá dentro.
-  if (pet.where === 'home' && prefs.zoom >= 0) scene.jump('home');
   pet.load(pets[pet.sp.id]);
   // O primeiro de cada espécie nasce de um ovo, com o jeito sorteado. Na depuração, só com `&egg`.
   if (!pets[pet.sp.id] && (titled || q.has('egg'))) pet.startAsEgg();
+  // Fechou com ele dentro de casa, vendo de perto: abre lá dentro.
+  if (pet.where === 'home' && prefs.zoom >= 0) scene.jump('home');
 
   let speed = debug ? Number(q.get('speed') ?? 1) : 1, running = true, warned = false;
   const city = new CityWeather(undefined, prefs.reading, (r) => { prefs.reading = r; });
@@ -186,17 +186,16 @@ async function start(): Promise<void> {
     arrange(on) {
       if (on === ui.arrange) return;
       ui.menu = false; ui.screen = null;
-      if (on) scene.jump('yard');
       ui.arrange = on;
       scene.arranging = on ? { o: null, x: 0, z: 0, ok: true } : null;
       // Mostra o quintal inteiro enquanto arruma, e depois volta à vista que a pessoa usava.
-      zoom(on ? -9 : prefs.zoom - scene.zoom, false);
+      if (scene.viewing === 'yard') zoom(on ? -9 : prefs.zoom - scene.zoom, false);
       ui.frame++;
       if (!on) stage.querySelector<HTMLElement>('[data-menu]')?.focus();
     },
     hold(o, x = 0, z = 0) { if (scene.arranging) scene.arranging = { o, x, z, ok: true }; loop.wake(); },
     dragTo(o, x, z, dx, dy) {
-      const to = snap(x + dx / scene.scale, z - dy / scene.scale);
+      const to = snap(x + dx / scene.scale, z - dy / scene.scale, o.id);
       scene.arranging = { o, ...to, ok: fits(pet, o.id, to.x, to.z, o) };
       ui.bad = !scene.arranging.ok;
       ui.frame++;

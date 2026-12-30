@@ -1,4 +1,5 @@
 import { ARTS } from '../species/arts';
+import { FURNITURE, furniture } from './furniture';
 import { BAL } from '../data/balance';
 import type { Stage } from '../species/species';
 import { Px, type Color, type Ramp } from './px';
@@ -209,6 +210,7 @@ const MATTER: Record<string, (p: Px) => Px> = {
   telescope: (p) => wood(p, ['orange', 'red'], true),
 };
 function home(id: string): Px {
+  if (FURNITURE.includes(id)) return furniture(id);
   if (id.startsWith('bed')) return rim(soften(bedOf(id)));
   const p = raw(id);
   return rim(soften(MATTER[id] ? MATTER[id](p) : p));

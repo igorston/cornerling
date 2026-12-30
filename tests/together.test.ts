@@ -11,7 +11,7 @@ import { STILLS } from '../src/core/acts/still';
 import { answer, PARTS } from '../src/core/acts/touch';
 import { capybara } from '../src/species/capybara';
 import { fits } from '../src/core/yard';
-import { isNook, ITEMS } from '../src/core/shop';
+import { isYard, ITEMS } from '../src/core/shop';
 import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
 import { fit, TXT } from '../src/data/strings';
@@ -104,7 +104,7 @@ describe('humor', () => {
     expect(steady({ element: 'earth', sky: 'rain' }).spiritGoal).toBeGreaterThan(steady({ element: 'earth', sky: 'cloudy' }).spiritGoal);
   });
   it('todo item da casa tem o que fazer com ele, nas duas espécies e em toda idade', () => {
-    for (const sp of SPECIES) for (const stage of ['baby', 'teen', 'adult'] as const) for (const i of ITEMS.filter((x) => x.spot && !isNook(x))) {
+    for (const sp of SPECIES) for (const stage of ['baby', 'teen', 'adult'] as const) for (const i of ITEMS.filter(isYard)) {
       const p = make(80, 5, sp), where = `${sp.id} ${stage} ${i.id}`;
       Object.assign(p, { traveler: true, coinWait: 1e9, sceneWait: 1e9, hour: i.id === 'telescope' || i.id === 'lights' || i.id === 'lantern' ? 21 : 12, x: 60 });
       p.life.stage = stage;

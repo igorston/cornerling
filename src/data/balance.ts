@@ -100,7 +100,7 @@ export const BAL = {
   /** `most`: objetos na cena ao mesmo tempo, para não pesar nem poluir. `again`: quanto custa uma cópia, em relação à primeira. */
   world: { w: 420, deep: 40, grid: { x: 8, z: 4 }, most: 16, again: 0.6, lane: { den: 25, bed: 21, hoard: 15, egg: 12, fire: 12, drink: 9, mirror: 23 }, tufts: [30, 7, 34], near: 110, inward: 0.35 },
   /** Dentro da moradia: a largura de cada nível, onde fica a porta, a folga da caminha até a parede, a fileira dela e a do tesouro, e quanto demora passar a porta. `stay` é quanto ele fica lá dentro e `away`, quanto passa fora antes de entrar de novo por vontade própria, em segundos; `bad` é o mesmo, no clima que detesta. Poucas idas por dia, porque cada uma troca a cena. */
-  room: { wide: [212, 268, 324], door: 36, edge: 10, bed: 22, gold: 31, cross: 0.7, pull: 3, stay: [360, 620], away: [3400, 6000], bad: { stay: [480, 760], away: [1500, 2200] } },
+  room: { wide: [212, 268, 324], door: 36, edge: 10, bed: 22, gold: 31, cross: 0.7, most: [6, 9, 12], pull: 3, stay: [360, 620], away: [3400, 6000], bad: { stay: [480, 760], away: [1500, 2200] } },
   /** Largura e altura da caminha em cada idade: o corpo deitado cabe nela. `left` é onde ela começa. */
   bed: { left: 3, baby: [50, 16], teen: [60, 18], adult: [74, 21] },
   /** Onde fica o tesouro em cada idade: logo depois da caminha. */
