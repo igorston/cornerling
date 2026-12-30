@@ -652,8 +652,8 @@ export class Scene {
     root.visible = !!me && !(p.unborn && (p.act === 'unborn' || p.step === 0));
     // No vão da porta, visto de fora, surge e some devagar.
     const arch = !!me && me !== p;
-    this.inArch = arch ? Math.min(1, this.inArch + dt / 0.8) : 0;
-    root.alpha = arch ? this.inArch : 1;
+    if (arch) root.alpha = this.inArch = Math.min(1, this.inArch + dt / 0.8);
+    else if (this.inArch) { this.inArch = 0; root.alpha = 1; }
     this.shade.clear();
     const wide = (p.build.tall / 48) * 13 * this.puff;
     // Dentro de casa ou na água, só a de contato.

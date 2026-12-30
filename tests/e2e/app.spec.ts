@@ -1285,7 +1285,7 @@ test('raros: a Ficha conta, e a centelha do brilhante surge e some devagar', asy
   // Nunca pisca: sobe e desce aos poucos, e fica apagada quase o tempo todo.
   for (let i = 1; i < shiny.out.length; i++) expect(Math.abs(shiny.out[i] - shiny.out[i - 1])).toBeLessThan(0.2);
   expect(shiny.out.filter((a) => a > 0).length / shiny.out.length).toBeLessThan(0.4);
-  await page.evaluate(() => { const s = (window as any).__scene; s.calm = true; });
+  await page.evaluate(() => { const w = window as any; w.__prefs.calm = true; w.__scene.calm = true; });
   expect(Math.max(...(await look('shiny')).out)).toBe(0);
   await look('albino');
   await page.evaluate(() => { const w = window as any; w.__pet.life.sex = 'f'; w.__ui.screen = 'pet'; });
