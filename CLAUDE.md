@@ -63,7 +63,7 @@
 - **Moeda no chão vem antes de qualquer pedido.**
 - **Cuidar rende mais do que ignorar** (`BAL.coins`): as moedas do chão caem de tempos em tempos, com ou sem cuidado; um cuidado de que ele precisava rende moedas, até um limite por dia; insistir não rende. Os limites do dia ficam em `pet.purse`. Há um teste que compara, nas duas espécies.
 - **O que se compra é para sempre** (`pet.house`), e as moedas passam para o filhote: nada se perde na partida, nem nos ciclos. O adulto parte vestido como estava e volta assim nas visitas (`Relative.worn`). Só petisco acaba.
-- **Mexeu em preço, ganho ou catálogo?** Rode `npm run economy`, que joga até comprar tudo. Com 2 cuidados por dia, a loja inteira deve levar de 6 a 9 meses, sem passar mais de 5 semanas úteis entre duas compras (o último nível da moradia é o item mais caro).
+- **Mexeu em preço, ganho ou catálogo?** Rode `npm run economy`, que joga até comprar tudo. Com 2 cuidados por dia, a loja inteira, com os móveis, deve levar de 10 a 12 meses, sem passar mais de 5 semanas úteis entre duas compras (o último nível da moradia é o item mais caro).
 - **`src/core/` não importa Pixi nem toca no navegador**; `src/data/` só importa tipos.
 - Números de ajuste ficam em `src/data/balance.ts`. Textos em pt-BR ficam em `src/data/strings.ts`.
 - **Textos com gênero:** o que muda com o sexo usa marcas `{Ele|Ela}`, `satisfeit{o|a}`, inclusive nomes de idade e temperamento nas espécies. Passe sempre por `fit(texto, pet.life.sex)` antes de mostrar; sem sexo, vale a primeira forma. Há um teste que confere que nenhuma marca sobra.

@@ -159,6 +159,16 @@ Leia antes o [STYLE.md](STYLE.md). Para usar outra IA, copie o prompt, salve a i
 | `assets/home/seat.png` | assento do balanço; balança | 16x32 | 0.5, 0 | transparente | one yellow swing seat hanging from two ropes |
 | `assets/home/fountain.png` | fonte; a água é do jogo | 36x30 | 0.5, 1 | transparente | one small grey stone garden fountain with two basins |
 | `assets/home/castle.png` | mini castelo | 60x62 | 0.5, 1 | transparente | one small grey stone castle with three towers, red roofs and a yellow flag |
+| `assets/home/hearth.png` | lareira; o fogo é do jogo | 38x44 | 0.5, 1 | transparente | one small stone fireplace with a wooden mantel and logs, no fire, front view |
+| `assets/home/shelf.png` | estante | 34x42 | 0.5, 1 | transparente | one wooden bookshelf with three rows of colorful books, front view |
+| `assets/home/pouf.png` | pufe | 30x17 | 0.5, 1 | transparente | one round blue pouf, side view |
+| `assets/home/table.png` | mesinha | 32x22 | 0.5, 1 | transparente | one small wooden table with a mug and cookies, side view |
+| `assets/home/lamp.png` | luminária; a luz é do jogo | 18x42 | 0.5, 1 | transparente | one floor lamp with a yellow shade, turned off |
+| `assets/home/vase.png` | vaso de planta | 22x32 | 0.5, 1 | transparente | one potted green plant in a clay pot |
+| `assets/home/basket.png` | cesto de brinquedos | 26x20 | 0.5, 1 | transparente | one wicker basket full of toys, side view |
+| `assets/home/cushions.png` | almofadas | 44x12 | 0.5, 1 | transparente | three soft cushions on the floor: red, yellow and green |
+| `assets/home/painting.png` | quadro | 26x20 | 0.5, 1 | transparente | one small framed painting of a sunset over hills |
+| `assets/home/clock.png` | relógio de parede; os ponteiros são do jogo | 18x26 | 0.5, 1 | transparente | one wooden wall clock without hands, small pendulum |
 | `assets/home/telescope.png` | telescópio | 30x32 | 0.5, 1 | transparente | one blue and gold telescope on a wooden tripod pointing up to the right |
 | `assets/home/bed-leaf.png` | ninho de folhas, caminha (filhote) | 50x16 | 0.5, 1 | transparente | round nest of leaves and twigs, side view, low and wide |
 | `assets/home/bed-leaf-teen.png` | ninho de folhas, caminha (jovem) | 60x18 | 0.5, 1 | transparente | round nest of leaves and twigs, side view, low and wide, medium size |
