@@ -518,7 +518,7 @@ describe('quintal', () => {
   it('os pequenos têm cópias, mais baratas, cada uma com o seu lugar e a sua brincadeira', () => {
     const p = yard();
     p.coins = 1000;
-    for (const i of ITEMS.filter((x) => x.copies)) {
+    for (const i of ITEMS.filter((x) => x.copies && isYard(x))) {
       const was = p.coins, bought = [p.buy(i.id), p.buy(i.id), p.buy(i.id), p.buy(i.id)];
       expect(bought, i.id).toEqual([true, true, true, false]);
       expect(was - p.coins, i.id).toBe(i.price + 2 * Math.round(i.price * BAL.world.again));
