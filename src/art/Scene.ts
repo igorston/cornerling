@@ -262,6 +262,7 @@ export class Scene {
     this.findLamps(night);
     this.furniture(dt);
     this.pets(dt);
+    this.carried();
     this.lights(night, dusk);
     this.book(night, dusk, dt);
     this.particles(dt);
@@ -440,8 +441,6 @@ export class Scene {
     const m = p.mouse;
     this.show('mouse', Math.floor(this.t * 9) % 2 ? 'thing/mouse-1' : 'thing/mouse-2', m, m && m.vx < 0 ? -1 : 1);
     const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6, z: p.ball.z });
-    // Na boca, quem diz onde ela está é a montagem.
-    if (ball && p.carrying) { const m = this.rig.mouth(); const q = Math.min(1, p.t / 0.3); ball.position.set(Math.round(ball.x + (m.x + p.facing * 2 - ball.x) * q), Math.round(ball.y + (m.y + 1 - ball.y) * q)); ball.zIndex = this.order(p.z, 3); }
     if (ball && p.ball) ball.rotation += (p.ball.vx * dt) / 6;
     const treat = p.act === 'treat' && p.step === 0;
     this.food(treat ? `treat/${p.treat || 'chili'}` : { '': p.sp.food, roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs', bone: 'thing/bone' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0, z: p.z } : p.meat, treat ? 1.8 : 2.8);
@@ -509,6 +508,15 @@ export class Scene {
   private wasAt = new Map<Rig, [number, number]>();
   /** Há algo se mexendo além da respiração? O laço usa para escolher o ritmo. */
   get lively(): boolean { return !!this.arranging?.o || this.rig.changing || this.camera.moving || this.bits.some((b) => b.life > 0 && b.kind !== 'zzz') || Math.abs((this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR) - this.floor) > 0.2 || Math.abs(Number(this.pet.act === 'bathe' || this.pet.drift > 0) - this.aside) > 0.02; }
+  /** A bolinha na boca: quem diz onde ela está é a montagem, e por isso só depois de ela se mexer. */
+  private carried(): void {
+    const p = this.pet, ball = this.sprites.get('ball');
+    if (!ball || !p.carrying) return;
+    const m = this.rig.mouth();
+    const q = Math.min(1, p.t / 0.3);
+    ball.position.set(Math.round(ball.x + (m.x + p.facing * 2 - ball.x) * q), Math.round(ball.y + (m.y + 1 - ball.y) * q));
+    ball.zIndex = this.order(p.z, 3);
+  }
   private pets(dt: number): void {
     const p = this.pet, f = p.farness, root = this.rig.root;
     // Ao partir, encolhe rumo às montanhas, por trás delas.
