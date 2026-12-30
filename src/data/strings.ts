@@ -33,7 +33,7 @@ export const TXT = {
   weather: {
     now: 'Tempo agora',
     names: { clear: 'Céu limpo', cloudy: 'Nublado', drizzle: 'Garoa', rain: 'Chuva', storm: 'Tempestade', wind: 'Vento', fog: 'Neblina', hot: 'Calor', cold: 'Frio', snow: 'Neve', spring: 'Primavera', night: 'Noite limpa' } as Record<Seen, string>,
-    from: { city: (c: string) => `em ${c}`, dream: () => 'imaginário', power: () => 'trazido por {ele|ela}' },
+    from: { city: (c: string) => `em ${c}`, wait: (c: string) => `ainda sem resposta de ${c}`, dream: () => 'imaginário', power: () => 'trazido por {ele|ela}' },
     like: { '1': '{Ele|Ela} ama.', '-1': '{Ele|Ela} detesta.' } as Record<string, string>,
   },
   low: 'baixo',

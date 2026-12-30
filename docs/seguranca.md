@@ -28,7 +28,8 @@ GET https://api.open-meteo.com/v1/forecast?latitude=-15.8&longitude=-47.9&curren
 - A coordenada é a da cidade escolhida, arredondada em cerca de 10 km. Não usa GPS nem a localização do computador.
 - Vai sem cookies e sem a página de origem (`no-referrer`). Como em qualquer acesso, o serviço vê o endereço IP da rede.
 - Nada sobre a pessoa, o computador ou o pet é enviado.
-- Se o endereço estiver bloqueado, o jogo volta ao tempo imaginário, sem erro e sem insistir antes de uma hora.
+- Se o endereço estiver bloqueado, o céu fica nublado, sem erro e sem insistir antes de uma hora. Com uma cidade escolhida, o jogo nunca inventa o tempo.
+- A última resposta fica guardada no navegador, com as opções. Reabrir o jogo dentro da mesma hora não faz outra consulta.
 - Todo o acesso à rede está em um único arquivo: [src/net/weather.ts](../src/net/weather.ts).
 
 ## Como conferir

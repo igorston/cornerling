@@ -501,6 +501,39 @@ test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ p
   expect(asked.length).toBe(2);
 });
 
+test('tempo da cidade ao abrir: nunca passa pelo imaginário, e reabrir já traz o último', async ({ page, context }) => {
+  // Uma tarde em que o tempo imaginário é de tempestade; na cidade, faz sol. A resposta demora.
+  await page.addInitScript(() => { const D = Date, off = new D(2027, 0, 6, 14, 5).getTime() - Number(sessionStorage.t0 ??= D.now()); (window as any).Date = class extends D { constructor(...a: any[]) { super(...((a.length ? a : [D.now() + off]) as [])); } static now() { return D.now() + off; } }; });
+  let asked = 0;
+  await context.route(/^https?:/, async (route) => { asked++; await new Promise((r) => setTimeout(r, 1500)); await route.fulfill({ json: { current: { weather_code: 0, wind_speed_10m: 4, temperature_2m: 25 }, daily: { time: ['2027-01-06'], temperature_2m_max: [27], temperature_2m_min: [18] } } }).catch(() => {}); });
+  // Anota todo tempo pelo qual o pet passa, desde o primeiro quadro.
+  const watch = () => page.evaluate(() => { const w = window as any, seen = (w.__skies = new Set([w.__pet.sky])); setInterval(() => seen.add(w.__pet.sky), 20); });
+  const state = () => page.evaluate(() => { const w = window as any; return { skies: [...w.__skies], stamps: Object.keys(w.__pet.stamps).filter((k: string) => k.startsWith('sky:')), wet: w.__pet.wet, line: document.querySelector('.sky')?.getAttribute('aria-label') ?? '' }; });
+  await page.goto(`${FILE}?debug=1`); await ready(page);
+  expect(await pet(page, (p) => p.sky)).toBe('storm');
+  await page.evaluate(() => { const w = window as any; w.__prefs.city = 'belo-horizonte-mg'; w.__ui.hasSave = true; w.__pet.stamps = {}; });
+  await expect.poll(() => pet(page, (p) => p.sky)).toBe('clear');
+  await page.waitForTimeout(3300);
+  expect(asked).toBe(1);
+
+  // Reabre: já vem com o sol da cidade, sem perguntar de novo.
+  await page.reload(); await ready(page); await watch();
+  await page.waitForTimeout(2200);
+  expect((await state()).skies).toEqual(['clear']);
+  expect(asked).toBe(1);
+
+  // Sem leitura guardada, espera em um céu neutro, que não dá figurinha.
+  await page.evaluate(() => { const w = window as any; w.__prefs.reading = null; w.__pet.stamps = {}; w.__pet.wet = 0; });
+  await page.waitForTimeout(3300);
+  await page.reload(); await ready(page); await watch();
+  expect((await state()).line).toContain('ainda sem resposta de Belo Horizonte');
+  await expect.poll(() => pet(page, (p) => p.sky)).toBe('clear');
+  const end = await state();
+  expect(end.skies).toEqual(['cloudy', 'clear']);
+  expect(end.stamps.filter((k) => k !== 'sky:sun' && k !== 'sky:summer')).toEqual([]);
+  expect(end.wet).toBe(0);
+});
+
 test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {
   test.setTimeout(240_000);
   const { errors } = await boot(page);
@@ -1108,7 +1141,10 @@ test('cópia automática: liga, grava, sobrevive a recarregar, para, e recupera 
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: /Capivara/ }).click()]);
   await ready(page);
   await expect.poll(() => page.evaluate(() => (window as any).__ui.copy)).toBe('off');
-  expect(await page.evaluate(() => (window as any).__file())).toBe(text);
+  // Ao recarregar, o jogo pode ter gravado o pet antigo mais uma vez; o novo, nunca.
+  const kept: string = await page.evaluate(() => (window as any).__file());
+  expect(kept).toContain('Pingo');
+  expect(JSON.parse(kept.slice(kept.indexOf('|') + 1))).toMatchObject({ active: 'dragon', pets: { dragon: { coins: 77 } } });
 
   // Navegador limpo, como em outro computador: abre a cópia e continua.
   await page.evaluate(() => { localStorage.clear(); });

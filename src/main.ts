@@ -5,7 +5,7 @@ import { loadArt } from './art/textures';
 import { Pet } from './core/pet';
 import { REQS, type Req } from './core/requests';
 import { pack, Save, unpack } from './core/save';
-import { imagined, type Sky } from './core/sky';
+import { imagined, SKIES, type Sky } from './core/sky';
 import { fits, next, snap } from './core/yard';
 import { complete, nextStep, STEPS, type Step } from './core/steps';
 import { BAL } from './data/balance';
@@ -31,6 +31,8 @@ function loadPrefs(old: any): void {
   if (Number.isInteger(old?.zoom) && Math.abs(old.zoom) < 9) prefs.zoom = old.zoom;
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
+  const r = old?.reading;
+  if (typeof r?.city === 'string' && Number.isFinite(r.at) && SKIES.includes(r.sky)) prefs.reading = { city: r.city, at: r.at, sky: r.sky };
   if (LIVES.includes(old?.life)) prefs.life = old.life;
   // Quem já jogava antes de haver novidades ainda não viu nenhuma; quem começa agora não precisa delas.
   if (old) prefs.news = Number.isInteger(old.news) ? old.news : 0;
@@ -76,7 +78,7 @@ async function start(): Promise<void> {
   if (!pets[pet.sp.id] && (titled || q.has('egg'))) pet.startAsEgg();
 
   let speed = debug ? Number(q.get('speed') ?? 1) : 1, running = true, warned = false;
-  const city = new CityWeather();
+  const city = new CityWeather(undefined, prefs.reading, (r) => { prefs.reading = r; });
   let fixedSky: Sky | null = null;
   const tell = () => {
     const d = new Date();
@@ -119,7 +121,7 @@ async function start(): Promise<void> {
     ui.wide = scene.zoom < 0;
     ui.sky = pet.seenSky;
     ui.skyLike = pet.climate ? pet.variant.feels[pet.climate].like : 0;
-    ui.skyFrom = pet.weather ? 'power' : !fixedSky && city.known ? 'city' : 'dream';
+    ui.skyFrom = pet.weather ? 'power' : fixedSky || !prefs.city ? 'dream' : city.known(Date.now()) ? 'city' : 'wait';
     ui.fresh = Object.values(pet.stamps).filter((at) => at > pet.stampsSeen).length;
     if (ui.title === 'menu') ui.saveLine = pet.unborn ? TXT.title[pet.sp.family === 'pair' ? 'nest' : 'egg'] : fit([pet.life.name || pet.sp.name, pet.sp.stages[pet.life.stage], TXT.gen(pet.life.gen)].join(', '), pet.life.sex);
     ui.open = !ui.title && !ui.arrange && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);

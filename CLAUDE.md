@@ -89,7 +89,7 @@
 | `src/core/save.ts` | Versão 3: um estado por espécie, duas cópias com verificação, trava entre abas |
 | `src/data/calendar.ts` | Datas especiais da lojinha (Carnaval, Páscoa, Festa Junina, Dia das Crianças, Natal, Ano-Novo) |
 | `src/data/cities.ts` | Cidades do tempo lá fora, com coordenada de uma casa decimal (cerca de 10 km) |
-| `src/net/weather.ts` | **Único arquivo que acessa a rede**, e só com uma cidade escolhida. Calor e frio vêm da máxima e da mínima do dia comparadas com `src/data/normals.ts` (gerado por `npx tsx scripts/normals.mjs`, só no desenvolvimento) |
+| `src/net/weather.ts` | **Único arquivo que acessa a rede**, e só com uma cidade escolhida. Calor e frio vêm da máxima e da mínima do dia comparadas com `src/data/normals.ts` (gerado por `npx tsx scripts/normals.mjs`, só no desenvolvimento). Com cidade, o tempo é o da última resposta (`prefs.reading`, até 3 horas) ou o neutro (`UNKNOWN`, nublado), **nunca o imaginário**, nem por um instante: ele daria figurinha e mexeria no humor |
 | `src/species/species.ts` | O contrato de uma espécie |
 | `src/species/dragon/` | `index.ts` (dados), `feels.ts` (reação de cada elemento aos nove climas), `parts.ts` e `art.ts` (desenho), `Rig.ts` (poses) |
 | `src/species/capybara/` | O mesmo molde, mais simples: sem asas nem cauda, uma só arte, com cinco pelagens (`marks.ts`); o ninho é a arte `capybara/egg` |

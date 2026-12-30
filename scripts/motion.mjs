@@ -79,7 +79,7 @@ async function audit(sp) {
     }
     // Visitas: a velocidade combina com a pose?
     p.life.stage = 'baby'; clean(); p.album = [{ name: 'A', element: Object.keys(p.sp.variants)[0], temper: 'calm', sex: null, gen: 1, bornAt: 0, leftAt: 1 }]; p.visitors = []; p.hour = 12; calm(); p.begin('sit');
-    for (let i = 0; i < 1e6 && !p.visitors.length; i++) { calm(); p.update(0.5); }
+    for (let i = 0; i < 1e6 && !p.visitors.length; i++) { calm(); p.egg = p.focus = null; p.life.bornAt = p.now - DAY / 2; p.update(0.5); }
     const v = p.visitors[0]; let max = 0, jump = 0, u0 = 0, pose = ''; if (v) { let x = v.x; u0 = null; for (let i = 0; i < 20 * 20; i++) { calm(); p.update(dt); const u = (v.x - x) / dt; if (Math.abs(u) > max) { max = Math.abs(u); pose = v.pose; } if (u0 !== null) jump = Math.max(jump, Math.abs(u - u0)); u0 = u; x = v.x; } }
     // A visita também anda para o fundo, de costas, com a pata de apoio parada.
     let deep = 'não chegou', gs = 1, gt = 0;

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Pet } from '../src/core/pet';
 import { pack, Save, unpack, type Store } from '../src/core/save';
 import { seasonal } from '../src/core/acts/season';
-import { imagined, isWet, seasonAt, SEEN, seenOf, SKIES, turned, type Sky } from '../src/core/sky';
+import { climateOf, imagined, isWet, seasonAt, SEEN, seenOf, SKIES, turned, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
 import { STILLS } from '../src/core/acts/still';
@@ -16,7 +16,7 @@ import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
 import { fit, TXT } from '../src/data/strings';
 import { NORMALS } from '../src/data/normals';
-import { CityWeather, fromCode, heatOf, HOUR, skyUrl } from '../src/net/weather';
+import { CityWeather, FRESH, fromCode, heatOf, HOUR, skyUrl, UNKNOWN, type Reading } from '../src/net/weather';
 import { SPECIES } from '../src/species';
 import { dragon } from '../src/species/dragon';
 import { CLIMATES, type Climate, type Species, type Variant, type Weather } from '../src/species/species';
@@ -735,11 +735,14 @@ describe('tempo lá fora', () => {
     await Promise.resolve();
     for (let t = 0; t < HOUR; t += 1000) expect(w.now(c, t)).toBe('rain');
     expect(calls).toBe(1);
+    // Sem resposta, vale a última por umas horas, e depois o céu fica neutro: nunca o imaginário.
     answer = null;
     w.now(c, HOUR);
     await Promise.resolve();
     await Promise.resolve();
-    expect([w.now(c, HOUR + 1), calls]).toEqual([null, 2]);
+    expect([w.now(c, HOUR + 1), w.known(HOUR + 1), calls]).toEqual(['rain', true, 2]);
+    expect([w.now(c, FRESH + 1), w.known(FRESH + 1)]).toEqual([UNKNOWN, false]);
+    expect(climateOf(UNKNOWN, undefined, false)).toBeNull();
     expect([0, 3, 45, 53, 63, 81, 95].map((k) => fromCode(k, 5))).toEqual(['clear', 'cloudy', 'fog', 'drizzle', 'rain', 'rain', 'storm']);
     expect(fromCode(1, 40)).toBe('wind');
     expect([fromCode(0, 5, 'hot'), fromCode(3, 5, 'cold'), fromCode(73, 5, 'hot'), fromCode(61, 5, 'hot'), fromCode(1, 40, 'hot')]).toEqual(['hot', 'cold', 'snow', 'rain', 'wind']);
@@ -752,6 +755,37 @@ describe('tempo lá fora', () => {
     expect(skyUrl(CITIES[0])).toMatch(/current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1$/);
     for (const x of CITIES) expect(x.lat > -34 && x.lat < 6 && x.lon > -75 && x.lon < -34 && !!x.name).toBe(true);
     expect(new Set(CITIES.map((x) => x.id)).size).toBe(CITIES.length);
+  });
+});
+
+describe('tempo da cidade ao abrir', () => {
+  const bh = CITIES.find((x) => x.id === 'belo-horizonte-mg')!, other = CITIES.find((x) => x.id === 'curitiba-pr')!;
+  const wait = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
+  it('enquanto a cidade não responde, o céu é neutro: nem clima, nem figurinha, nem incômodo', async () => {
+    let reply = (_: Sky | null) => {};
+    const w = new CityWeather(() => new Promise((r) => (reply = r)));
+    const p = make(80);
+    for (let i = 0; i < 600; i++) { p.sky = w.now(bh, i * 100)!; expect(p.sky).toBe(UNKNOWN); p.update(0.1); p.fx.length = 0; }
+    expect([p.climate, p.irked, p.wet, p.afterRain, Object.keys(p.stamps).filter((k) => k.startsWith('sky:'))]).toEqual([null, 0, 0, 0, []]);
+    reply('hot');
+    await wait();
+    p.sky = w.now(bh, 60_100)!;
+    p.update(0.1);
+    expect([p.sky, w.known(60_100), Object.keys(p.stamps).filter((k) => k.startsWith('sky:'))]).toEqual(['hot', true, ['sky:heat']]);
+  });
+  it('reabrir na mesma hora já traz o tempo guardado, sem outra consulta; velho demais ou de outra cidade, não vale', async () => {
+    let calls = 0, kept: Reading | null = null;
+    const get = async (): Promise<Sky> => { calls++; return 'hot'; }, open = (r: Reading | null) => new CityWeather(get, r, (x) => (kept = x));
+    open(null).now(bh, 1000);
+    await wait();
+    expect([kept, calls]).toEqual([{ city: bh.id, at: 1000, sky: 'hot' }, 1]);
+    const again = open(kept);
+    expect([again.now(bh, 60_000), again.known(60_000), calls]).toEqual(['hot', true, 1]);
+    // Passada a hora, já abre com o último e pergunta de novo.
+    expect([open(kept).now(bh, 1000 + HOUR), calls]).toEqual(['hot', 2]);
+    expect(open(kept).now(bh, 1000 + FRESH)).toBe(UNKNOWN);
+    expect(open(kept).now(other, 60_000)).toBe(UNKNOWN);
+    expect(open(kept).now(undefined, 60_000)).toBeNull();
   });
 });
 

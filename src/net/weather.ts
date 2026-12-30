@@ -47,22 +47,34 @@ export async function fetchSky(c: City): Promise<Sky | null> {
 export const skyUrl = (c: City): string =>
   `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
 
-/** Guarda a última resposta e decide quando perguntar de novo. */
+/** Uma resposta da cidade, com a hora em que chegou. É guardada, para o jogo já abrir com ela. */
+export interface Reading { city: string; at: number; sky: Sky; }
+/** Por quanto tempo uma resposta ainda vale, se não vier outra. */
+export const FRESH = 3 * HOUR;
+/** Sem notícia da cidade, o céu fica neutro: nublado não agrada, não incomoda e não dá figurinha. */
+export const UNKNOWN: Sky = 'cloudy';
+
+/**
+ * Guarda a última resposta e decide quando perguntar de novo.
+ * Com uma cidade escolhida, o tempo é o dela ou o neutro, nunca o imaginário: uma chuva inventada molharia o pet e colaria uma figurinha que não aconteceu.
+ */
 export class CityWeather {
   private asked = -Infinity;
   private city = '';
-  private sky: Sky | null = null;
-  constructor(private get: (c: City) => Promise<Sky | null> = fetchSky) {}
-  /** A última resposta veio mesmo da cidade? */
-  get known(): boolean { return this.sky !== null; }
-  /** O tempo na cidade, ou nulo para usar o imaginário. */
+  constructor(private get: (c: City) => Promise<Sky | null> = fetchSky, private last: Reading | null = null, private keep: (r: Reading) => void = () => {}) {}
+  private at(ms: number): Reading | null { const r = this.last; return r && r.city === this.city && Math.abs(ms - r.at) < FRESH ? r : null; }
+  /** O tempo de agora veio mesmo da cidade? */
+  known(ms: number): boolean { return !!this.city && !!this.at(ms); }
+  /** O tempo na cidade, ou nulo se nenhuma foi escolhida. */
   now(c: City | undefined, ms: number): Sky | null {
-    if (!c) { this.city = ''; this.sky = null; this.asked = -Infinity; return null; }
-    if (c.id !== this.city) { this.city = c.id; this.sky = null; this.asked = -Infinity; }
-    if (Math.abs(ms - this.asked) >= HOUR) {
+    if (!c) { this.city = ''; this.asked = -Infinity; return null; }
+    // A última resposta conta para o intervalo: abrir o jogo de novo na mesma hora não pergunta outra vez.
+    if (c.id !== this.city) { this.city = c.id; this.asked = this.at(ms)?.at ?? -Infinity; }
+    // Sem rede, espera ela voltar em vez de gastar a consulta da hora.
+    if (Math.abs(ms - this.asked) >= HOUR && globalThis.navigator?.onLine !== false) {
       this.asked = ms;
-      void this.get(c).then((s) => { if (this.city === c.id) this.sky = s; });
+      void this.get(c).then((sky) => { if (sky && this.city === c.id) this.keep((this.last = { city: c.id, at: ms, sky })); });
     }
-    return this.sky;
+    return this.at(ms)?.sky ?? UNKNOWN;
   }
 }
