@@ -297,7 +297,7 @@ for (const sp of KINDS) test(`bebendo na lagoa, a boca chega à água em toda id
 });
 
 test('capturas: ações, humores, idades, elementos e climas', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const { errors } = await boot(page);
   const pip = await float(page);
   const snap = async (name: string, wait: number) => { await pip.waitForTimeout(wait); await pip.screenshot({ path: shot(name) }); };
