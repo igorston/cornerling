@@ -3,7 +3,8 @@ import type { Pet } from '../pet';
 
 /**
  * Entrar em casa e se deitar. Cada moradia tem um jeito de entrar, e cada caminha, um jeito de se ajeitar nela.
- * Etapas: 0 vai até a porta (ou até a caminha), 2 para na soleira, 6 dá uma volta (só quem tem esse hábito), 4 entra de costas para nós, 5 se vira, 3 se ajeita, e 1 é o fim.
+ * Etapas: 0 vai até a porta (ou até a caminha), 2 para na soleira, 4 entra de costas para nós, 7 passa a porta, 5 aparece lá dentro, de frente, 8 vai até a caminha,
+ * 6 dá uma volta (só quem tem esse hábito), 3 se ajeita, e 1 é o fim.
  */
 const { lane } = BAL.world, INSIDE = lane.bed - 1, DOOR = 5;
 
@@ -21,12 +22,18 @@ export function settleIn(p: Pet, dt: number): boolean {
   switch (p.step) {
     case 0:
       if (!p.den) walkTo(p, INSIDE, lie, dt);
-      else if (p.indoors) step(p, lie);
+      else if (p.where === 'home') step(p, 8);
       else walkTo(p, DOOR, 2, dt);
       return false;
     case 2: if (doorstep(p)) step(p, 4); return false;
-    case 4: walkTo(p, INSIDE, 5, dt); return false;
-    case 5: p.pose = 'front'; if (p.t > 0.9) step(p, lie); return false;
+    case 4: walkTo(p, INSIDE, 7, dt); return false;
+    case 7:
+      p.pose = 'back';
+      p.crossing = 'home';
+      if (p.t > BAL.room.cross) { p.cross('home'); step(p, 5); }
+      return false;
+    case 8: walkTo(p, BAL.room.bed - 1, lie, dt); return false;
+    case 5: p.pose = 'front'; if (p.t > 0.9) step(p, 8); return false;
     // Duas voltas no lugar, antes de qualquer caminha.
     case 6: { const q = (p.t / 1.5) % 1; p.pose = q < 0.25 ? 'front' : q < 0.5 ? 'look' : q < 0.75 ? 'back' : 'look'; p.facing = q >= 0.25 && q < 0.5 ? -1 : 1; if (p.t > 3) { p.facing = 1; step(p, 3); } return false; }
     case 3: if (nestle(p, dt)) step(p, 1); return false;

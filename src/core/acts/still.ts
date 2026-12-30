@@ -19,10 +19,10 @@ export interface Still {
 export function sights(p: Pet): { x: number; y: number; z: number }[] {
   const near = (x: number) => Math.abs(x - p.x) < 95 && Math.abs(x - p.x) > p.reach;
   return [
-    ...(near(p.shore + 14) ? [{ x: p.shore + 14, y: 2, z: 10 }] : []),
+    ...(p.where === 'yard' && near(p.shore + 14) ? [{ x: p.shore + 14, y: 2, z: 10 }] : []),
     ...(p.hoard && near(p.hoardX) ? [{ x: p.hoardX, y: 6, z: 15 }] : []),
-    ...p.yard.filter((o) => near(o.x)).map((o) => ({ x: o.x, y: 22, z: o.z })),
-    ...p.visitors.filter((v) => near(v.x)).map((v) => ({ x: v.x, y: v.y + 24, z: v.z })),
+    ...p.around.filter((o) => near(o.x)).map((o) => ({ x: o.x, y: 22, z: o.z })),
+    ...p.visitors.filter((v) => p.where === 'yard' && near(v.x)).map((v) => ({ x: v.x, y: v.y + 24, z: v.z })),
   ];
 }
 export const STILLS: Record<string, Still> = {

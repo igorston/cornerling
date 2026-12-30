@@ -39,7 +39,7 @@ export const TXT = {
   low: 'baixo',
   req: { feed: 'Alimentar', water: 'Levar para beber', play: 'Brincar', pet: 'Fazer carinho', sleep: 'Dormir' } as Record<Req, string>,
   wake: 'Acordar',
-  menu: 'Menu', zoomIn: 'Ver de perto', zoomOut: 'Ver o quintal inteiro',
+  menu: 'Menu', zoomIn: 'Ver de perto', zoomOut: 'Ver o quintal inteiro', goIn: 'Ver dentro da casinha', goOut: 'Ver o quintal',
   coins: 'Moedas',
   queued: 'na fila',
   healing: 'se recuperando',
@@ -81,7 +81,7 @@ export const TXT = {
   },
   prefs: {
     comfort: 'Tela e conforto', company: 'Companhia', plain: 'Letra comum em títulos e botões',
-    pinned: 'Barra sempre visível', big: 'Texto e botões maiores', calm: 'Menos movimento', keys: 'Atalhos de teclado (1 a 6, F, M, + e -, setas)',
+    pinned: 'Barra sempre visível', big: 'Texto e botões maiores', calm: 'Menos movimento', keys: 'Atalhos de teclado (1 a 6, F, M, C, + e -, setas)',
     life: 'Vida', lives: { cycles: 'Ciclos: cresce, deixa filhote e parte', forever: 'Para sempre: fica com você' },
     pause: 'Pausa para se espreguiçar', pauseOff: 'Desligada', pauseMin: (n: number) => `A cada ${n} min`,
   },

@@ -24,10 +24,10 @@ const make = (sp: Species = dog, seed = 1, stage: Stage = 'baby') => {
 /** Roda e confere que nem ele nem a bolinha saltam de lugar. */
 const run = (p: Pet, s: number, dt = 0.05, each = () => {}) => {
   for (let t = 0; t < s; t += dt) {
-    const { x, y } = p, ball = p.ball, bx = ball?.x;
+    const { x, y, where } = p, ball = p.ball, bx = ball?.x;
     p.update(dt);
     p.fx.length = 0;
-    if (Math.abs(p.x - x) > BAL.speed.pounce * dt + 0.5 || Math.abs(p.y - y) > 2) throw new Error(`salto em ${p.act}`);
+    if (p.where === where && Math.abs(p.x - x) > BAL.speed.pounce * dt + 0.5 || Math.abs(p.y - y) > 2) throw new Error(`salto em ${p.act}`);
     if (ball && p.ball && Math.abs(p.ball.x - bx!) > Math.max(8, 160 * dt)) throw new Error(`bolinha saltou em ${p.act} ${p.step}`);
     each();
   }

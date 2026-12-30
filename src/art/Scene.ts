@@ -14,6 +14,8 @@ import type { Stage } from '../species/species';
 import { RIGS, type Rig, type View } from '../species/rigs';
 import { Jet } from './Jet';
 import { artDef } from './manifest';
+import { Room } from './Room';
+import { roomBed, roomGold, roomW, type Place } from '../core/room';
 import { light, Sky } from './Sky';
 import { snowTex, tex } from './textures';
 
@@ -71,6 +73,14 @@ export class Scene {
   private peeks = new Graphics();
   private gnat = new Graphics();
   readonly camera = new Camera();
+  /** O lado de dentro da moradia, e o lugar que a cena mostra agora. Para trocar, a cortina fecha, o lugar muda e ela abre. */
+  private room = new Room();
+  private showing: Place = 'yard';
+  private want: Place = 'yard';
+  private shut = 0;
+  private curtain = new Graphics();
+  /** Ele acabou de deitar na caminha e aparece aos poucos no vão da porta, para quem está no quintal. */
+  private inArch = 0;
   /** Passos de zoom em relação ao de perto: 0 é o de sempre, negativo mostra mais quintal. */
   private step = 0;
   /** Quanto a vista sobe quando ele está no fundo, para a cabeça caber. */
@@ -127,13 +137,13 @@ export class Scene {
     this.sky = new Sky(pet);
     this.jet = new Jet(this.front);
     this.calm = calm;
-    app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.meadow, this.sky.cover, this.world, this.sky.air);
+    app.stage.addChild(this.sky.back, this.horizon, this.sky.hills, this.soil, this.ground, this.meadow, this.sky.cover, this.world, this.sky.air, this.curtain);
     this.yard.sortableChildren = true;
     // Sombra e luz só caem no gramado: nem no céu, nem no corte do chão.
     const floor = new Graphics().rect(-20, -DEEP - 2, pet.width + 40, DEEP + 5).fill(0xffffff), low = new Container();
     low.addChild(this.casts, this.pools, this.shade, floor);
     low.mask = floor;
-    this.world.addChild(this.flat, this.grid, this.water, this.ripple, low, this.yard, this.glow, this.veil, this.front, this.reading);
+    this.world.addChild(this.room.back, this.room.holes, this.flat, this.grid, this.water, this.ripple, low, this.yard, this.glow, this.veil, this.front, this.reading);
     // Virado de cabeça para baixo em torno do chão, e meio transparente.
     const pane = new Container();
     pane.addChild(this.hull, this.glass, this.glassMask);
@@ -155,14 +165,15 @@ export class Scene {
     if (cssW < 1 || cssH < 1) return;
     this.box = [cssW, cssH, dpr];
     // Outra tela ou outro tamanho pode não ter este passo: fica no mais próximo.
-    const [far, near] = this.range(), zoom = Math.min(near + 1, Math.max(far, near + this.step));
+    const [far, near] = this.range(), zoom = this.showing === 'home' ? near : Math.min(near + 1, Math.max(far, near + this.step));
     this.w = Math.ceil((cssW * dpr) / zoom);
     this.h = Math.ceil((cssH * dpr) / zoom);
     this.scale = zoom / dpr;
     this.app.renderer.resize(this.w, this.h);
     this.app.canvas.style.width = `${this.w * this.scale}px`;
     this.app.canvas.style.height = `${this.h * this.scale}px`;
-    this.camera.resize(this.w, this.pet.width);
+    this.camera.resize(this.w, this.showing === 'home' ? roomW(this.pet.den) : this.pet.width);
+    this.curtain.clear().rect(0, 0, this.w + 2, this.h + 2).fill(0x1a1c2c);
     this.sky.resize(this.w, this.h, FLOOR + DEEP);
     this.ground.width = this.meadow.width = this.w;
     this.ground.height = 20;
@@ -194,22 +205,68 @@ export class Scene {
     this.pet.headroom = this.h - this.floor - this.pet.z;
   }
 
+  /** O lugar que se vê, ou que vai se ver assim que a cortina fechar. */
+  get viewing(): Place { return this.want; }
+  /** Mostra o quintal ou o lado de dentro. */
+  look(at: Place): void { if (at === 'yard' || this.pet.den) this.want = at; }
+  /** Vai direto, sem cortina: ao abrir o jogo. */
+  jump(at: Place): void { this.look(at); if (this.want !== this.showing) this.swap(); this.shut = 0; }
+  /** Troca o cenário, com a cortina fechada. O que era do outro lugar some, e cada lugar mostra o seu de novo. */
+  private swap(): void {
+    this.showing = this.want;
+    const home = this.showing === 'home';
+    for (const s of this.sprites.values()) s.visible = false;
+    for (const g of [this.wave, this.spray, this.peeks, this.gnat, this.glow, this.veil, this.pools, this.water, this.ripple, this.reading, this.glints]) g.clear();
+    for (const b of this.bits) b.s.destroy();
+    this.bits = [];
+    this.room.back.visible = this.room.holes.visible = home;
+    this.flat.visible = this.casts.visible = !home;
+    // Dentro, a chuva e a neve só se veem pela porta e pela janela.
+    this.sky.air.mask = home ? this.room.holes : null;
+    this.sky.roof = null;
+    this.sky.dome = null;
+    this.placed.clear();
+    this.wasAt.clear();
+    this.rise = 0;
+    this.fit(...this.box);
+    this.camera.reset();
+  }
+  /** Acompanha quem passa a porta, se a vista já estava com ele, de perto; e move a cortina. */
+  private follow(dt: number): void {
+    const p = this.pet;
+    if (p.crossing && this.showing === p.where && this.want === this.showing && (this.step >= 0 || this.showing === 'home') && !this.arranging) this.want = p.crossing;
+    if (this.showing === 'home' && !p.den) this.want = 'yard';
+    if (this.want !== this.showing) { this.shut = Math.min(1, this.shut + dt / 0.55); if (this.shut >= 1) this.swap(); }
+    else this.shut = Math.max(0, this.shut - dt / 0.7);
+    this.curtain.visible = this.shut > 0;
+    this.curtain.alpha = this.shut * this.shut * (3 - 2 * this.shut);
+  }
+  /** Onde ele aparece neste cenário. Dormindo lá dentro, também se vê pelo vão da porta, de fora. Nulo quando está do outro lado. */
+  private seat(): { x: number; z: number } | null {
+    const p = this.pet;
+    if (p.where === this.showing) return p;
+    if (this.showing === 'home') return null;
+    return Math.abs(p.x - p.bedX) < 14 && Math.abs(p.z - BAL.room.bed) < 8 ? { x: p.x - p.bedX + p.yardBed, z: p.z - BAL.room.bed + LANE.bed } : null;
+  }
   /** Da posição na caixa para a cena. `y` é a altura acima do chão. */
   toWorld(cssX: number, cssY: number): { x: number; y: number } { return { x: cssX / this.scale - this.world.x, y: this.world.y - cssY / this.scale }; }
   /** Da cena para a caixa: o contrário de `toWorld`. */
   toCss(x: number, y: number): { x: number; y: number } { return { x: (x + this.world.x) * this.scale, y: (this.world.y - y) * this.scale }; }
   /** O que há neste ponto. */
-  at(cssX: number, cssY: number): 'pet' | 'egg' | 'suitor' | null {
-    const { x, y } = this.toWorld(cssX, cssY), p = this.pet, tall = p.build.tall, s = p.suitor;
+  at(cssX: number, cssY: number): 'pet' | 'egg' | 'suitor' | 'door' | null {
+    const { x, y } = this.toWorld(cssX, cssY), p = this.pet, tall = p.build.tall, s = p.suitor, me = this.seat();
+    const on = !!me && Math.abs(x - me.x) < p.build.reach * 1.3 && y > p.y + me.z - 4 && y < p.y + me.z + tall;
+    if (this.showing === 'home') return on ? 'pet' : Math.abs(x - BAL.room.door) < 18 && y > DEEP - 2 && y < DEEP + 40 ? 'door' : null;
     if (p.egg && p.act !== 'farewell' && Math.abs(x - p.egg.x) < 11 && y > LANE.egg - 4 && y < LANE.egg + 26) return 'egg';
     if (s && Math.abs(x - s.x) < p.sp.build.adult.reach && y > s.y + s.z - 4 && y < s.y + s.z + p.sp.build.adult.tall * 0.8) return 'suitor';
-    return Math.abs(x - p.x) < p.build.reach * 1.3 && y > p.y + p.z - 4 && y < p.y + p.z + tall ? 'pet' : null;
+    return on ? 'pet' : p.den && !this.arranging && Math.abs(x - BED_X - 2) < DEN.open.w / 2 && y > LANE.den - 2 && y < LANE.den + DEN.tall[p.den - 1] ? 'door' : null;
   }
 
   /** Onde a mão toca nele. */
   touch(cssX: number, cssY: number): Part { return this.rig.part(cssX / this.scale, cssY / this.scale); }
   /** O objeto que está neste ponto, se ele puder brincar com ele. O da frente ganha. */
   thing(cssX: number, cssY: number): Placed | null {
+    if (this.showing === 'home') return null;
     const { x, y } = this.toWorld(cssX, cssY), p = this.pet;
     for (const o of [...p.yard].sort((a, b) => a.z - b.z)) { const a = artDef(`home/${o.id}`); if (y > o.z && y < o.z + a.h && Math.abs(x - o.x) < a.w / 2 && playOf(p, o.id)) return o; }
     return null;
@@ -239,17 +296,20 @@ export class Scene {
   update(dt: number): void {
     this.t += dt;
     const now = new Date(), hour = this.hour ?? now.getHours() + now.getMinutes() / 60, { night, dusk } = light(hour);
+    this.follow(dt);
+    const home = this.showing === 'home', me = this.seat();
     const goal = this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR;
     if (Math.abs(goal - this.floor) > 0.2) { this.floor += (goal - this.floor) * (this.calm ? 1 : Math.min(1, dt * 9)); this.place(); }
-    const q = this.pet, up = Math.max(0, Math.min(DEEP, q.z + q.y + q.build.tall * q.life.size + this.floor + 8 - this.h));
+    const q = this.pet, up = !me ? 0 : Math.max(0, Math.min(DEEP, me.z + q.y + q.build.tall * q.life.size + this.floor + 8 - this.h));
     if (Math.abs(up - this.rise) > 0.3) { this.rise += (up - this.rise) * (this.calm ? 1 : Math.min(1, dt * 2)); this.place(); }
     const hand = this.arranging;
     // Arrumando, a vista segue o objeto na mão; sem nenhum, fica onde está.
-    if (!hand) this.camera.follow(q.x, q.facing, dt, this.calm); else this.camera.follow(hand.o ? hand.x : this.camera.x + this.w / 2, 0, dt, this.calm);
+    if (!hand) this.camera.follow(me ? me.x : home ? BAL.room.door : BED_X, me ? q.facing : 0, dt, this.calm); else this.camera.follow(hand.o ? hand.x : this.camera.x + this.w / 2, 0, dt, this.calm);
     this.sky.cam = Math.round(this.camera.x);
     this.world.x = this.horizon.x = -this.sky.cam;
     this.ground.tilePosition.x = this.meadow.tilePosition.x = -this.sky.cam;
-    q.seen = { x0: this.camera.x, x1: this.camera.x + this.w };
+    q.seen = { x0: Math.max(0, this.camera.x), x1: Math.min(home ? roomW(q.den) : q.width, this.camera.x + this.w) };
+    q.seenAt = this.showing;
     q.month = this.month;
     const seasons = this.seasons = q.seasons, ground = turned(seasons, 5);
     if (ground !== this.lawn) { this.lawn = ground; this.meadow.texture = tex('bg/meadow', ground === 'summer' ? '' : `season:grass-${ground}`); this.ground.texture = tex('bg/ground', ground === 'summer' ? '' : `season:grass-${ground}`); }
@@ -259,17 +319,13 @@ export class Scene {
 
     this.water.clear();
     this.drawGrid();
-    this.findLamps(night);
-    this.furniture(dt);
+    if (home) this.interior(dt, night); else { this.findLamps(night); this.furniture(dt); }
     this.pets(dt);
-    this.carried();
-    this.lights(night, dusk);
-    this.book(night, dusk, dt);
+    if (home) { this.glow.clear(); this.veil.clear(); } else this.lights(night, dusk);
+    if (me === q) this.carried();
+    if (q.where === this.showing) this.book(night, dusk, dt); else { this.reading.clear(); this.show('book', 'thing/book', null); this.show('candle', 'thing/candle', null); }
     this.particles(dt);
-    this.puddles();
-    this.aura();
-    this.dome();
-    this.overhead();
+    if (!home) { this.puddles(); if (q.where === 'yard') { this.aura(); this.dome(); } else this.veil.clear(); this.overhead(); }
     const p = this.pet;
     this.jet.update(dt, p, this.rig.mouth(), p.force * p.life.size * this.puff, this.sky.amount.wind, this.calm);
   }
@@ -361,6 +417,35 @@ export class Scene {
   /** Altura da nuvem sobre o chão: encostada no alto, sem sair da tela. */
   private get cloudY(): number { return this.world.y - 8; }
 
+  /** O que está nas mãos ou no chão perto dele, seja onde for: a bolinha e a comida. */
+  private things(dt: number): void {
+    const p = this.pet;
+    if (p.where !== this.showing) { this.show('ball', 'thing/ball', null); this.show('food', p.sp.food, null); this.show('food-front', p.sp.food, null, 1, '', 'front'); return; }
+    const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6, z: p.ball.z });
+    if (ball && p.ball) ball.rotation += (p.ball.vx * dt) / 6;
+    const treat = p.act === 'treat' && p.step === 0;
+    this.food(treat ? `treat/${p.treat || 'chili'}` : { '': p.sp.food, roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs', bone: 'thing/bone' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0, z: p.z } : p.meat, treat ? 1.8 : 2.8);
+  }
+  /** Lá dentro: a caminha, o tesouro e o que estiver no chão. */
+  private interior(dt: number, night: number): void {
+    const p = this.pet, { bed } = p.decor, age = p.life.stage, wide = BAL.bed[age][0];
+    // De dia, claro e um pouco mais quente que fora; à noite, penumbra, com a luz da lanterna.
+    const one = (day: number, late: number) => Math.round(day + (late - day) * night), base = this.inner = (one(255, 176) << 16) | (one(250, 166) << 8) | one(242, 196), lamp = this.room.lamp(p);
+    this.lamps = night > 0.05 ? [{ x: lamp.x, z: DEEP - 4, r: 96, k: night * 0.9, color: 0xffcd75 }] : [];
+    this.pools.clear();
+    // A luz dela também se deita no chão.
+    for (const l of this.lamps) for (const [k, a] of [[1, 0.05], [0.72, 0.06], [0.46, 0.08]]) this.pools.ellipse(l.x, -DEEP + 16, l.r * k * 0.8, 18 * k).fill({ color: l.color, alpha: a * l.k });
+    this.room.draw(p, night, this.sky.rays.alpha > 0 && night < 0.5 ? Math.min(1, this.sky.rays.alpha * 5) : 0, base, this.t, this.calm);
+    this.bedW = !this.bedW || this.calm ? wide : this.bedW + Math.max(-30 * dt, Math.min(30 * dt, wide - this.bedW));
+    const grown = this.bedW / wide, light = (s: Sprite | null, x: number, z: number) => { if (s) s.tint = this.lit(base, x, z); };
+    const pillow = this.show('bed', `${bed ? `home/${bed}` : 'thing/bed'}${age === 'baby' ? '' : `-${age}`}`, { x: roomBed(p), y: -3 + this.float, z: BAL.room.bed });
+    pillow?.scale.set(grown * (1 + 0.08 * p.squash), grown * (1 - 0.3 * p.squash));
+    light(pillow, roomBed(p), BAL.room.bed);
+    light(this.show('hoard', `thing/hoard-${Math.max(1, p.hoard)}`, p.hoard ? { x: roomGold(p), y: -2, z: BAL.room.gold } : null), roomGold(p), BAL.room.gold);
+    this.things(dt);
+  }
+  private inner = 0xffffff;
+
   private placed = new Set<string>();
   private furniture(dt: number): void {
     const p = this.pet, e = p.egg, { bed } = p.decor, seen = new Set<string>();
@@ -438,12 +523,9 @@ export class Scene {
       const h = p.tufts[i], s = this.show(`tuft${i}`, 'thing/grass', h > 0.04 ? { x, y: -1, z: BAL.world.tufts[i] } : null, 1, '', 'home');
       s?.scale.set(0.55 + 0.45 * h, h);
     });
+    this.things(dt);
     const m = p.mouse;
     this.show('mouse', Math.floor(this.t * 9) % 2 ? 'thing/mouse-1' : 'thing/mouse-2', m, m && m.vx < 0 ? -1 : 1);
-    const ball = this.show('ball', 'thing/ball', p.ball && { x: p.ball.x, y: p.ball.y + 6, z: p.ball.z });
-    if (ball && p.ball) ball.rotation += (p.ball.vx * dt) / 6;
-    const treat = p.act === 'treat' && p.step === 0;
-    this.food(treat ? `treat/${p.treat || 'chili'}` : { '': p.sp.food, roast: 'thing/meat', freeze: 'thing/meat-ice', toast: 'thing/meat-toast', herbs: 'thing/meat-herbs', bone: 'thing/bone' }[p.meat?.prep ?? ''], treat ? { x: p.x + p.facing * (p.reach + 2), y: 0, z: p.z } : p.meat, treat ? 1.8 : 2.8);
     for (let i = 0; i < 8; i++) this.show(`coin${i}`, 'thing/coin', p.drops[i] ?? null);
     for (let i = 0; i < 2; i++) {
       // Na primavera, uma borboleta passa de vez em quando, mesmo sem o poder.
@@ -507,7 +589,7 @@ export class Scene {
   private gone(r: Rig, x: number, z = 0): number { const [x0, z0] = this.wasAt.get(r) ?? [x, z], d = Math.hypot(x - x0, z - z0); this.wasAt.set(r, [x, z]); return d > 12 ? 0 : d; }
   private wasAt = new Map<Rig, [number, number]>();
   /** Há algo se mexendo além da respiração? O laço usa para escolher o ritmo. */
-  get lively(): boolean { return !!this.arranging?.o || this.rig.changing || this.camera.moving || this.bits.some((b) => b.life > 0 && b.kind !== 'zzz') || Math.abs((this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR) - this.floor) > 0.2 || Math.abs(Number(this.pet.act === 'bathe' || this.pet.drift > 0) - this.aside) > 0.02; }
+  get lively(): boolean { return this.shut > 0 || !!this.arranging?.o || this.rig.changing || this.camera.moving || this.bits.some((b) => b.life > 0 && b.kind !== 'zzz') || Math.abs((this.barHeight ? Math.max(FLOOR, this.barHeight / this.scale + 3) : FLOOR) - this.floor) > 0.2 || Math.abs(Number(this.pet.act === 'bathe' || this.pet.drift > 0) - this.aside) > 0.02; }
   /** A bolinha na boca: quem diz onde ela está é a montagem, e por isso só depois de ela se mexer. */
   private carried(): void {
     const p = this.pet, ball = this.sprites.get('ball');
@@ -518,7 +600,7 @@ export class Scene {
     ball.zIndex = this.order(p.z, 3);
   }
   private pets(dt: number): void {
-    const p = this.pet, f = p.farness, root = this.rig.root;
+    const p = this.pet, f = p.farness, root = this.rig.root, home = this.showing === 'home', me = this.seat(), at = me ?? p, base = home ? this.inner : this.sky.ambient;
     // Ao partir, encolhe rumo às montanhas, por trás delas.
     const parent = f > 0.35 ? this.horizon : this.yard;
     const ease = f * f * (3 - 2 * f);
@@ -528,17 +610,16 @@ export class Scene {
       r.position.set(Math.round(x0 + (aim - x0) * ease), Math.round(-(y0 + z + ease * 52) + (parent === this.horizon ? this.world.y : 0)));
       if (k !== 1) r.scale.set(r.scale.x * k, r.scale.y * k);
     };
-    const view: View = { way: f > 0 && !p.flies ? 1 : p.way, gaze: p.gaze, gone: this.gone(this.rig, p.x, p.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting };
+    const view: View = { way: f > 0 && !p.flies ? 1 : p.way, gaze: p.gaze, gone: this.gone(this.rig, at.x, at.z), pose: p.pose, facing: p.facing, mood: p.mood, act: p.act, worn: p.worn, react: p.react, life: p.life, prey: p.mouse ? Math.abs(p.mouse.x - p.x) : undefined, flush: p.flushT > 0, bite: this.bite(), expecting: p.expecting };
     this.rig.update(view, dt);
     this.puff += ((p.puffy?.to ?? 1) - this.puff) * Math.min(1, dt * 2.5);
-    away(root, p.x, p.y, p.z, this.camera.x + this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
+    away(root, at.x, p.y, at.z, this.camera.x + this.w * 0.82, (1 - 0.86 * ease) * (Math.abs(this.puff - 1) < 0.01 ? 1 : this.puff));
     // Na lagoa, afunda aos poucos conforme entra, e sobe ao sair.
     const deep = p.wading ? Math.min(1, (p.x - p.shore) / 10) * Math.min(7, p.build.tall * p.life.size * 0.22) : 0;
     this.sink += (deep - this.sink) * Math.min(1, dt * 6);
     if (this.sink > 0.3) root.y += Math.round(this.sink);
     root.y -= Math.round(this.float);
-    this.mirrored(view, dt);
-    this.sipping(dt);
+    if (home) this.glass.visible = false; else { this.mirrored(view, dt); this.sipping(dt); }
     // O bichinho: um corpo escuro e uma asa clara, do tamanho de dois pixels.
     const gnat = p.gnat;
     this.gnat.clear();
@@ -546,12 +627,12 @@ export class Scene {
     const bird = p.bird;
     if (bird) { const x = Math.round(bird.x), y = -Math.round(bird.y), up = !this.calm && this.t % 3 < 0.5 ? 0 : 1, fade = Math.min(1, p.t, (15 - p.t)); this.gnat.zIndex = this.order(p.z, 6); this.gnat.rect(x - 2, y - up, 2, 1).rect(x, y, 1, 1).rect(x + 1, y - up, 2, 1).fill({ color: 0x333c57, alpha: fade }); }
     if (gnat) { this.gnat.zIndex = this.order(p.z, 6); this.gnat.rect(Math.round(gnat.x), -Math.round(gnat.y + gnat.z), 2, 1).fill(0x1a1c2c).rect(Math.round(gnat.x), -Math.round(gnat.y + gnat.z) - 1, 1, 1).fill(0xf4f4f4); }
-    this.veil.y = this.reading.y = -p.z;
+    this.veil.y = this.reading.y = -at.z;
 
     // A parceira: deitada no ninho, ao lado na despedida, e atrás dele rumo ao horizonte.
     const m = p.egg?.mate, goal = p.mateGoal;
-    this.mate.root.visible = !!m?.here;
-    if (m?.here) {
+    this.mate.root.visible = !!m?.here && !home;
+    if (m?.here && !home) {
       const moving = goal !== null && Math.abs(goal - m.x) > 1, leaving = p.act === 'farewell';
       const pose = moving || (leaving && p.step === 2) ? 'walk' : leaving ? (p.step === 1 ? 'hop' : 'look') : 'lie';
       // No ninho, fica de frente para quem cuida dela; na despedida, olha para o horizonte.
@@ -568,23 +649,27 @@ export class Scene {
       this.chick.root.zIndex = this.order(LANE.egg, 3);
     }
     // Ainda no ovo: só o ovo aparece.
-    root.visible = !(p.unborn && (p.act === 'unborn' || p.step === 0));
+    root.visible = !!me && !(p.unborn && (p.act === 'unborn' || p.step === 0));
+    // No vão da porta, visto de fora, surge e some devagar.
+    const arch = !!me && me !== p;
+    this.inArch = arch ? Math.min(1, this.inArch + dt / 0.8) : 0;
+    root.alpha = arch ? this.inArch : 1;
     this.shade.clear();
     const wide = (p.build.tall / 48) * 13 * this.puff;
     // Dentro de casa ou na água, só a de contato.
     const high = (q: number) => q * 0.62 * this.puff;
-    if (f < 0.3 && root.visible) this.shadow(p.x, p.y, p.z, wide, p.indoors || p.wading ? 0 : high(p.build.tall * p.life.size), 1 - f * 3);
-    if (m?.here && f < 0.3) this.shadow(m.x, 0, LANE.egg + 2, wide, high(p.sp.build.adult.tall) * 0.6, 1 - f * 3);
+    if (f < 0.3 && root.visible) this.shadow(at.x, p.y, at.z, wide, p.indoors || p.wading ? 0 : high(p.build.tall * p.life.size), 1 - f * 3);
+    if (m?.here && !home && f < 0.3) this.shadow(m.x, 0, LANE.egg + 2, wide, high(p.sp.build.adult.tall) * 0.6, 1 - f * 3);
     // Cada bicho recebe a luz da hora e a das lâmpadas por perto.
-    root.tint = this.lit(this.sky.ambient, p.x, p.z);
+    root.tint = this.lit(base, at.x, at.z);
     this.mate.root.tint = this.chick.root.tint = this.lit(this.sky.ambient, p.eggX, LANE.egg);
     this.gleam(this.rig, p.life, 0);
-    if (m?.here) this.gleam(this.mate, m, 2.5);
+    if (m?.here && !home) this.gleam(this.mate, m, 2.5);
     if (born) this.gleam(this.chick, born, 6, 'baby');
     this.guests.forEach((g, i) => {
       const v = p.visitors[i];
-      g.root.visible = !!v;
-      if (!v) return;
+      g.root.visible = !!v && !home;
+      if (!v || home) return;
       g.update({ way: v.way, gone: this.gone(g, v.x, v.z), pose: v.pose, facing: v.facing, mood: 'happy', act: 'rest', worn: v.worn ?? {}, react: null, life: v.life }, dt);
       this.gleam(g, v.life, 4 + i * 3);
       g.root.position.set(Math.round(v.x), -Math.round(v.y + v.z));
@@ -818,7 +903,7 @@ export class Scene {
     const g = this.shade, r = this.sky.rays, bx = Math.round(x + y * r.dx), by = -Math.round(z - y * r.dy), w = Math.max(4, wide - y * 0.2);
     // A de contato existe sempre: é ela que prende as patas ao chão.
     g.ellipse(Math.round(x), -Math.round(z), w, 2).fill({ color: 0x1a1c2c, alpha: 0.2 * k * Math.max(0.25, 1 - y / 40) });
-    if (r.alpha < 0.02) return;
+    if (r.alpha < 0.02 || this.showing === 'home') return;
     const tx = tall * r.dx, ty = tall * r.dy, pts: number[] = [];
     for (let i = 0; i <= 8; i++) { const q = Math.PI + (i / 8) * Math.PI; pts.push(bx + Math.cos(q) * w, by + Math.sin(q) * 2); }
     for (let i = 0; i <= 8; i++) { const q = (i / 8) * Math.PI; pts.push(bx + tx + Math.cos(q) * w * 0.62, by + ty + Math.sin(q) * 3); }
@@ -872,7 +957,7 @@ export class Scene {
   }
 
   private particles(dt: number): void {
-    for (const f of this.pet.fx.splice(0)) if (!this.calm || KEPT.has(f.kind)) this.spawn(f);
+    for (const f of this.pet.fx.splice(0)) if (this.pet.where === this.showing && (!this.calm || KEPT.has(f.kind))) this.spawn(f);
     this.bits = this.bits.filter((b) => {
       b.life -= dt;
       b.vy += b.g * dt;

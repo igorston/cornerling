@@ -36,6 +36,7 @@ export function demo(pet: Pet, scene: Scene, host: HTMLElement, setSky: (s: Sky)
     ['Pastar', () => { ready(); pet.needs.food = 40; pet.tufts[1] = 1; pet.begin('graze'); }, pet.sp.diet === 'graze'],
     ['Comer', () => { ready(); pet.needs.food = 40; pet.patience.stress = 0; pet.ask('feed'); }],
     ['Beber', () => { ready(); pet.needs.water = 40; if (pet.weather?.kind === 'snow') { pet.iced = true; pet.thawed = false; } pet.begin('drink'); }],
+    ['Entrar em casa', () => { ready(); pet.decor = { ...pet.decor, den: 'den-1' }; pet.begin(pet.where === 'home' ? 'exit' : 'inside'); }],
     ['Voltar ao dia', () => { weather(false); scene.hour = 12; ready('sit'); }],
   ];
   const scenes = all.filter(([, , ok]) => ok !== false);

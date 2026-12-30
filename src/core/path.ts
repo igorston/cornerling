@@ -12,7 +12,7 @@ const WIDE = 7, DEEP = 2;
 /** O que se contorna: a base de cada objeto em terra, menos o tapete e o varal, e menos o que já cerca a saída ou a chegada. */
 function boxes(p: Pet, a: Spot2, b: Spot2): Box[] {
   const inside = (q: Spot2, o: Box) => q.x > o.x0 && q.x < o.x1 && q.z > o.z0 && q.z < o.z1;
-  return p.yard.flatMap((o): Box[] => {
+  return p.around.flatMap((o): Box[] => {
     const it = itemById(o.id);
     if (!it || it.loose || it.spot !== 'land') return [];
     const [w, d] = it.base ?? [16, 8];
@@ -22,7 +22,7 @@ function boxes(p: Pet, a: Spot2, b: Spot2): Box[] {
 /** A fileira livre mais perto de `z` em um ponto, ou em vários ao mesmo tempo: ninguém para dentro de um objeto. Com uma folga, porque a chegada não é exata. */
 export function openLane(p: Pet, x: number | number[], z: number): number {
   const xs = [x].flat();
-  const all = p.yard.flatMap((o) => { const it = itemById(o.id), [w, d] = it?.base ?? [16, 8]; return it && !it.loose && it.spot === 'land' && xs.some((q) => Math.abs(q - o.x) < w / 2 + WIDE) ? [{ z0: o.z - d / 2 - DEEP - 2, z1: o.z + d / 2 + DEEP + 2 }] : []; });
+  const all = p.around.flatMap((o) => { const it = itemById(o.id), [w, d] = it?.base ?? [16, 8]; return it && !it.loose && it.spot === 'land' && xs.some((q) => Math.abs(q - o.x) < w / 2 + WIDE) ? [{ z0: o.z - d / 2 - DEEP - 2, z1: o.z + d / 2 + DEEP + 2 }] : []; });
   const tries = [z, ...all.flatMap((o) => [o.z0, o.z1])].filter((q) => q >= 0 && q <= BAL.world.deep && !all.some((o) => q > o.z0 && q < o.z1));
   return tries.sort((a, b) => Math.abs(a - z) - Math.abs(b - z))[0] ?? z;
 }

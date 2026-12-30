@@ -2,6 +2,7 @@ import type { ArtDef } from '../../art/manifest';
 import type { Px } from '../../art/px';
 import type { Stage } from '../species';
 import { den, DEN_ART } from './den';
+import { room, ROOM_ART } from './room';
 import { finish } from './fur';
 import { body, bodyTurned, FACES, FRONTS, GROW, HEAD, head, headBox, headTurned, leg, nest, type Face, type Front } from './parts';
 
@@ -36,6 +37,7 @@ function pieces(stage: Stage): ArtDef[] {
 export const ART: ArtDef[] = [
   ...(['baby', 'teen', 'adult'] as const).flatMap(pieces),
   ...DEN_ART,
+  ...ROOM_ART,
   { id: 'capybara/egg', w: 30, h: 11, ox: 0.5, oy: 1, prompt: 'a low round nest of soft green grass, side view, empty', note: 'ninho de capim, onde o filhote nasce' },
   { id: 'capybara/egg-cracked', w: 30, h: 11, ox: 0.5, oy: 1, from: { id: 'capybara/egg', area: [0, 0, 30, 6] }, prompt: 'a low round nest of soft green grass with three tiny yellow flowers, side view', note: 'ninho pronto: o filhote vai nascer' },
 ];
@@ -43,6 +45,7 @@ export const ART: ArtDef[] = [
 /** `path`: idade e peça, como `baby/head-happy`, ou o ninho. */
 export function draw(path: string): Px {
   if (path.startsWith('den-')) return den(path);
+  if (path.startsWith('room-')) return room(path);
   if (path === 'egg' || path === 'egg-cracked') return nest(path === 'egg-cracked');
   const [stage, name] = path.split('/') as [Stage, string];
   return finish(piece(stage, name), name);

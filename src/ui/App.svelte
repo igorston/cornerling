@@ -71,7 +71,8 @@
   <!-- O tempo de agora: o ícone fica sempre à vista, e o nome aparece com a barra, se houver lugar. -->
   <div class="sky frame" role="img" aria-label={`${TXT.weather.now}: ${skyLine()}`} title={`${TXT.weather.now}: ${skyLine()}`}>{#if ui.open && !ui.step && !ui.tip}<span>{TXT.weather.names[ui.sky]}</span>{/if}<img src={artUrl(`icon/sky-${ui.sky}`)} alt="" /></div>
   </div>
-  {#if ui.open && !ui.screen}<button type="button" class="btn quiet lens" aria-label={ui.wide ? TXT.zoomIn : TXT.zoomOut} title={`${ui.wide ? TXT.zoomIn : TXT.zoomOut}${prefs.keys ? (ui.wide ? ' (+)' : ' (-)') : ''}`} onclick={() => act.zoom(0)}><img src={artUrl(ui.wide ? 'icon/zoom-in' : 'icon/zoom-out')} alt="" /></button>{/if}
+  {#if ui.open && !ui.screen && (ui.den || ui.inside)}<button type="button" class="btn quiet lens" class:next={!ui.inside} aria-label={ui.inside ? TXT.goOut : TXT.goIn} title={`${ui.inside ? TXT.goOut : TXT.goIn}${prefs.keys ? ' (C)' : ''}`} onclick={() => act.door()}><img src={artUrl(ui.inside ? 'icon/outdoors' : 'icon/indoors')} alt="" /></button>{/if}
+  {#if ui.open && !ui.screen && !ui.inside}<button type="button" class="btn quiet lens" aria-label={ui.wide ? TXT.zoomIn : TXT.zoomOut} title={`${ui.wide ? TXT.zoomIn : TXT.zoomOut}${prefs.keys ? (ui.wide ? ' (+)' : ' (-)') : ''}`} onclick={() => act.zoom(0)}><img src={artUrl(ui.wide ? 'icon/zoom-in' : 'icon/zoom-out')} alt="" /></button>{/if}
   <Bar {act} />
   {#if ui.menu}
     <div class="outside" aria-hidden="true" onpointerdown={outside}></div>
@@ -104,6 +105,8 @@
   .top { position: absolute; inset: 6px 6px auto; display: flex; align-items: flex-start; gap: 6px; pointer-events: none; }
   .sky { flex: none; display: flex; align-items: center; gap: 6px; margin: 2px; padding: 2px 3px; font: var(--px)/1.2 var(--pix); pointer-events: auto; cursor: default; }
   .sky span { padding-left: 5px; }
+  /* A casinha fica ao lado da lupa. */
+  .lens.next { right: calc(var(--px) + 26px) !important; }
   .lens { position: absolute; right: 6px; top: calc(var(--px) + 22px); display: grid; place-items: center; width: calc(var(--px) + 14px); padding: 0; }
   .alerts { flex: 1; min-width: 0; align-items: flex-start; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; }
   .alerts .btn { display: flex; align-items: center; gap: 6px; pointer-events: auto; }

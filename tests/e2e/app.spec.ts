@@ -1323,3 +1323,72 @@ test('cachorro: traz a bolinha na boca, desenterra o osso, e a arte de cada um s
   expect(out.fun).toBeGreaterThan(60);
   expect(errors).toEqual([]);
 });
+
+for (const kind of KINDS) test(`casinha por dentro: a vista entra e sai com ele, sem salto de brilho, e o quintal não vaza: ${kind}`, async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${FILE}?debug=1&pet=${kind}`); await ready(page);
+  const out = await pet(page, (p, s) => {
+    const w = window as any; w.__speed(0); w.__sky('clear');
+    Object.assign(p, { traveler: true, pauseEvery: 0, sceneWait: 1e6, coinWait: 1e6, visitors: [], must: [], decor: { den: 'den-1' }, needs: { food: 80, water: 80, energy: 50, fun: 80 }, x: 90, z: 8 });
+    s.hour = 12; s.camera.reset();
+    const c = document.createElement('canvas'); c.width = 24; c.height = 12; const g = c.getContext('2d', { willReadFrequently: true })!;
+    const light = () => { s.app.render(); g.drawImage(s.app.canvas, 0, 0, 24, 12); const d = g.getImageData(0, 0, 24, 12).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return n / (24 * 12 * 255); };
+    let last = light(), jump = 0; const seen: string[] = [];
+    const step = (n: number, stop: () => boolean) => { for (let i = 0; i < n && !stop(); i++) { p.hour = 12; p.update(1 / 30); s.update(1 / 30); const l = light(); jump = Math.max(jump, Math.abs(l - last)); last = l; const k = `${p.where}/${s.showing}`; if (seen.at(-1) !== k) seen.push(k); } };
+    s.update(1 / 30); last = light();
+    p.begin('sleep'); step(1500, () => p.asleep && s.shut === 0);
+    const inside = { where: p.where, showing: s.showing, asleep: p.asleep, visible: s.rig.root.visible, yard: ['den', 'tuft0', 'blade3'].some((k) => s.sprites.get(k)?.visible), at: Math.abs(s.rig.root.x - p.x) };
+    // A pessoa volta sozinha para o quintal: ele aparece dormindo no vão da porta.
+    s.look('yard'); step(120, () => false);
+    const arch = { showing: s.showing, visible: s.rig.root.visible, alpha: s.rig.root.alpha, x: s.rig.root.x, den: s.sprites.get('den').visible };
+    s.look('home'); step(120, () => false);
+    // Com sede, sai, e a vista vai junto.
+    p.needs.water = 20; p.ask('water'); step(3000, () => p.act === 'drink' && p.step === 1 && s.shut === 0);
+    return { inside, arch, jump, seen, end: [p.where, s.showing, p.act], back: s.sprites.get('den').visible };
+  });
+  expect(out.inside).toMatchObject({ where: 'home', showing: 'home', asleep: true, visible: true, yard: false });
+  expect(out.inside.at).toBeLessThan(3);
+  expect(out.arch).toMatchObject({ showing: 'yard', visible: true, alpha: 1, den: true });
+  expect(out.arch.x).toBeLessThan(60);
+  expect(out.end).toEqual(['yard', 'yard', 'drink']);
+  expect(out.back).toBe(true);
+  // Um quadro nunca muda mais que isto: a cortina fecha e abre aos poucos.
+  expect(out.jump).toBeLessThan(0.075);
+  expect(errors).toEqual([]);
+});
+
+test('casinha por dentro: porta, botão e tecla trocam a vista; clicar no chão o chama', async ({ page }) => {
+  const { errors, requests } = watchAll(page);
+  await page.goto(`${FILE}?debug=1&pet=dog`); await ready(page);
+  await pet(page, (p) => { Object.assign(p, { traveler: true, pauseEvery: 0, sceneWait: 1e6, coinWait: 1e6, needs: { food: 80, water: 80, energy: 80, fun: 80 }, x: 150, z: 8 }); p.life.name = 'Pipo'; const w = window as any; w.__prefs.steps = ['name', 'float', 'feed', 'water', 'play', 'pet']; w.__prefs.seen = ['drag', 'focus']; });
+  await page.locator('.stage').hover();
+  // Sem casinha, não há porta.
+  await expect(page.getByRole('button', { name: 'Ver dentro da casinha' })).toHaveCount(0);
+  await page.keyboard.press('c');
+  expect(await pet(page, (_, s) => s.viewing)).toBe('yard');
+  await pet(page, (p) => { p.decor = { den: 'den-1' }; p.begin('sit'); });
+  await page.getByRole('button', { name: 'Ver dentro da casinha' }).click();
+  await expect.poll(() => pet(page, (_, s) => s.showing)).toBe('home');
+  await page.waitForTimeout(900);
+  await page.locator('.stage').screenshot({ path: shot('45-casinha-vazia') });
+  // Chama lá para dentro: ele vem do quintal.
+  const box = (await page.locator('canvas').boundingBox())!, floor = await pet(page, (_, s) => s.toCss(100, 10));
+  await page.mouse.click(box.x + floor.x, box.y + floor.y);
+  await expect.poll(() => pet(page, (p) => p.where), { timeout: 40_000 }).toBe('home');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('c');
+  await expect.poll(() => pet(page, (_, s) => s.showing)).toBe('yard');
+  await page.waitForTimeout(800);
+  // Pela porta, com o mouse.
+  await pet(page, (_, s) => s.camera.reset());
+  await page.waitForTimeout(200);
+  const door = await pet(page, (_, s) => s.toCss(44, 58));
+  await page.mouse.click(box.x + door.x, box.y + door.y);
+  await expect.poll(() => pet(page, (_, s) => s.showing)).toBe('home');
+  await page.waitForTimeout(800);
+  const out = await pet(page, (_, s) => s.toCss(36, 60));
+  await page.mouse.click(box.x + out.x, box.y + out.y);
+  await expect.poll(() => pet(page, (_, s) => s.showing)).toBe('yard');
+  expect([errors, requests]).toEqual([[], []]);
+});

@@ -72,6 +72,8 @@ async function start(): Promise<void> {
   // A largura vem antes do estado salvo: é ela que diz onde as coisas cabem.
   scene.start(prefs.zoom);
   scene.fit(stage.clientWidth, stage.clientHeight, devicePixelRatio || 1);
+  // Fechou com ele dentro de casa, vendo de perto: abre lá dentro.
+  if (pet.where === 'home' && prefs.zoom >= 0) scene.jump('home');
   pet.load(pets[pet.sp.id]);
   // O primeiro de cada espécie nasce de um ovo, com o jeito sorteado. Na depuração, só com `&egg`.
   if (!pets[pet.sp.id] && (titled || q.has('egg'))) pet.startAsEgg();
@@ -120,6 +122,8 @@ async function start(): Promise<void> {
     ui.focusFor = pet.focus ? pet.focusFor : null;
     ui.canFloat = floating.supported;
     ui.wide = scene.zoom < 0;
+    ui.inside = scene.viewing === 'home';
+    ui.den = pet.den > 0;
     ui.sky = pet.seenSky;
     ui.skyLike = pet.climate ? pet.variant.feels[pet.climate].like : 0;
     ui.skyFrom = pet.weather ? 'power' : fixedSky || !prefs.city ? 'dream' : city.source;
@@ -168,6 +172,8 @@ async function start(): Promise<void> {
       const r = pet.ask(req, undefined, part);
       say(TXT.did[r]);
       if ((r === 'ok' || r === 'queued') && req !== 'sleep') mission(req);
+      // Quem pede um cuidado quer ver: a vista vai aonde ele está.
+      if (r !== 'broken' && scene.zoom >= 0) scene.look(pet.where);
       sync(); persist();
     },
     resume() { if (pet.unborn) ui.title = 'egg'; else act.enter(true); },
@@ -180,6 +186,7 @@ async function start(): Promise<void> {
     arrange(on) {
       if (on === ui.arrange) return;
       ui.menu = false; ui.screen = null;
+      if (on) scene.jump('yard');
       ui.arrange = on;
       scene.arranging = on ? { o: null, x: 0, z: 0, ok: true } : null;
       // Mostra o quintal inteiro enquanto arruma, e depois volta à vista que a pessoa usava.
@@ -211,7 +218,9 @@ async function start(): Promise<void> {
       return true;
     },
     boxOf: (o) => scene.boxOf(o),
-    zoom(by) { zoom(by || (scene.zoom < 0 ? -scene.zoom : -9)); },
+    door() { scene.look(scene.viewing === 'home' ? 'yard' : 'home'); sync(); loop.wake(); },
+    // De dentro, afastar a vista é sair para o quintal.
+    zoom(by) { if (scene.viewing === 'home') { if (by <= 0) act.door(); return; } zoom(by || (scene.zoom < 0 ? -scene.zoom : -9)); },
     play(id) { if (pet.playWith(id)) { ui.screen = null; say(TXT.called); } sync(); persist(); },
     treat(id) { const r = pet.giveTreat(id); sync(); persist(); return r; },
     swap(species) { persist(species); running = false; save.release(); location.reload(); },
@@ -318,25 +327,26 @@ async function start(): Promise<void> {
     if (e.pointerType === 'touch') { touch = 8; sync(); }
     if (e.target !== app.canvas || e.button !== 0 || ui.arrange) return;
     const at = local(e), what = scene.at(at.x, at.y), { x, y } = scene.toWorld(at.x, at.y);
-    if (what === 'egg') act.egg();
+    if (what === 'door') act.door();
+    else if (what === 'egg') act.egg();
     else if (what === 'suitor') act.court();
-    else if (pet.holdBall(x, y, true)) { toss = [{ x, y, at: e.timeStamp }]; app.canvas.setPointerCapture(e.pointerId); }
+    else if (pet.where === scene.viewing && pet.holdBall(x, y, true)) { toss = [{ x, y, at: e.timeStamp }]; app.canvas.setPointerCapture(e.pointerId); }
     else if (what === 'pet') { press = at; app.canvas.setPointerCapture(e.pointerId); }
     else if (pet.act !== 'ball' && scene.thing(at.x, at.y)) { const o = scene.thing(at.x, at.y)!; if (pet.playWith(o.id, o.n)) say(TXT.called); }
-    else if (pet.act === 'ball') { pet.ask('play', x); persist(); }
-    else if (pet.call(x, y)) say(TXT.called);
+    else if (pet.act === 'ball' && pet.where === scene.viewing) { pet.ask('play', x); persist(); }
+    else if (pet.call(x, y, scene.viewing)) say(TXT.called);
   });
   stage.addEventListener('pointermove', (e) => {
     const at = local(e), p = scene.toWorld(at.x, at.y);
-    if (e.pointerType === 'mouse' && e.target === app.canvas) pet.glimpse(p.x, p.y);
+    if (e.pointerType === 'mouse' && e.target === app.canvas && pet.where === scene.viewing) pet.glimpse(p.x, p.y);
     // Segura pelo meio do corpo, e não pelos pés.
     const hand = { x: p.x, y: Math.max(0, p.y - pet.z - pet.build.tall * 0.45) };
-    if (press && !carrying && Math.hypot(at.x - press.x, at.y - press.y) > 6 && pet.grab(hand.x, hand.y)) { carrying = true; say(TXT.held); queueMicrotask(sync); }
+    if (press && !carrying && pet.where === scene.viewing && Math.hypot(at.x - press.x, at.y - press.y) > 6 && pet.grab(hand.x, hand.y)) { carrying = true; say(TXT.held); queueMicrotask(sync); }
     if (carrying) pet.drag(hand.x, hand.y);
     if (toss) { if (pet.holdBall(p.x, p.y)) { toss.push({ x: p.x, y: p.y, at: e.timeStamp }); if (toss.length > 6) toss.shift(); } else toss = null; app.canvas.style.cursor = 'grabbing'; return; }
     const over = e.target === app.canvas ? scene.at(at.x, at.y) : null;
     app.canvas.style.cursor = carrying ? 'grabbing' : over === 'pet' ? 'grab' : over || (e.target === app.canvas && scene.thing(at.x, at.y)) ? 'pointer' : '';
-    if (Math.abs(p.x - pet.x) < 46) pet.notice();
+    if (over === 'pet' || (pet.where === scene.viewing && Math.abs(p.x - pet.x) < 46)) pet.notice();
     // Três viradas de uns 8 pixels, em pouco tempo, são um afago. Um só: a mão que continua ali não insiste.
     if (over === 'pet' && !press && !carrying && e.pointerType === 'mouse' && e.timeStamp > rub.rest) {
       const d = at.x - rub.x;
@@ -382,6 +392,7 @@ async function start(): Promise<void> {
     else if (n >= 1 && n <= REQS.length) act.ask(REQS[n - 1]);
     else if (n === 6 || key === 'f') act.focus(!pet.focus);
     else if (key === 'm') ui.menu = true;
+    else if (key === 'c' && pet.den) act.door();
     else if (key === '+' || key === '=') act.zoom(1);
     else if (key === '-' || key === '_') act.zoom(-1);
     else return;

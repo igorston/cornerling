@@ -2,6 +2,7 @@ import type { ArtDef } from '../../art/manifest';
 import { Px } from '../../art/px';
 import type { Stage } from '../species';
 import { den, DEN_ART } from './den';
+import { room, ROOM_ART } from './room';
 import { finish } from './skin';
 import { arm, body, bodyFront, FRONTS, GROW, head, headBack, headFront, leg, legBack, legFront, tail, tailBack, wing, WING_FORMS, wingBox, type Face, type Front, type WingForm } from './parts';
 
@@ -62,6 +63,7 @@ function pieces(stage: Stage): ArtDef[] {
 export const ART: ArtDef[] = [
   ...(['baby', 'teen', 'adult'] as const).flatMap(pieces),
   ...DEN_ART,
+  ...ROOM_ART,
   { id: 'dragon/egg', w: 20, h: 24, ox: 0.5, oy: 1, prompt: 'one white dragon egg with green spots', note: 'ovo; as manchas verdes mudam de cor com o elemento' },
   { id: 'dragon/egg-cracked', w: 20, h: 24, ox: 0.5, oy: 1, from: { id: 'dragon/egg', area: [0, 9, 20, 8] }, prompt: 'one white dragon egg with green spots, cracked across the middle', note: 'ovo rachando' },
 ];
@@ -78,6 +80,7 @@ function egg(cracked: boolean): Px {
 /** `path`: idade e peça, como `baby/head-happy`, ou o ovo. */
 export function draw(path: string): Px {
   if (path.startsWith('den-')) return den(path);
+  if (path.startsWith('room-')) return room(path);
   if (path === 'egg' || path === 'egg-cracked') return egg(path === 'egg-cracked');
   const [stage, name] = path.split('/') as [Stage, string];
   return finish(piece(stage, name), name, stage);

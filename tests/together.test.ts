@@ -147,7 +147,7 @@ describe('humor', () => {
         p.powerWait = 1e9;
         if (den) p.decor = { den: `den-${den}` };
         let inside = 0, sum = 0;
-        for (let t = 0; t < 4 * 3600; t += 0.2) { p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.update(0.2); p.fx.length = 0; if (p.act === 'shelter' && p.step === 1) { inside += 0.2; expect(p.indoors).toBe(true); } sum += p.spirit * 0.2; }
+        for (let t = 0; t < 4 * 3600; t += 0.2) { p.needs = { food: 80, water: 80, energy: 80, fun: 80 }; p.update(0.2); p.fx.length = 0; if (p.where === 'home') { inside += 0.2; if (!p.indoors) throw new Error('dentro, mas não abrigado'); } sum += p.spirit * 0.2; }
         return { inside: inside / (4 * 3600), irked: p.irked, spirit: sum / (4 * 3600) };
       };
       const none = week(0), one = week(1), three = week(3);

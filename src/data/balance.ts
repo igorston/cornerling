@@ -51,7 +51,7 @@ export const BAL = {
   /** Missões do começo: moedas por missão, e a mais na última. */
   steps: { each: 2, all: 10 },
   /** Moradia: ajuda, sem anular o clima ruim. Lá dentro, o clima que ele detesta para de incomodar, e o incômodo some `ease` vezes mais rápido que o tempo, por nível. `stay` é quanto fica abrigado, em segundos, e `pull`, a vontade de entrar. */
-  den: { ease: [0.6, 1.2, 2], stay: [40, 70], pull: 0.7 },
+  den: { ease: [0.6, 1.2, 2], stay: [40, 70] },
   /** Moedas. Do chão, a cada `every` segundos, com ou sem cuidado. Cada cuidado de que ele precisava (abaixo de `useful`) rende `care`, até `careMax` vezes por dia. O foco rende 1 a cada `focusPaid` minutos, até `focusMax` por dia. */
   coins: { every: 16_200, first: 600, drop: [3, 5], care: 2, careMax: 4, useful: 75, focusMax: 6 },
   coinFun: 5,
@@ -99,6 +99,8 @@ export const BAL = {
   /** O quintal: largura e profundidade, em pixels, e a fileira de cada coisa (0 na frente, `deep` no fundo). Maior que a janelinha; quem mostra um pedaço é a câmera. */
   /** `most`: objetos na cena ao mesmo tempo, para não pesar nem poluir. `again`: quanto custa uma cópia, em relação à primeira. */
   world: { w: 420, deep: 40, grid: { x: 8, z: 4 }, most: 16, again: 0.6, lane: { den: 25, bed: 21, hoard: 15, egg: 12, fire: 12, drink: 9, mirror: 23 }, tufts: [30, 7, 34], near: 110, inward: 0.35 },
+  /** Dentro da moradia: a largura de cada nível, onde fica a porta, a folga da caminha até a parede, a fileira dela e a do tesouro, e quanto demora passar a porta. `stay` é quanto ele fica lá dentro e `away`, quanto passa fora antes de entrar de novo por vontade própria, em segundos; `bad` é o mesmo, no clima que detesta. Poucas idas por dia, porque cada uma troca a cena. */
+  room: { wide: [212, 268, 324], door: 36, edge: 10, bed: 22, gold: 31, cross: 0.7, pull: 3, stay: [360, 620], away: [3400, 6000], bad: { stay: [480, 760], away: [1500, 2200] } },
   /** Largura e altura da caminha em cada idade: o corpo deitado cabe nela. `left` é onde ela começa. */
   bed: { left: 3, baby: [50, 16], teen: [60, 18], adult: [74, 21] },
   /** Onde fica o tesouro em cada idade: logo depois da caminha. */

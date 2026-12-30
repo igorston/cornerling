@@ -13,6 +13,7 @@ import { isStamp, stampsOf, type Page } from './stamps';
 import { fits, freeSpot, usual, type Placed } from './yard';
 import { seasonal } from './acts/season';
 import { gnatAt, nextStill, STILLS } from './acts/still';
+import { HOME, homely, roomBed, roomGold, roomW, type Place } from './room';
 import { openLane, route, type Spot2 } from './path';
 import { climateOf, isWet, seasonAt, seenOf, type Season4, type Seen, type Sky } from './sky';
 import { send, updateVisits, type Visitor } from './visit';
@@ -62,7 +63,7 @@ const ACT_OF: Record<Req, Act> = { feed: 'meat', water: 'drink', play: 'ball', s
 /** Ações que ele larga com calma para atender um pedido. As outras, termina antes. */
 const CASUAL = new Set<Act>([
   'rest', 'walk', 'sit', 'look', 'glide', 'smoke', 'express', 'lick', 'pet', 'greet', 'cozy', 'brood', 'sleep', 'read', 'come', 'host', 'cheer', 'nag',
-  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'shelter', 'toy', 'season', 'butterfly', 'rainbow', 'feel', 'sigh',
+  'scratch', 'sneeze', 'dig', 'tidy', 'mirror', 'count', 'hoard', 'shade', 'perch', 'stargaze', 'shelter', 'inside', 'exit', 'toy', 'season', 'butterfly', 'rainbow', 'feel', 'sigh',
 ]);
 /** Ações que podem começar com ele no ar. Qualquer outra pousa antes. */
 const AIR = new Set<Act>(['glide', 'land', 'held']);
@@ -263,14 +264,42 @@ export class Pet {
   get temper(): Temper { return this.sp.tempers[this.life.temper]; }
   /** O pedaço do quintal que a câmera mostra; sem câmera, ele todo. O que surge perto dele, ou entra pela borda, usa isto. */
   seen: { x0: number; x1: number } | null = null;
-  get view(): { x0: number; x1: number } { return this.seen ?? { x0: 0, x1: this.width }; }
+  get view(): { x0: number; x1: number } {
+    // A vista só vale para o lugar que ela mostra: longe dela, conta o que está perto dele.
+    if (this.seen && this.seenAt === this.where) return this.seen;
+    return this.where === 'home' ? { x0: 0, x1: roomW(this.den) } : this.seen ? { x0: clamp(this.x - 105, 0, this.width - 210), x1: clamp(this.x + 105, 210, this.width) } : { x0: 0, x1: this.width };
+  }
+  /** O lugar que a cena mostra agora. */
+  seenAt: Place = 'yard';
+  /** Onde ele está: no quintal ou dentro da moradia. `x` e `z` são as medidas de lá. */
+  where: Place = 'yard';
+  /** Passando a porta agora, e para onde: a cena fecha a cortina enquanto isso. */
+  crossing: Place | null = null;
+  /** Quanto falta para ele querer passar a porta de novo, por vontade própria. */
+  doorWait = 900;
+  /** Passa a porta: sai de um lugar e aparece no outro, junto à porta. O que ficou no chão fica para trás. */
+  cross(to: Place): void {
+    this.crossing = null;
+    this.where = to;
+    this.ball = null;
+    this.path = [];
+    this.v = this.y = 0;
+    this.x = to === 'home' ? BAL.room.door : this.bedX;
+    this.z = this.tz = to === 'home' ? BAL.world.deep - 2 : BAL.world.lane.bed - 1;
+    this.way = 0;
+    this.facing = 1;
+    const c = this.climate, { stay, away, bad } = BAL.room, set = c && this.variant.feels[c].like < 0 ? bad : { stay, away }, [a, b] = to === 'home' ? set.stay : set.away;
+    this.doorWait = a + this.rnd() * (b - a);
+  }
+  /** Os objetos do lugar em que ele está. */
+  get around(): Placed[] { return this.where === 'home' ? [] : this.yard; }
   get middle(): number { const { x0, x1 } = this.view; return (x0 + x1) / 2; }
   /** A fileira em que cada ação acontece; as outras ficam onde ele está. */
   private laneOf(act: Act): number {
     const { lane, deep } = BAL.world;
     switch (act) {
-      case 'sleep': case 'tidy': case 'shelter': return lane.bed - 1;
-      case 'hoard': case 'count': return lane.hoard - 1;
+      case 'sleep': case 'tidy': case 'shelter': return (this.where === 'home' ? BAL.room.bed : lane.bed) - 1;
+      case 'hoard': case 'count': return (this.where === 'home' ? BAL.room.gold : lane.hoard) - 1;
       case 'lay': case 'brood': case 'farewell': case 'unborn': case 'hatch': return lane.egg - 1;
       case 'campfire': case 'cozy': return lane.fire;
       case 'shade': return (this.aim?.z ?? this.z) - 4;
@@ -317,8 +346,10 @@ export class Pet {
   /** Até onde a boca vai com o pescoço esticado. */
   get stretch(): number { return Math.round(this.build.stretch * this.life.size); }
   /** Onde ele se deita: com o corpo no meio da caminha, que cresce com ele para a direita. */
-  get bedX(): number { return BAL.bed.left + Math.round(BAL.bed[this.life.stage][0] / 2 - this.reach * this.sp.nap); }
-  get hoardX(): number { return BAL.hoardAt[this.life.stage]; }
+  get bedX(): number { return this.where === 'home' ? Math.round(roomBed(this) - this.reach * this.sp.nap) : this.yardBed; }
+  /** O lugar dele na caminha, vista do quintal. */
+  get yardBed(): number { return BAL.bed.left + Math.round(BAL.bed[this.life.stage][0] / 2 - this.reach * this.sp.nap); }
+  get hoardX(): number { return this.where === 'home' ? roomGold(this) : BAL.hoardAt[this.life.stage]; }
   get eggX(): number { return Math.round(Math.min(98, this.width * 0.45)); }
   /** Onde lê: perto de onde estava quando você abriu o livro. */
   get readX(): number { return this.readAt || Math.round(this.width * 0.44); }
@@ -349,9 +380,9 @@ export class Pet {
     this.begin('unborn');
   }
   /** Até onde as coisas rolam e caem: um pouco antes da água. */
-  get bank(): number { return this.shore - 6; }
+  get bank(): number { return this.where === 'home' ? roomW(this.den) - 10 : this.shore - 6; }
   /** Até onde ele anda fora do banho: as patas da frente param na margem. */
-  get dry(): number { return this.shore - Math.round(this.reach * 0.6); }
+  get dry(): number { return this.where === 'home' ? roomW(this.den) - 16 : this.shore - Math.round(this.reach * 0.6); }
   /** Dentro da água, no banho. A cena afunda o corpo conforme ele entra. */
   get wading(): boolean { return this.act === 'bathe' && this.x > this.shore; }
   /** Onde nasce cada tufo: no meio, longe da cama e da água. */
@@ -390,11 +421,11 @@ export class Pet {
   get seenSky(): Seen { return seenOf(this.sky, this.weather?.kind, this.night); }
   get climate(): Climate | null { return climateOf(this.sky, this.weather?.kind, this.night); }
   /** Molhado demais para cuspir fogo. A pimenta vence a chuva. */
-  get doused(): boolean { return this.variant.needsDry && this.raining && !this.mega; }
+  get doused(): boolean { return this.variant.needsDry && this.raining && this.where === 'yard' && !this.mega; }
   /** Nível da moradia, ou 0 sem ela. */
   get den(): number { return itemById(this.decor.den ?? '')?.level ?? 0; }
   /** Está dentro da moradia, no chão? */
-  get indoors(): boolean { return this.den > 0 && this.y < 1 && Math.abs(this.x - this.bedX) < 16 && Math.abs(this.z - BAL.world.lane.bed) < 8; }
+  get indoors(): boolean { return this.where === 'home' || this.den > 0 && this.y < 1 && Math.abs(this.x - this.bedX) < 16 && Math.abs(this.z - BAL.world.lane.bed) < 8; }
   /** Noite de céu aberto, com o telescópio na cena. */
   /** Dá para usar o telescópio: de noite, com estrelas; de dia, com o ar limpo para ver longe. */
   get scopes(): boolean { return this.night ? this.starry : this.has('telescope') && !this.raining && !this.weather && this.sky !== 'fog' && this.sky !== 'snow'; }
@@ -421,7 +452,7 @@ export class Pet {
   get farness(): number { return this.act === 'farewell' && this.step === 2 ? clamp(this.t / 7, 0, 1) : 0; }
   get slow(): boolean { return ['needy', 'sleepy', 'sulky', 'bored'].includes(this.mood); }
   get top(): number { return this.build.tall * 0.75; }
-  get casual(): boolean { return CASUAL.has(this.act); }
+  get casual(): boolean { return CASUAL.has(this.act) && !this.crossing; }
 
   // ---------- o que você faz ----------
 
@@ -455,9 +486,11 @@ export class Pet {
     return this.interrupt() && !this.queue ? 'ok' : 'queued';
   }
   /** Chama até um ponto do chão. */
-  call(x: number, z = this.z): boolean {
+  call(x: number, z = this.z, to: Place = this.where): boolean {
     if (this.unborn || !this.casual || this.asleep || this.focus) return false;
     this.sinceCare = 0;
+    // Do outro lado da porta: primeiro ele passa por ela.
+    if (to !== this.where) { if (to === 'home' && !this.den) return false; this.target = clamp(x, 18, to === 'home' ? roomW(this.den) - 16 : this.shore - Math.round(this.reach * 0.6)); this.called = clamp(z, 0, BAL.world.deep); this.must.unshift(to === 'home' ? 'inside' : 'exit', 'come'); this.leave(); return true; }
     this.target = clamp(x, 18, this.dry);
     this.called = clamp(z, 0, BAL.world.deep);
     // Se já estiver vindo, só muda o destino.
@@ -496,7 +529,7 @@ export class Pet {
   drop(): void {
     if (this.act !== 'held') return;
     if (Math.abs(this.x - this.bedX) < BAL.bed[this.life.stage][0] * 0.4 && this.needs.energy < BAL.full) this.queue = 'sleep';
-    else if (Math.abs(this.x - this.pondX) < this.pondW / 2 + 12 && this.needs.water < BAL.full) { this.queue = 'water'; }
+    else if (this.where === 'yard' && Math.abs(this.x - this.pondX) < this.pondW / 2 + 12 && this.needs.water < BAL.full) { this.queue = 'water'; }
     if (this.y > 0) this.begin('land'); else this.finish();
   }
 
@@ -715,7 +748,7 @@ export class Pet {
     this.wokeAgo += dt;
     if (!this.focus) this.sincePause += dt;
     else this.nagWait = Math.max(0, this.nagWait - dt);
-    for (const k of ['coinWait', 'fireWait', 'sulkT', 'prideT', 'joyT', 'treatWait', 'flushT', 'rainbowT', 'noticed', 'powerWait'] as const) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['doorWait', 'coinWait', 'fireWait', 'sulkT', 'prideT', 'joyT', 'treatWait', 'flushT', 'rainbowT', 'noticed', 'powerWait'] as const) this[k] = Math.max(0, this[k] - dt);
     if (!this.focus) this.sceneWait = Math.max(0, this.sceneWait - dt);
     // Só a chuva de fora conta: a que ele mesmo traz não puxa fogueira nem arco-íris.
     if (this.raining && !this.indoors) this.soaked = Math.min(60, this.soaked + dt);
@@ -742,7 +775,9 @@ export class Pet {
     this.decay(dt);
     this.lift(dt);
     this.grow(dt);
-    this.x = clamp(this.x, 16, this.width - 16);
+    this.x = clamp(this.x, 16, this.where === 'home' ? this.dry : this.width - 16);
+    // Sem moradia, não há onde ficar.
+    if (this.where === 'home' && !this.den) this.cross('yard');
     this.advance(true);
     this.moveThings(dt);
     updateVisits(this, dt);
@@ -934,9 +969,13 @@ export class Pet {
     this.sinceCare = 0;
     this.sincePause = 0;
     this.sceneWait = Math.min(this.sceneWait, BAL.firstScene);
+    const late = this.hour >= 22 || this.hour < 6;
+    this.crossing = null;
+    this.where = late && this.den ? 'home' : 'yard';
     this.x = 30 + this.rnd() * (this.dry - 30);
-    if (this.hour >= 22 || this.hour < 6) {
+    if (late) {
       this.x = this.bedX;
+      this.z = this.laneOf('sleep');
       this.needs.energy = Math.min(this.needs.energy, 70);
       this.begin('sleep');
       this.step = 1;
@@ -957,6 +996,7 @@ export class Pet {
     if (this.sulkT > 0) return 'express';
     if (this.visitors.some((v) => !v.suitor)) return 'host';
     if (this.pauseEvery > 0 && this.sincePause > this.pauseEvery * 60) return 'pause';
+    if (this.where === 'home') return this.draw(this.fresh(homely(this)));
     const wet = this.raining, c = this.climate, feel = c && this.variant.feels[c];
     // O clima que ele detesta provoca o poder. O alívio é passageiro, e o intervalo, longo.
     const able = !!this.variant.power && this.powerWait <= 0 && !this.weather && n.energy > 40;
@@ -982,11 +1022,15 @@ export class Pet {
     if (this.scopes) w.stargaze = this.night ? 3 : 1.2;
     const toys = toysOf(this);
     if (toys.length) w.toy = BAL.toy.pull * (1 + 0.25 * (toys.length - 1)) * (c === 'heat' && toys.includes('fountain') ? 1.6 : 1);
-    if (this.den && feel && feel.like < 0) w.shelter = BAL.den.pull;
+    // De vez em quando entra em casa: para se abrigar do que detesta, ou sem motivo nenhum.
+    if (this.den && this.doorWait <= 0) w[feel && feel.like < 0 ? 'shelter' : 'inside'] = BAL.room.pull;
+    return this.draw(this.fresh(w));
+  }
+  /** O gosto de cada um, e sem repetir a última, para o dia variar. */
+  private fresh(w: Partial<Record<Act, number>>): Partial<Record<Act, number>> {
     for (const [k, m] of Object.entries(this.temper.likes)) if (w[k as Act]) w[k as Act]! *= m;
-    // Não repete a última, para o dia variar.
     if (w[this.lastIdle]) w[this.lastIdle] = 0;
-    return this.draw(w);
+    return w;
   }
   private draw(w: Partial<Record<Act, number>>): Act {
     const list = Object.entries(w) as [Act, number][];
@@ -1028,6 +1072,8 @@ export class Pet {
     this.begin(this.focus ? this.duringFocus() : then);
   }
   private serve(r: Req): void {
+    // O que se faz lá fora espera ele sair de casa.
+    if (this.where === 'home' && !HOME.has(ACT_OF[r])) { this.queue = r; return this.begin('exit'); }
     const level = r === 'pet' ? 100 : this.needs[NEED_OF[r]], gain = r === 'pet' || level < BAL.full;
     this.begin(ACT_OF[r]);
     this.thank(level);
@@ -1045,6 +1091,8 @@ export class Pet {
     if (this.y > 0.5 && !AIR.has(act)) { this.must.unshift(act); act = 'land'; }
     // Fora do banho, ninguém fica na água: primeiro sai para a margem.
     else if (this.y <= 0.5 && this.x > this.dry + 2 && !WET.has(act)) { this.must.unshift(act); act = 'walk'; this.out = true; }
+    else if (this.where === 'home' && !HOME.has(act)) { this.must.unshift(act); act = 'exit'; }
+    this.crossing = null;
     this.act = act;
     this.t = 0;
     this.step = 0;
@@ -1366,6 +1414,7 @@ export class Pet {
     l.rare = rareOf(d.life);
 
     const body = { x: 0, y: 0, z: 6, vx: 0, vy: 0 };
+    if (this.where !== 'home' || !itemById(d.decor?.den ?? '')) this.where = 'yard';
     this.z = clamp(this.z, 0, BAL.world.deep);
     this.tz = clamp(this.tz, 0, BAL.world.deep);
     this.ball = d.ball ? like(body, d.ball) : null;
@@ -1457,7 +1506,7 @@ export class Pet {
 
 /** Campos que voltam só conferindo o tipo. Os de `SAVED` a mais têm regra própria em `load`. */
 const SIMPLE = [
-  'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
+  'where', 'doorWait', 'needs', 'love', 'coins', 'now', 'skew', 'life', 'x', 'y', 't', 'step', 'sinceCare', 'sulkT', 'prideT', 'joyT', 'neglect', 'fire', 'ashes',
   'wait', 'target', 'unborn', 'z', 'tz', 'readAt', 'nagWait', 'spirit', 'byUser', 'noGain', 'count', 'coinWait', 'sceneWait', 'fireWait', 'afterRain', 'soaked', 'treatWait', 'treat', 'mega', 'powerWait', 'irked', 'boltWait', 'pack', 'wet', 'iced', 'thawed', 'flushT', 'rainbowT',
   'sincePause', 'cardAt', 'traveler', 'album', 'cards', 'stampsSeen', 'house', 'purse', 'drops', 'tufts', 'tuft',
 ];

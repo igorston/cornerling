@@ -82,6 +82,9 @@ export const ui = $state({
   skyLike: 0,
   skyFrom: 'dream' as Source | 'dream' | 'power',
   /** Vendo o quintal inteiro? */
+  /** A vista está dentro da casinha, e ele tem uma? */
+  inside: false,
+  den: false,
   wide: false,
   /** Missão mostrada agora. */
   step: null as Step | null,
@@ -122,6 +125,8 @@ export interface Actions {
   /** Liga ou desliga o foco. */
   focus(on: boolean): void;
   /** Aproxima (+1) ou afasta (-1); 0 alterna entre perto e o quintal inteiro. */
+  /** Troca a vista: do quintal para dentro da casinha, ou de volta. */
+  door(): void;
   zoom(by: number): void;
   /** Entra ou sai do modo de arrumar a casa. */
   arrange(on: boolean): void;
