@@ -153,6 +153,13 @@ describe('móveis', () => {
     p.use('hearth');
     expect([p.room, p.owns('hearth')]).toEqual([[], true]);
   });
+  it('as cópias saem mais baratas e cada uma tem o seu lugar', () => {
+    const p = make(SPECIES[1], 2, 'baby', 2);
+    p.house = ['den-1', 'den-2']; p.coins = 1000;
+    const paid = [0, 1, 2].map(() => { const was = p.coins; expect(p.buy('vase')).toBe(true); return was - p.coins; });
+    expect([paid, p.buy('vase')]).toEqual([[45, 27, 27], false]);
+    expect(new Set(p.room.map((o) => `${o.n} ${o.x} ${o.z}`)).size).toBe(3);
+  });
   it('usa cada móvel, em toda espécie e idade: entra em casa se for preciso, termina e ganha a figurinha', () => {
     for (const sp of SPECIES) for (const stage of STAGES) {
       const p = rich(sp, 3, stage);
