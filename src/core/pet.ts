@@ -85,6 +85,8 @@ export class Pet {
   now: number;
   hour = 12;
   sky: Sky = 'clear';
+  /** O tempo de fora é certo, ou só uma previsão? Previsão não dá figurinha. */
+  certain = true;
   life: Life;
   egg: Egg | null = null;
   album: Relative[] = [];
@@ -726,8 +728,10 @@ export class Pet {
     if (this.bug) this.bug.t += dt;
     if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
     const c = this.climate;
-    if (c && !this.asleep) this.stamp(`sky:${c}`);
-    if (this.rainbowT > 0) this.stamp('sky:rainbow');
+    // O tempo que ele mesmo trouxe é sempre certo.
+    const sure = this.certain || !!this.weather;
+    if (c && !this.asleep && sure) this.stamp(`sky:${c}`);
+    if (this.rainbowT > 0 && sure) this.stamp('sky:rainbow');
     if (this.hoard >= 5) this.stamp('moments:treasure');
     // Dentro de casa, o clima ruim não incomoda, e o incômodo passa.
     const bad = !!c && this.variant.feels[c].like < 0;

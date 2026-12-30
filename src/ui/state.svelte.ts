@@ -4,7 +4,7 @@ import type { Needs, Pet } from '../core/pet';
 import type { Req } from '../core/requests';
 import type { Seen } from '../core/sky';
 import type { Step } from '../core/steps';
-import type { Reading } from '../net/weather';
+import type { Reading, Source } from '../net/weather';
 import { cityById } from '../data/cities';
 import { fit, TXT } from '../data/strings';
 import { NEWS } from '../data/news';
@@ -17,7 +17,7 @@ export interface Prefs {
   pinned: boolean; big: boolean; calm: boolean; keys: boolean; plain: boolean; /** Zoom: 0 é de perto, negativo mostra mais quintal. */ zoom: number; pause: number;
   /** Cidade do tempo real; vazio = imaginário, sem rede. */
   city: string;
-  /** A última resposta da cidade, para já abrir com o tempo dela. */
+  /** A última resposta da cidade, com a previsão, para já abrir com o tempo dela. */
   reading: Reading | null;
   /** Dicas já vistas. */
   seen: string[];
@@ -80,7 +80,7 @@ export const ui = $state({
   /** O tempo que se vê agora, se ele gosta (1), detesta (-1) ou não liga, e de onde vem: da cidade, imaginário ou trazido por ele. */
   sky: 'clear' as Seen,
   skyLike: 0,
-  skyFrom: 'dream' as 'city' | 'wait' | 'dream' | 'power',
+  skyFrom: 'dream' as Source | 'dream' | 'power',
   /** Vendo o quintal inteiro? */
   wide: false,
   /** Missão mostrada agora. */

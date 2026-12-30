@@ -84,7 +84,7 @@ Tudo funciona por teclado e toque, com descrições para leitores de tela, supor
 
 ## Privacidade
 
-De fábrica, nada é enviado a lugar nenhum. Há uma única opção que usa a internet, desligada até você escolher: em Opções, o tempo da cena pode seguir o de uma cidade. Nesse caso, uma vez por hora, o jogo consulta o [Open-Meteo](https://open-meteo.com) com a localização aproximada da cidade escolhida. Sem GPS e sem pedir permissão de localização.
+De fábrica, nada é enviado a lugar nenhum. Há uma única opção que usa a internet, desligada até você escolher: em Opções, o tempo da cena pode seguir o de uma cidade. Nesse caso, uma vez por hora, o jogo consulta o [Open-Meteo](https://open-meteo.com) com a localização aproximada da cidade escolhida. A última resposta e a previsão que vem com ela ficam guardadas: sem internet, o céu segue a previsão e, depois de 7 dias, o de costume na cidade. Sem GPS e sem pedir permissão de localização.
 
 O pet vive no armazenamento do seu navegador, e por isso não acompanha você para outro navegador ou computador. Para levá-lo, use **Baixar cópia** e **Abrir cópia**, em Opções. Ou ligue **Guardar também em um arquivo**: o jogo passa a atualizar sozinho um arquivo do seu computador, que você escolhe. Nada é enviado, e não existe servidor nem conta. Vale fazer isso de vez em quando, caso o navegador limpe os dados.
 

@@ -5,14 +5,14 @@ import { loadArt } from './art/textures';
 import { Pet } from './core/pet';
 import { REQS, type Req } from './core/requests';
 import { pack, Save, unpack } from './core/save';
-import { imagined, SKIES, type Sky } from './core/sky';
+import { imagined, type Sky } from './core/sky';
 import { fits, next, snap } from './core/yard';
 import { complete, nextStep, STEPS, type Step } from './core/steps';
 import { BAL } from './data/balance';
 import { cityById } from './data/cities';
 import { fit, TXT } from './data/strings';
 import { demo } from './demo';
-import { CityWeather } from './net/weather';
+import { CityWeather, readingFrom } from './net/weather';
 import { speciesById } from './species';
 import App from './ui/App.svelte';
 import { LIVES, PAUSES, prefs, ui, type Actions } from './ui/state.svelte';
@@ -31,8 +31,7 @@ function loadPrefs(old: any): void {
   if (Number.isInteger(old?.zoom) && Math.abs(old.zoom) < 9) prefs.zoom = old.zoom;
   if (PAUSES.includes(old?.pause)) prefs.pause = old.pause;
   if (typeof old?.city === 'string' && cityById(old.city)) prefs.city = old.city;
-  const r = old?.reading;
-  if (typeof r?.city === 'string' && Number.isFinite(r.at) && SKIES.includes(r.sky)) prefs.reading = { city: r.city, at: r.at, sky: r.sky };
+  prefs.reading = readingFrom(old?.reading);
   if (LIVES.includes(old?.life)) prefs.life = old.life;
   // Quem já jogava antes de haver novidades ainda não viu nenhuma; quem começa agora não precisa delas.
   if (old) prefs.news = Number.isInteger(old.news) ? old.news : 0;
@@ -83,6 +82,8 @@ async function start(): Promise<void> {
   const tell = () => {
     const d = new Date();
     pet.sky = fixedSky ?? city.now(cityById(prefs.city), d.getTime()) ?? imagined(d);
+    // Uma previsão não é o que aconteceu: não dá figurinha.
+    pet.certain = !!fixedSky || !prefs.city || city.source === 'read';
     pet.sync(d.getTime(), scene.hour ?? d.getHours() + d.getMinutes() / 60);
   };
   tell();
@@ -121,7 +122,7 @@ async function start(): Promise<void> {
     ui.wide = scene.zoom < 0;
     ui.sky = pet.seenSky;
     ui.skyLike = pet.climate ? pet.variant.feels[pet.climate].like : 0;
-    ui.skyFrom = pet.weather ? 'power' : fixedSky || !prefs.city ? 'dream' : city.known(Date.now()) ? 'city' : 'wait';
+    ui.skyFrom = pet.weather ? 'power' : fixedSky || !prefs.city ? 'dream' : city.source;
     ui.fresh = Object.values(pet.stamps).filter((at) => at > pet.stampsSeen).length;
     if (ui.title === 'menu') ui.saveLine = pet.unborn ? TXT.title[pet.sp.family === 'pair' ? 'nest' : 'egg'] : fit([pet.life.name || pet.sp.name, pet.sp.stages[pet.life.stage], TXT.gen(pet.life.gen)].join(', '), pet.life.sex);
     ui.open = !ui.title && !ui.arrange && !carrying && (prefs.pinned || hover || focused || ui.menu || touch > 0 || pet.act === 'scorch' || pet.patience.isBroken);

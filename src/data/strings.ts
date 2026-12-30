@@ -33,7 +33,7 @@ export const TXT = {
   weather: {
     now: 'Tempo agora',
     names: { clear: 'Céu limpo', cloudy: 'Nublado', drizzle: 'Garoa', rain: 'Chuva', storm: 'Tempestade', wind: 'Vento', fog: 'Neblina', hot: 'Calor', cold: 'Frio', snow: 'Neve', spring: 'Primavera', night: 'Noite limpa' } as Record<Seen, string>,
-    from: { city: (c: string) => `em ${c}`, wait: (c: string) => `ainda sem resposta de ${c}`, dream: () => 'imaginário', power: () => 'trazido por {ele|ela}' },
+    from: { read: (c: string) => `em ${c}`, ahead: (c: string) => `pela previsão de ${c}`, usual: (c: string) => `como de costume em ${c}`, dream: () => 'imaginário', power: () => 'trazido por {ele|ela}' },
     like: { '1': '{Ele|Ela} ama.', '-1': '{Ele|Ela} detesta.' } as Record<string, string>,
   },
   low: 'baixo',
@@ -87,7 +87,7 @@ export const TXT = {
   },
   sky: {
     label: 'Tempo lá fora', city: 'Cidade', off: 'Imaginário, sem internet',
-    note: 'Ao escolher uma cidade, o jogo passa a consultar o tempo e a temperatura dela uma vez por hora pela internet, e compara com o normal da cidade para saber se é calor ou frio fora do comum. Só a localização aproximada da cidade é enviada. No trabalho, confirme antes com a TI. Dados:',
+    note: 'Ao escolher uma cidade, o jogo passa a consultar o tempo e a temperatura dela uma vez por hora pela internet, e compara com o normal da cidade para saber se é calor ou frio fora do comum. Guarda também a previsão, para quando não houver resposta. Só a localização aproximada da cidade é enviada. No trabalho, confirme antes com a TI. Dados:',
   },
   skies: { clear: 'Céu limpo', cloudy: 'Nublado', drizzle: 'Garoa', rain: 'Chuva', storm: 'Tempestade', wind: 'Vento', fog: 'Neblina', hot: 'Calor', cold: 'Frio', snow: 'Neve' } as Record<Sky, string>,
   backup: 'Cópia de segurança',

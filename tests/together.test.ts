@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Pet } from '../src/core/pet';
 import { pack, Save, unpack, type Store } from '../src/core/save';
 import { seasonal } from '../src/core/acts/season';
-import { climateOf, imagined, isWet, seasonAt, SEEN, seenOf, SKIES, turned, type Sky } from '../src/core/sky';
+import { imagined, isWet, seasonAt, SEEN, seenOf, SKIES, turned, type Sky } from '../src/core/sky';
 import { startVisit, visitRate } from '../src/core/visit';
 import { playOf } from '../src/core/acts/toys';
 import { STILLS } from '../src/core/acts/still';
@@ -15,8 +15,8 @@ import { isNook, ITEMS } from '../src/core/shop';
 import { BAL, DAY } from '../src/data/balance';
 import { CITIES } from '../src/data/cities';
 import { fit, TXT } from '../src/data/strings';
-import { NORMALS } from '../src/data/normals';
-import { CityWeather, FRESH, fromCode, heatOf, HOUR, skyUrl, UNKNOWN, type Reading } from '../src/net/weather';
+import { NORMALS, USUAL } from '../src/data/normals';
+import { CityWeather, FRESH, fromCode, heatOf, HOUR, read, readingFrom, skyUrl, usual, type Answer, type Reading } from '../src/net/weather';
 import { SPECIES } from '../src/species';
 import { dragon } from '../src/species/dragon';
 import { CLIMATES, type Climate, type Species, type Variant, type Weather } from '../src/species/species';
@@ -728,21 +728,20 @@ describe('tempo lá fora', () => {
   });
   it('cidade: uma consulta por hora, só se ligada, e falha volta ao imaginário', async () => {
     let calls = 0, answer: 'rain' | null = 'rain';
-    const w = new CityWeather(async () => { calls++; return answer; }), c = CITIES.find((x) => x.id === 'brasilia-df')!;
+    const w = new CityWeather(async () => { calls++; return answer && { sky: answer, from: 0, ahead: '' }; }), c = CITIES.find((x) => x.id === 'brasilia-df')!;
     for (let i = 0; i < 100; i++) expect(w.now(undefined, i * HOUR)).toBeNull();
     expect(calls).toBe(0);
     w.now(c, 0);
     await Promise.resolve();
     for (let t = 0; t < HOUR; t += 1000) expect(w.now(c, t)).toBe('rain');
     expect(calls).toBe(1);
-    // Sem resposta, vale a última por umas horas, e depois o céu fica neutro: nunca o imaginário.
+    // Sem resposta, vale a última por umas horas e, sem previsão guardada, o de costume: nunca o imaginário.
     answer = null;
     w.now(c, HOUR);
     await Promise.resolve();
     await Promise.resolve();
-    expect([w.now(c, HOUR + 1), w.known(HOUR + 1), calls]).toEqual(['rain', true, 2]);
-    expect([w.now(c, FRESH + 1), w.known(FRESH + 1)]).toEqual([UNKNOWN, false]);
-    expect(climateOf(UNKNOWN, undefined, false)).toBeNull();
+    expect([w.now(c, HOUR + 1), w.source, calls]).toEqual(['rain', 'read', 2]);
+    expect([w.now(c, FRESH + 1), w.source]).toEqual([usual(c, FRESH + 1), 'usual']);
     expect([0, 3, 45, 53, 63, 81, 95].map((k) => fromCode(k, 5))).toEqual(['clear', 'cloudy', 'fog', 'drizzle', 'rain', 'rain', 'storm']);
     expect(fromCode(1, 40)).toBe('wind');
     expect([fromCode(0, 5, 'hot'), fromCode(3, 5, 'cold'), fromCode(73, 5, 'hot'), fromCode(61, 5, 'hot'), fromCode(1, 40, 'hot')]).toEqual(['hot', 'cold', 'snow', 'rain', 'wind']);
@@ -752,7 +751,7 @@ describe('tempo lá fora', () => {
     // Sem o normal ou sem a máxima do dia, vale a temperatura de agora.
     expect([heatOf({ now: 33 }), heatOf({ now: 9 }), heatOf({ now: 22 }), heatOf({ city: 'belo-horizonte-mg', month: 11, now: 33 }), heatOf({})]).toEqual(['hot', 'cold', null, 'hot', null]);
     for (const x of CITIES) expect(NORMALS[x.id]?.map((a) => a.length), x.id).toEqual([12, 12]);
-    expect(skyUrl(CITIES[0])).toMatch(/current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1$/);
+    expect(skyUrl(CITIES[0])).toMatch(/current=weather_code,wind_speed_10m,temperature_2m&hourly=weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7$/);
     for (const x of CITIES) expect(x.lat > -34 && x.lat < 6 && x.lon > -75 && x.lon < -34 && !!x.name).toBe(true);
     expect(new Set(CITIES.map((x) => x.id)).size).toBe(CITIES.length);
   });
@@ -761,32 +760,55 @@ describe('tempo lá fora', () => {
 describe('tempo da cidade ao abrir', () => {
   const bh = CITIES.find((x) => x.id === 'belo-horizonte-mg')!, other = CITIES.find((x) => x.id === 'curitiba-pr')!;
   const wait = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
-  it('enquanto a cidade não responde, o céu é neutro: nem clima, nem figurinha, nem incômodo', async () => {
-    let reply = (_: Sky | null) => {};
-    const w = new CityWeather(() => new Promise((r) => (reply = r)));
-    const p = make(80);
-    for (let i = 0; i < 600; i++) { p.sky = w.now(bh, i * 100)!; expect(p.sky).toBe(UNKNOWN); p.update(0.1); p.fx.length = 0; }
-    expect([p.climate, p.irked, p.wet, p.afterRain, Object.keys(p.stamps).filter((k) => k.startsWith('sky:'))]).toEqual([null, 0, 0, 0, []]);
-    reply('hot');
-    await wait();
-    p.sky = w.now(bh, 60_100)!;
-    p.update(0.1);
-    expect([p.sky, w.known(60_100), Object.keys(p.stamps).filter((k) => k.startsWith('sky:'))]).toEqual(['hot', true, ['sky:heat']]);
+  const D0 = new Date(2027, 0, 6, 0).getTime(), at = (h: number) => D0 + h * HOUR;
+  /** Lida às 10 h: sol agora, e a previsão de chuva das 14 às 17 h, hoje e amanhã. */
+  const rainy = Array.from({ length: 48 }, (_, i) => SKIES.indexOf(i % 24 >= 14 && i % 24 < 17 ? 'rain' : 'clear')).join('');
+  const saved: Reading = { city: bh.id, at: at(10), sky: 'clear', from: D0, ahead: rainy };
+  const never = () => new Promise<Answer | null>(() => {});
+  it('três horas com o tempo lido, depois a previsão que veio com ele, e por fim o de costume', () => {
+    const w = new CityWeather(never, saved), seen = (h: number) => [w.now(bh, at(h)), w.source];
+    expect([10, 12.9].map(seen)).toEqual([['clear', 'read'], ['clear', 'read']]);
+    expect([13.5, 15, 18, 24 + 9, 24 + 14].map(seen)).toEqual([['clear', 'ahead'], ['rain', 'ahead'], ['clear', 'ahead'], ['clear', 'ahead'], ['rain', 'ahead']]);
+    expect(seen(49)).toEqual([usual(bh, at(49)), 'usual']);
+    // De outra cidade, nada disso vale; sem cidade, quem responde é o imaginário.
+    expect(new CityWeather(never, saved).now(other, at(15))).toBe(usual(other, at(15)));
+    expect(new CityWeather(never, saved).now(undefined, at(15))).toBeNull();
   });
-  it('reabrir na mesma hora já traz o tempo guardado, sem outra consulta; velho demais ou de outra cidade, não vale', async () => {
+  it('chuva só prevista não dá figurinha; lida, dá', () => {
+    for (const certain of [false, true]) {
+      const p = make(80);
+      p.sky = 'rain';
+      p.certain = certain;
+      for (let i = 0; i < 600; i++) { p.update(0.1); p.fx.length = 0; }
+      expect('sky:rain' in p.stamps).toBe(certain);
+    }
+  });
+  it('reabrir na mesma hora já traz o tempo guardado, sem outra consulta', async () => {
     let calls = 0, kept: Reading | null = null;
-    const get = async (): Promise<Sky> => { calls++; return 'hot'; }, open = (r: Reading | null) => new CityWeather(get, r, (x) => (kept = x));
-    open(null).now(bh, 1000);
+    const get = async (): Promise<Answer> => { calls++; return { sky: 'hot', from: D0, ahead: rainy }; }, open = (r: Reading | null) => new CityWeather(get, r, (x) => (kept = x));
+    open(null).now(bh, at(10));
     await wait();
-    expect([kept, calls]).toEqual([{ city: bh.id, at: 1000, sky: 'hot' }, 1]);
-    const again = open(kept);
-    expect([again.now(bh, 60_000), again.known(60_000), calls]).toEqual(['hot', true, 1]);
+    expect([kept, calls]).toEqual([{ ...saved, sky: 'hot' }, 1]);
+    expect([open(kept).now(bh, at(10.5)), calls]).toEqual(['hot', 1]);
     // Passada a hora, já abre com o último e pergunta de novo.
-    expect([open(kept).now(bh, 1000 + HOUR), calls]).toEqual(['hot', 2]);
-    expect(open(kept).now(bh, 1000 + FRESH)).toBe(UNKNOWN);
-    expect(open(kept).now(other, 60_000)).toBe(UNKNOWN);
-    expect(open(kept).now(undefined, 60_000)).toBeNull();
+    expect([open(kept).now(bh, at(11)), calls]).toEqual(['hot', 2]);
   });
+  it('entende a resposta com fuso, vento e calor de cada dia, e aguenta uma pela metade ou estragada', () => {
+    const hours = Array.from({ length: 48 }, (_, i) => i), json = {
+      utc_offset_seconds: -10800, current: { weather_code: 0, wind_speed_10m: 3, temperature_2m: 25 },
+      hourly: { time: ['2027-01-06T00:00'], weather_code: hours.map((i) => (i === 15 ? 95 : i === 16 ? null : 1)), wind_speed_10m: hours.map((i) => (i === 20 ? 40 : 5)) },
+      daily: { time: ['2027-01-06', '2027-01-07'], temperature_2m_max: [27, 34], temperature_2m_min: [19, 21] },
+    };
+    const a = read(bh, json)!, sky = (i: number) => SKIES[Number(a.ahead[i])];
+    expect([a.sky, a.from, a.ahead.length]).toEqual(['clear', Date.UTC(2027, 0, 6, 3), 48]);
+    expect([sky(9), sky(15), sky(16), sky(20), sky(24 + 9)]).toEqual(['clear', 'storm', undefined, 'wind', 'hot']);
+    expect(read(bh, { ...json, hourly: undefined })).toEqual({ sky: 'clear', from: 0, ahead: '' });
+    expect([read(bh, {}), read(bh, null), read(bh, { current: {} })]).toEqual([null, null, null]);
+    expect(readingFrom(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+    expect(readingFrom({ ...saved, ahead: 'xx' })).toEqual({ ...saved, from: 0, ahead: '' });
+    for (const bad of [null, {}, 'x', { ...saved, sky: 'lava' }, { ...saved, at: 'ontem' }]) expect(readingFrom(bad)).toBeNull();
+  });
+  it('toda cidade tem o céu de costume de cada mês', () => { for (const c of CITIES) expect(USUAL[c.id], c.id).toMatch(/^[an]{12}$/); });
 });
 
 describe('outras espécies', () => {

@@ -16,7 +16,7 @@ async function audit(sp) {
     // O ritmo de quadros que o jogo usa em cada caso.
     const sp = window.__bal?.speed ?? { walk: 14, run: 42 }, at = (pose) => { p.pose = pose; return window.__fps ? 1 / window.__fps() : dt; };
     const calm = () => { p.needs = { food: 85, water: 85, energy: 85, fun: 85 }; p.coinWait = 9e9; p.sinceCare = 0; p.fx.length = p.events.length = 0; p.must = []; p.queue = null; };
-    const clean = () => { calm(); p.ball = p.mouse = p.meat = p.bug = p.bolt = null; p.drops = []; p.visitors = []; p.y = p.v = p.vy = 0; if (p.z !== undefined) p.z = p.tz = 14; };
+    const clean = () => { calm(); p.ball = p.mouse = p.meat = p.bug = p.bolt = p.jet = p.weather = p.cloud = null; p.sway = p.drift = p.rainbowT = 0; s.bits = s.bits.filter((q) => (q.s.destroy(), false)); p.drops = []; p.visitors = []; p.y = p.v = p.vy = 0; if (p.z !== undefined) p.z = p.tz = 14; };
     // Posição da pata no mundo: quadril mais a perna, girada.
     const foot = (n, L) => { const q = r.spots[n], f = Math.sign(r.root.scale.x) || 1; return { x: (q.x - Math.sin(q.rotation) * L) * f, y: q.y + Math.cos(q.rotation) * L }; };
     for (const stage of ['baby', 'teen', 'adult']) {

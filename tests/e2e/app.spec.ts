@@ -490,7 +490,7 @@ test('tempo da cidade: só consulta se ligado, e falha em silêncio', async ({ p
   await page.locator('.stage').screenshot({ path: shot('25-ajustes') });
   await page.waitForTimeout(1500);
   expect(asked.length).toBe(1);
-  expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1$/);
+  expect(asked[0]).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=-15\.8&longitude=-47\.9&current=weather_code,wind_speed_10m,temperature_2m&hourly=weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7$/);
   reply = 'fail';
   await page.getByLabel('Cidade').selectOption({ label: 'Recife (PE)' });
   await page.waitForTimeout(600);
@@ -508,7 +508,7 @@ test('tempo da cidade ao abrir: nunca passa pelo imaginário, e reabrir já traz
   await context.route(/^https?:/, async (route) => { asked++; await new Promise((r) => setTimeout(r, 1500)); await route.fulfill({ json: { current: { weather_code: 0, wind_speed_10m: 4, temperature_2m: 25 }, daily: { time: ['2027-01-06'], temperature_2m_max: [27], temperature_2m_min: [18] } } }).catch(() => {}); });
   // Anota todo tempo pelo qual o pet passa, desde o primeiro quadro.
   const watch = () => page.evaluate(() => { const w = window as any, seen = (w.__skies = new Set([w.__pet.sky])); setInterval(() => seen.add(w.__pet.sky), 20); });
-  const state = () => page.evaluate(() => { const w = window as any; return { skies: [...w.__skies], stamps: Object.keys(w.__pet.stamps).filter((k: string) => k.startsWith('sky:')), wet: w.__pet.wet, line: document.querySelector('.sky')?.getAttribute('aria-label') ?? '' }; });
+  const state = () => page.evaluate(() => { const w = window as any; return { skies: [...w.__skies], stamps: Object.keys(w.__pet.stamps).filter((k: string) => k.startsWith('sky:')), line: document.querySelector('.sky')?.getAttribute('aria-label') ?? '' }; });
   await page.goto(`${FILE}?debug=1`); await ready(page);
   expect(await pet(page, (p) => p.sky)).toBe('storm');
   await page.evaluate(() => { const w = window as any; w.__prefs.city = 'belo-horizonte-mg'; w.__ui.hasSave = true; w.__pet.stamps = {}; });
@@ -522,16 +522,15 @@ test('tempo da cidade ao abrir: nunca passa pelo imaginário, e reabrir já traz
   expect((await state()).skies).toEqual(['clear']);
   expect(asked).toBe(1);
 
-  // Sem leitura guardada, espera em um céu neutro, que não dá figurinha.
-  await page.evaluate(() => { const w = window as any; w.__prefs.reading = null; w.__pet.stamps = {}; w.__pet.wet = 0; });
+  // Com uma leitura velha, segue a previsão que veio com ela, de chuva, que não dá figurinha; e a resposta vence.
+  await page.evaluate(() => { const w = window as any; const now = Date.now(); w.__prefs.reading = { city: 'belo-horizonte-mg', at: now - 20 * 36e5, sky: 'clear', from: now - 30 * 36e5, ahead: '3'.repeat(48) }; w.__pet.stamps = {}; });
   await page.waitForTimeout(3300);
   await page.reload(); await ready(page); await watch();
-  expect((await state()).line).toContain('ainda sem resposta de Belo Horizonte');
+  expect((await state()).line).toContain('pela previsão de Belo Horizonte');
   await expect.poll(() => pet(page, (p) => p.sky)).toBe('clear');
   const end = await state();
-  expect(end.skies).toEqual(['cloudy', 'clear']);
+  expect(end.skies).toEqual(['rain', 'clear']);
   expect(end.stamps.filter((k) => k !== 'sky:sun' && k !== 'sky:summer')).toEqual([]);
-  expect(end.wet).toBe(0);
 });
 
 test('capturas: casa, tesouro, petiscos, visitas e céu', async ({ page }) => {

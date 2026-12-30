@@ -13,7 +13,7 @@ export const NEWS: { n: number; list: [what: string, how: string][] }[] = [
       ['Estações do ano', 'o quintal muda no outono, no inverno, na primavera e no verão, e ele nota.'],
       ['Visitas que brincam', 'os dois passeiam, jogam a bolinha, bebem e cochilam juntos.'],
       ['Cópia automática', 'em Opções, o jogo pode guardar tudo em um arquivo do seu computador.'],
-      ['Tempo da cidade', 'ao abrir, o jogo espera o tempo real, sem mostrar antes um inventado.'],
+      ['Tempo da cidade', 'com uma cidade escolhida, o jogo já abre com a última leitura ou a previsão dela, e nunca com um tempo inventado.'],
       ['Telescópio de dia', 'agora ele também serve para ver pássaros e montanhas.'],
     ],
   },

@@ -1,7 +1,7 @@
-import type { Sky } from '../core/sky';
+import { SKIES, type Sky } from '../core/sky';
 import { BAL } from '../data/balance';
 import type { City } from '../data/cities';
-import { NORMALS } from '../data/normals';
+import { NORMALS, USUAL } from '../data/normals';
 
 /**
  * O único arquivo que acessa a rede, e só quando a pessoa liga o tempo da cidade em Ajustes.
@@ -31,50 +31,72 @@ export function fromCode(code: number, wind: number, heat: 'hot' | 'cold' | null
   if (heat) return heat;
   return code === 3 ? 'cloudy' : 'clear';
 }
-/** O tempo na cidade agora, ou nulo se não der para saber. Nunca insiste: quem chama tenta de novo na próxima hora. */
-export async function fetchSky(c: City): Promise<Sky | null> {
+/** O que a cidade respondeu: o tempo de agora e, para mais tarde, a previsão hora a hora (uma letra por hora, a posição em `SKIES`). */
+export interface Answer { sky: Sky; from: number; ahead: string; }
+/** Uma resposta guardada, com a hora em que chegou: é com ela que o jogo já abre. */
+export interface Reading extends Answer { city: string; at: number; }
+
+/** O tempo na cidade agora e nos próximos dias, ou nulo se não der para saber. Nunca insiste: quem chama tenta de novo na próxima hora. */
+export async function fetchSky(c: City): Promise<Answer | null> {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
   try {
     const r = await fetch(skyUrl(c), { signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (!r.ok) return null;
-    const got = await r.json(), now = got?.current, day = got?.daily;
-    if (!Number.isFinite(now?.weather_code)) return null;
-    const heat = heatOf({ now: now.temperature_2m, max: day?.temperature_2m_max?.[0], min: day?.temperature_2m_min?.[0], month: Number(String(day?.time?.[0] ?? '').slice(5, 7)) - 1, city: c.id });
-    return fromCode(now.weather_code, Number(now.wind_speed_10m) || 0, heat);
+    return r.ok ? read(c, await r.json()) : null;
   } catch { return null; } finally { clearTimeout(timer); }
 }
-/** A única consulta: o tempo de agora, e a máxima e a mínima de hoje, na hora local da cidade. */
+/** Entende a resposta. A previsão é um extra: sem ela, ou com ela estranha, o tempo de agora ainda vale. */
+export function read(c: City, got: any): Answer | null {
+  const now = got?.current, day = got?.daily, hour = got?.hourly;
+  if (!Number.isFinite(now?.weather_code)) return null;
+  /** Calor ou frio de um dia da resposta. */
+  const heat = (i: number, t?: number) => heatOf({ now: t, max: day?.temperature_2m_max?.[i], min: day?.temperature_2m_min?.[i], month: Number(String(day?.time?.[i] ?? '').slice(5, 7)) - 1, city: c.id });
+  const from = Date.parse(`${hour?.time?.[0]}Z`) - Number(got?.utc_offset_seconds) * 1000, codes: unknown = hour?.weather_code;
+  const ahead = Number.isFinite(from) && Array.isArray(codes) ? codes.slice(0, 24 * DAYS).map((k, i) => (Number.isFinite(k) ? SKIES.indexOf(fromCode(k, Number(hour.wind_speed_10m?.[i]) || 0, heat(Math.floor(i / 24)))) : '-')).join('') : '';
+  return { sky: fromCode(now.weather_code, Number(now.wind_speed_10m) || 0, heat(0, now.temperature_2m)), from: ahead ? from : 0, ahead };
+}
+/** A única consulta: o tempo de agora, e a previsão dos próximos dias, na hora local da cidade. */
+export const DAYS = 7;
 export const skyUrl = (c: City): string =>
-  `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=weather_code,wind_speed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+  `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=weather_code,wind_speed_10m,temperature_2m&hourly=weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=${DAYS}`;
 
-/** Uma resposta da cidade, com a hora em que chegou. É guardada, para o jogo já abrir com ela. */
-export interface Reading { city: string; at: number; sky: Sky; }
-/** Por quanto tempo uma resposta ainda vale, se não vier outra. */
+/** Por quanto tempo o tempo lido ainda vale como o de agora. */
 export const FRESH = 3 * HOUR;
-/** Sem notícia da cidade, o céu fica neutro: nublado não agrada, não incomoda e não dá figurinha. */
-export const UNKNOWN: Sky = 'cloudy';
+/** De onde vem o tempo: lido há pouco, previsto na última leitura, ou o de costume na cidade. */
+export type Source = 'read' | 'ahead' | 'usual';
+/** Uma leitura guardada, se estiver inteira. */
+export function readingFrom(r: any): Reading | null {
+  if (typeof r?.city !== 'string' || !Number.isFinite(r.at) || !SKIES.includes(r.sky)) return null;
+  const good = Number.isFinite(r.from) && typeof r.ahead === 'string' && r.ahead.length <= 24 * DAYS && /^[\d-]*$/.test(r.ahead);
+  return { city: r.city, at: r.at, sky: r.sky, from: good ? r.from : 0, ahead: good ? r.ahead : '' };
+}
+/** O céu da maioria dos dias naquele mês, na cidade: aberto ou nublado. */
+export const usual = (c: City, ms: number): Sky => (USUAL[c.id]?.[new Date(ms).getMonth()] === 'a' ? 'clear' : 'cloudy');
 
 /**
  * Guarda a última resposta e decide quando perguntar de novo.
- * Com uma cidade escolhida, o tempo é o dela ou o neutro, nunca o imaginário: uma chuva inventada molharia o pet e colaria uma figurinha que não aconteceu.
+ * Com uma cidade escolhida, o tempo é o dela: o lido há pouco, o previsto na última leitura ou o de costume. Nunca o imaginário, nem por um instante.
  */
 export class CityWeather {
   private asked = -Infinity;
   private city = '';
-  constructor(private get: (c: City) => Promise<Sky | null> = fetchSky, private last: Reading | null = null, private keep: (r: Reading) => void = () => {}) {}
-  private at(ms: number): Reading | null { const r = this.last; return r && r.city === this.city && Math.abs(ms - r.at) < FRESH ? r : null; }
-  /** O tempo de agora veio mesmo da cidade? */
-  known(ms: number): boolean { return !!this.city && !!this.at(ms); }
+  /** De onde veio o último tempo dado. Só o lido é certo: o resto não dá figurinha. */
+  source: Source = 'usual';
+  constructor(private get: (c: City) => Promise<Answer | null> = fetchSky, private last: Reading | null = null, private keep: (r: Reading) => void = () => {}) {}
   /** O tempo na cidade, ou nulo se nenhuma foi escolhida. */
   now(c: City | undefined, ms: number): Sky | null {
     if (!c) { this.city = ''; this.asked = -Infinity; return null; }
+    const mine = () => (this.last?.city === c.id && ms >= this.last.at - HOUR ? this.last : null);
     // A última resposta conta para o intervalo: abrir o jogo de novo na mesma hora não pergunta outra vez.
-    if (c.id !== this.city) { this.city = c.id; this.asked = this.at(ms)?.at ?? -Infinity; }
+    if (c.id !== this.city) { this.city = c.id; this.asked = mine()?.at ?? -Infinity; }
     // Sem rede, espera ela voltar em vez de gastar a consulta da hora.
     if (Math.abs(ms - this.asked) >= HOUR && globalThis.navigator?.onLine !== false) {
       this.asked = ms;
-      void this.get(c).then((sky) => { if (sky && this.city === c.id) this.keep((this.last = { city: c.id, at: ms, sky })); });
+      void this.get(c).then((a) => { if (a && this.city === c.id) this.keep((this.last = { city: c.id, at: ms, ...a })); });
     }
-    return this.at(ms)?.sky ?? UNKNOWN;
+    const r = mine();
+    if (r && ms - r.at < FRESH) { this.source = 'read'; return r.sky; }
+    const next = r?.ahead ? SKIES[Number(r.ahead[Math.floor((ms - r.from) / HOUR)] ?? NaN)] : undefined;
+    this.source = next ? 'ahead' : 'usual';
+    return next ?? usual(c, ms);
   }
 }
