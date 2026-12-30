@@ -1298,7 +1298,7 @@ export class Pet {
   }
   private planned = false;
   /** Freia com as patas no chão, sem parar de uma vez. */
-  skid(dt: number): void {
+  private skid(dt: number): void {
     this.v = Math.max(0, this.v - BAL.speed.brake * dt);
     this.x = clamp(this.x + this.facing * this.v * dt, 16, Math.max(this.x, this.dry));
   }

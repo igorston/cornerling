@@ -23,12 +23,8 @@ export function unearth(p: Pet, dt: number): void {
   p.step = 2;
   p.t = 0;
 }
-/** Chegou embalado: freia antes de parar. Devolve verdadeiro enquanto ainda desliza. */
-function coast(p: Pet, dt: number): boolean {
-  if (p.v <= 6) return false;
-  p.skid(dt);
-  return true;
-}
+/** Chegou embalado e ainda desliza? Quem para de andar já freia sozinho (`Pet.update`); aqui só se espera, sem virar nem pegar nada. */
+const coasting = (p: Pet): boolean => p.v > 6;
 /** Quem busca: corre até a bolinha, traz de volta na boca, solta e espera a próxima. Etapas: 0 corre, 4 abocanha, 2 traz, 3 espera, 1 é o fim. */
 export function fetch(p: Pet, dt: number): void {
   const b = p.ball!;
@@ -42,7 +38,9 @@ export function fetch(p: Pet, dt: number): void {
     b.x += clamp(p.x + p.facing * p.reach - b.x, -130 * dt, 130 * dt);
     b.y += clamp(p.build.mouth * p.life.size - 5 - b.y, -70 * dt, 70 * dt);
     b.z = p.z;
-    if (!there || coast(p, dt)) return;
+    if (!there || coasting(p)) return;
+    // Depois de uma meia-volta, só solta quando a bolinha já está à frente dele.
+    if (Math.abs(p.x + p.facing * p.reach - b.x) > 2) { p.pose = 'look'; return; }
     p.step = 3;
     p.t = 0;
     b.vx = p.facing * 14;
@@ -68,7 +66,7 @@ export function fetch(p: Pet, dt: number): void {
   p.pose = 'run';
   p.tz = b.z;
   const near = p.go(b.x - Math.sign(b.x - p.x || p.facing) * (p.reach - 6), p.byUser ? BAL.speed.run : BAL.speed.run * 0.75, dt, 5);
-  if (near && coast(p, dt)) return;
+  if (near && coasting(p)) return;
   if (near) p.pose = 'look';
   if (!near || b.y > 10 || p.t < 0.5) return;
   if (Math.abs(b.x - p.x) > 4) p.facing = b.x > p.x ? 1 : -1;
