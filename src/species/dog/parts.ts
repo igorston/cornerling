@@ -106,7 +106,7 @@ export function headTurned(stage: Stage, face: Front | null, up: boolean): Px {
   if (face !== null) p.blob(l, n(15.8), n(3.9), n(2.9), FUR);
   if (!up) {
     // As caídas passam na frente do rosto: um vinco as separa.
-    const q = new Px(w, h); q.blob(l - n(s + 0.3), n(19.4 - s), n(2.1), n(s * 0.6), EAR).blob(l - n(s - 0.9), n(15.6 - s), n(1.9), n(1.7), EAR).outline('plum').mirror();
+    const q = new Px(w, h); q.blob(l - n(s - 0.9), n(15.6 - s), n(1.9), n(1.7), ['red', 'red', 'orange']).blob(l - n(s + 0.3), n(19 - s), n(2.1), n(s * 0.66), ['plum', 'red', 'red']).outline('plum').mirror();
     q.d.forEach((c, i) => { if (c && (c !== 'plum' || p.d[i])) p.d[i] = c; });
   }
   p.outline();

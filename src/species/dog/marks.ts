@@ -36,7 +36,7 @@ export function mark(p: Px, path: string, marks: readonly string[]): void {
     if (name === 'body-front') paint(rough(0.85, 0.3, 0.26, 0.34));
     if (name.startsWith('tail')) paint((_, v) => v > 0.55);
     if (head && side) paint(rough(0.36, 0.52, 0.24, 0.14));
-    if (head && !side) { paint((u) => u < 0.2 || u > 0.8, 'lime', 'green', true); paint(rough(rump ? 0.3 : 0.7, 0.45, 0.2, 0.22)); }
+    if (head && !side) { paint((u, v) => (u < 0.27 || u > 0.73) && v < 0.8, 'lime', 'green', true); paint(rough(rump ? 0.3 : 0.7, 0.45, 0.2, 0.22)); }
   }
   if (has('mask')) {
     if (head && side) paint((u, v) => v > 0.66 - Math.max(0, u - 0.42) * 0.1 && u > 0.3);
